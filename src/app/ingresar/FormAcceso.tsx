@@ -9,7 +9,7 @@ import { ingresar, registrarse } from './actions';
 
 type Estado = { error?: string; ok?: string } | undefined;
 
-export function FormAcceso({ modo, next }: { modo: 'ingresar' | 'registro'; next: string }) {
+export function FormAcceso({ modo, next, linkVencido = false }: { modo: 'ingresar' | 'registro'; next: string; linkVencido?: boolean }) {
   const accion = modo === 'ingresar' ? ingresar : registrarse;
   const [estado, enviar] = useFormState<Estado, FormData>(accion as (s: Estado, fd: FormData) => Promise<Estado>, undefined);
 
@@ -26,6 +26,9 @@ export function FormAcceso({ modo, next }: { modo: 'ingresar' | 'registro'; next
         ) : (
           <form action={enviar} className="space-y-3">
             <input type="hidden" name="next" value={next} />
+            {linkVencido && !estado?.error && (
+              <Aviso tipo="alerta">El link ya no es válido o venció. Ingresá o pedí uno nuevo.</Aviso>
+            )}
             {modo === 'registro' && (
               <label className="block">
                 <span className="etiqueta-campo">Nombre y apellido</span>
@@ -47,6 +50,13 @@ export function FormAcceso({ modo, next }: { modo: 'ingresar' | 'registro'; next
                 required
               />
             </label>
+            {modo === 'ingresar' && (
+              <div className="-mt-1 text-right">
+                <Link href="/recuperar-contrasena" className="text-[13px] font-bold text-violeta">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+            )}
             {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
             <Boton texto={modo === 'ingresar' ? 'Ingresar' : 'Crear cuenta'} />
           </form>
