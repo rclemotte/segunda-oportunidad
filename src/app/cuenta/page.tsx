@@ -5,12 +5,13 @@ import { fecha, gs } from '@/lib/format';
 import { ESTADOS_PAGO } from '@/lib/catalogo';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
+import { Aviso } from '@/components/ui/Aviso';
 import { salir } from '../ingresar/actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi cuenta' };
 
-export default async function Cuenta() {
+export default async function Cuenta({ searchParams }: { searchParams: { contrasena?: string } }) {
   const { supabase, user, perfil } = await requerirSesion('/cuenta');
   const [{ data: compras }, { data: vendedor }] = await Promise.all([
     supabase
@@ -25,6 +26,11 @@ export default async function Cuenta() {
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
       <Titulo titulo={`Hola, ${perfil?.nombre?.split(' ')[0] || 'bienvenido'}`} subtitulo={user.email ?? ''} />
+      {searchParams.contrasena === 'ok' && (
+        <div className="mb-4">
+          <Aviso tipo="ok">Listo, tu contraseña nueva quedó guardada.</Aviso>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/vender" className="tarjeta flex items-center gap-3 p-4">
