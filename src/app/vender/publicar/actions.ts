@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { DETALLES_PRENDA, ESTADOS_PRENDA, SIN_DETALLES } from '@/lib/catalogo';
 
 export type DatosPrenda = {
   id?: string;
@@ -12,6 +13,8 @@ export type DatosPrenda = {
   marca: string;
   color: string;
   estadoPrenda: string;
+  detalles: string[];
+  detallesNota: string;
   precioGs: number;
   precioOriginalGs: number | null;
   fotos: string[];
@@ -30,8 +33,12 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (d.titulo.trim().length < 3) return { ok: false, error: 'Escribí un título.' };
   if (!d.fotos.length) return { ok: false, error: 'Subí al menos una foto.' };
   if (d.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { ok: false, error: 'Foto no válida.' };
+  if (!ESTADOS_PRENDA.some((e) => e.valor === d.estadoPrenda)) return { ok: false, error: 'Elegí el estado de la prenda.' };
+  const detalles = Array.from(new Set(d.detalles)).filter((x) => x === SIN_DETALLES || DETALLES_PRENDA.some((e) => e.valor === x));
+  if (!detalles.length) return { ok: false, error: 'Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".' };
+  if (detalles.includes(SIN_DETALLES) && detalles.length > 1) return { ok: false, error: '"Sin detalles" no se combina con otros detalles.' };
   if (d.precioGs < 5000) return { ok: false, error: 'El precio mínimo es Gs. 5.000.' };
-  if (CONTACTO.test(`${d.titulo} ${d.descripcion}`)) {
+  if (CONTACTO.test(`${d.titulo} ${d.descripcion} ${d.detallesNota}`)) {
     return { ok: false, error: 'No incluyas teléfonos, emails ni links: la venta se hace por la plataforma.' };
   }
 
@@ -43,6 +50,8 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     marca: d.marca.trim(),
     color: d.color.trim(),
     estado_prenda: d.estadoPrenda,
+    detalles,
+    detalles_nota: detalles.includes(SIN_DETALLES) ? '' : d.detallesNota.trim().slice(0, 200),
     precio_gs: Math.round(d.precioGs),
     precio_original_gs: d.precioOriginalGs ? Math.round(d.precioOriginalGs) : null,
     fotos: d.fotos.slice(0, 6),

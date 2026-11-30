@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
+import { Check, ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { CATEGORIAS, ESTADOS_PRENDA, tallesPara } from '@/lib/catalogo';
+import { CATEGORIAS, ESTADOS_PRENDA, SIN_DETALLES, detallesPara, tallesPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
@@ -20,6 +20,8 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
   const [categoria, setCategoria] = useState(inicial?.categoria ?? 'mujer');
   const [talle, setTalle] = useState(inicial?.talle ?? '');
   const [estado, setEstado] = useState(inicial?.estadoPrenda ?? '');
+  const [detalles, setDetalles] = useState<string[]>(inicial?.detalles ?? []);
+  const [detallesNota, setDetallesNota] = useState(inicial?.detallesNota ?? '');
   const [marca, setMarca] = useState(inicial?.marca ?? '');
   const [color, setColor] = useState(inicial?.color ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
@@ -32,6 +34,25 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
   const recibe = Math.max(0, precioNum - Math.round((precioNum * comisionPct) / 100));
   const talles = tallesPara(categoria);
   const subiendo = fotos.some((f) => f.subiendo);
+  const opcionesDetalle = detallesPara(categoria);
+  const sinDetalles = detalles.includes(SIN_DETALLES);
+  const ayudaEstado = ESTADOS_PRENDA.find((e) => e.valor === estado)?.ayuda;
+
+  function alternarDetalle(valor: string) {
+    if (valor === SIN_DETALLES) return setDetalles(sinDetalles ? [] : [SIN_DETALLES]);
+    setDetalles((d) => {
+      const sinMarca = d.filter((x) => x !== SIN_DETALLES);
+      return sinMarca.includes(valor) ? sinMarca.filter((x) => x !== valor) : [...sinMarca, valor];
+    });
+  }
+
+  function cambiarCategoria(slug: string) {
+    setCategoria(slug);
+    if (!tallesPara(slug).includes(talle)) setTalle('');
+    // Saca los detalles que no aplican a la nueva categoría (p. ej. "suela gastada" fuera de calzados)
+    const validos = new Set<string>([SIN_DETALLES, ...detallesPara(slug).map((d) => d.valor)]);
+    setDetalles((d) => d.filter((x) => validos.has(x)));
+  }
 
   async function agregarFotos(lista: FileList | null) {
     if (!lista) return;
@@ -58,6 +79,7 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
     if (!titulo.trim()) return setError('Escribí un título.');
     if (!talle) return setError('Elegí el talle.');
     if (!estado) return setError('Elegí el estado de la prenda.');
+    if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
     if (precioNum < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
     setGuardando(true);
     const r = await guardarPrenda({
@@ -69,6 +91,8 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
       marca,
       color,
       estadoPrenda: estado,
+      detalles,
+      detallesNota,
       precioGs: precioNum,
       precioOriginalGs: parseGs(precioOriginal) || null,
       fotos: fotos.map((f) => f.path),
@@ -121,7 +145,7 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
 
         <Grupo titulo="Categoría">
           {CATEGORIAS.map((c) => (
-            <Chip key={c.slug} activo={categoria === c.slug} onClick={() => { setCategoria(c.slug); if (!tallesPara(c.slug).includes(talle)) setTalle(''); }}>{c.nombre}</Chip>
+            <Chip key={c.slug} activo={categoria === c.slug} onClick={() => cambiarCategoria(c.slug)}>{c.nombre}</Chip>
           ))}
         </Grupo>
         <Grupo titulo="Talle">
@@ -134,6 +158,35 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
             <Chip key={e.valor} activo={estado === e.valor} onClick={() => setEstado(e.valor)}>{e.nombre}</Chip>
           ))}
         </Grupo>
+        {ayudaEstado && <p className="-mt-2 text-[12px] text-carbon-500">{ayudaEstado}</p>}
+
+        <div>
+          <p className="etiqueta-campo">Detalles a tener en cuenta</p>
+          <p className="mb-2 text-[12px] text-carbon-500">Marcá todo lo que tenga. Ser claro evita devoluciones y da confianza.</p>
+          <div className="flex flex-wrap gap-2">
+            <Chip activo={sinDetalles} onClick={() => alternarDetalle(SIN_DETALLES)}>
+              {sinDetalles && <Check className="h-4 w-4" />} Sin detalles
+            </Chip>
+            {opcionesDetalle.map((d) => (
+              <Chip key={d.valor} activo={detalles.includes(d.valor)} onClick={() => alternarDetalle(d.valor)}>
+                {detalles.includes(d.valor) && <Check className="h-4 w-4" />} {d.nombre}
+              </Chip>
+            ))}
+          </div>
+          {detalles.length > 0 && !sinDetalles && (
+            <label className="mt-3 block">
+              <span className="etiqueta-campo">¿Dónde está y cómo se ve? (opcional)</span>
+              <input
+                className="campo"
+                value={detallesNota}
+                onChange={(e) => setDetallesNota(e.target.value)}
+                maxLength={200}
+                placeholder="Ej. Mancha chica en la manga izquierda, casi no se nota"
+              />
+              <span className="mt-1 block text-[12px] text-carbon-500">Sumá una foto del detalle arriba: es lo que más tranquiliza al comprador.</span>
+            </label>
+          )}
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -196,7 +249,7 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 
 function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={`chip ${activo ? 'chip-activo' : ''}`}>
+    <button type="button" onClick={onClick} className={`chip gap-1 ${activo ? 'chip-activo' : ''}`}>
       {children}
     </button>
   );

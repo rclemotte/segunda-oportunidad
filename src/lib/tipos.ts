@@ -21,6 +21,9 @@ export type Prenda = {
   vendedor_verificado?: boolean;
   vendedor_suscripto?: boolean;
   vendedor_premium?: boolean;
+  /** Detalles declarados por el vendedor ('sin_detalles' o una lista). Vacío en prendas viejas. */
+  detalles?: string[];
+  detalles_nota?: string;
 };
 
 export type Tienda = {
