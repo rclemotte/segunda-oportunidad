@@ -19,7 +19,7 @@ export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
         <BotonFavorito id={prenda.id} className="absolute right-2 top-2" />
         {vendida && (
           <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">
-            {prenda.estado === 'reservada' ? 'Reservada' : 'Vendida'}
+            {prenda.estado === 'reservada' ? 'Reservada' : prenda.estado === 'vendida' ? 'Vendida' : 'No disponible'}
           </span>
         )}
       </div>

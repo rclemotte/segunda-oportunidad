@@ -9,6 +9,8 @@ import { BotonComprar } from './BotonComprar';
 import { BotonFavorito } from '@/components/BotonFavorito';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
+import { GrillaPrendas } from '@/components/TarjetaPrenda';
+import { consultarSugerencias } from '@/lib/consultas';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +35,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
     data: { user },
   } = await supabase.auth.getUser();
   const esMia = user?.id === prenda.vendedor_id;
+  const sugerencias = await consultarSugerencias(prenda);
 
   return (
     <div className="contenedor pt-4 md:pt-8">
@@ -48,7 +51,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <Etiqueta tono="lima">{nombreEstadoPrenda(prenda.estado_prenda)}</Etiqueta>
-            <span className="text-[12px] text-carbon-500">{haceCuanto(prenda.creado_en)}</span>
+            <span className="text-[12px] text-carbon-500">{haceCuanto(prenda.publicada_en ?? prenda.creado_en)}</span>
           </div>
           <div>
             <h1 className="text-2xl font-extrabold leading-tight text-carbon md:text-3xl">{prenda.titulo}</h1>
@@ -117,6 +120,15 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
           />
         </div>
       </div>
+
+      {sugerencias.length > 0 && (
+        <section className="mb-20 mt-10 md:mb-0">
+          <h2 className="mb-3 text-lg font-extrabold text-carbon">
+            Más de {prenda.vendedor_alias ?? 'esta tienda'} en talle {prenda.talle}
+          </h2>
+          <GrillaPrendas prendas={sugerencias} />
+        </section>
+      )}
     </div>
   );
 }
