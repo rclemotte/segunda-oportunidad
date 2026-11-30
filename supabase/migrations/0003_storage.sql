@@ -1,4 +1,4 @@
--- Segunda Oportunidad · buckets de Storage
+-- Pasamanos · buckets de Storage
 --  prendas       público  → fotos de las prendas (cualquiera las ve)
 --  documentos    privado  → fotos de la cédula de vendedores (dueño y admin)
 --  comprobantes  privado  → comprobantes de transferencia (dueño y admin)

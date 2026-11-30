@@ -44,7 +44,7 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
       {pedidos.map((p) => {
         const e = ESTADOS_PEDIDO[p.estado];
         const dir = p.compras?.direccion ?? {};
-        const wVend = linkWhatsapp(p.vendedores?.vendedores_privado?.whatsapp, `Hola! Vendiste en Segunda Oportunidad: ${p.pedido_items.map((i) => i.titulo).join(', ')}. Coordinemos el envío.`);
+        const wVend = linkWhatsapp(p.vendedores?.vendedores_privado?.whatsapp, `Hola! Vendiste en Pasamanos: ${p.pedido_items.map((i) => i.titulo).join(', ')}. Coordinemos el envío.`);
         const wComp = linkWhatsapp(p.compras?.telefono);
         return (
           <article key={p.id} className="tarjeta p-4">

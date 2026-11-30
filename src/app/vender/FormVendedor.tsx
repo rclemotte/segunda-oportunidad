@@ -103,7 +103,7 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
             <FotoCi titulo="Frente" archivo={frente} onChange={setFrente} />
             <FotoCi titulo="Dorso" archivo={dorso} onChange={setDorso} />
           </div>
-          <Aviso tipo="protegido">Se guardan en un archivo privado. Solo el equipo de Segunda Oportunidad puede verlas.</Aviso>
+          <Aviso tipo="protegido">Se guardan en un archivo privado. Solo el equipo de Pasamanos puede verlas.</Aviso>
         </section>
       )}
 
@@ -135,7 +135,7 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
           <div className="rounded-2xl bg-fondo p-4 text-[13px] text-carbon">
             <p className="mb-1 font-bold text-violeta">¿Cuándo cobro?</p>
             <ol className="list-decimal space-y-0.5 pl-4">
-              <li>El comprador paga a Segunda Oportunidad.</li>
+              <li>El comprador paga a Pasamanos.</li>
               <li>Te avisamos y despachás la prenda.</li>
               <li>Cuando el comprador la recibe, te transferimos lo vendido menos la comisión.</li>
             </ol>

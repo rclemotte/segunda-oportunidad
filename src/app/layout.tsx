@@ -13,18 +13,18 @@ import { Pie } from '@/components/Pie';
 import { obtenerSesion } from '@/lib/sesion';
 
 export const metadata: Metadata = {
-  title: { default: 'Segunda Oportunidad · Ropa de segunda mano en Paraguay', template: '%s · Segunda Oportunidad' },
+  title: { default: 'Pasamanos · Ropa de segunda mano en Paraguay', template: '%s · Pasamanos' },
   description: 'Comprá y vendé ropa, calzados y accesorios de segunda mano con pago protegido. Todo merece otra oportunidad.',
-  applicationName: 'Segunda Oportunidad',
-  appleWebApp: { capable: true, title: 'Segunda Op.', statusBarStyle: 'default' },
+  applicationName: 'Pasamanos',
+  appleWebApp: { capable: true, title: 'Pasamanos', statusBarStyle: 'default' },
   icons: {
-    icon: [{ url: '/icons/icon.svg', type: 'image/svg+xml' }, { url: '/icons/favicon-32.png', sizes: '32x32' }],
+    icon: [{ url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
     apple: '/icons/apple-touch-icon.png',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#3A0D66',
+  themeColor: '#470A7F',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

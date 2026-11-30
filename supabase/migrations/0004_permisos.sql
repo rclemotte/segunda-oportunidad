@@ -1,4 +1,4 @@
--- Segunda Oportunidad · permisos explícitos para la API (anon / authenticated)
+-- Pasamanos · permisos explícitos para la API (anon / authenticated)
 -- Los proyectos nuevos de Supabase pueden no dar acceso automático a las tablas
 -- creadas por SQL. Sin estos GRANT, la app no puede leer perfiles, catálogo, etc.
 -- (la RLS sigue decidiendo qué filas ve cada uno). Se puede correr más de una vez.

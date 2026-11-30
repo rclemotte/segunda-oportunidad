@@ -2,13 +2,13 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Segunda Oportunidad',
-    short_name: 'Segunda Op.',
+    name: 'Pasamanos',
+    short_name: 'Pasamanos',
     description: 'Moda y accesorios de segunda mano en Paraguay. Todo merece otra oportunidad.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F8F6FB',
-    theme_color: '#3A0D66',
+    background_color: '#F8F5FC',
+    theme_color: '#470A7F',
     lang: 'es-PY',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

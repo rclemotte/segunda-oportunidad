@@ -18,13 +18,13 @@ export function BarraInferior() {
 
   return (
     <nav className="fixed inset-x-3 bottom-3 z-40 md:hidden">
-      <div className="mx-auto flex max-w-md items-end justify-between rounded-3xl bg-white px-2 pb-2 pt-1.5 shadow-[0_8px_30px_rgba(58,13,102,0.18)]">
+      <div className="mx-auto flex max-w-md items-end justify-between rounded-3xl bg-white px-2 pb-2 pt-1.5 shadow-[0_8px_30px_rgba(71,10,127,0.18)]">
         {ITEMS.map(({ href, label, icono: Icono, central }) => {
           const activo = href === '/' ? ruta === '/' : ruta.startsWith(href);
           if (central) {
             return (
               <Link key={href} href={href} className="-mt-6 flex flex-col items-center gap-1">
-                <span className="grid h-14 w-14 place-items-center rounded-full bg-lima text-violeta shadow-[0_6px_16px_rgba(58,13,102,0.25)] ring-4 ring-white">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-lima text-violeta shadow-[0_6px_16px_rgba(71,10,127,0.25)] ring-4 ring-white">
                   <Icono className="h-7 w-7" strokeWidth={2.6} />
                 </span>
                 <span className="text-[11px] font-bold text-violeta">{label}</span>

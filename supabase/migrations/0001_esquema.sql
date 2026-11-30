@@ -1,4 +1,4 @@
--- Segunda Oportunidad · esquema inicial del MVP
+-- Pasamanos · esquema inicial del MVP
 -- Ejecutar en Supabase: SQL Editor > New query > pegar y "Run" (o `supabase db push`).
 -- Convención: tablas y columnas en español, montos en guaraníes enteros (bigint).
 

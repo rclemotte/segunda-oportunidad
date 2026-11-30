@@ -17,7 +17,7 @@ export default async function DatosVendedor() {
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
-      <Titulo titulo="Mis datos" subtitulo="Solo los ve el equipo de Segunda Oportunidad" volver="/vender" />
+      <Titulo titulo="Mis datos" subtitulo="Solo los ve el equipo de Pasamanos" volver="/vender" />
       <FormVendedor
         edicion
         usuarioId={user.id}

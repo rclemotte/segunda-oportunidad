@@ -7,7 +7,7 @@ const COMPRA = [
   { i: Search, t: 'Explorá', d: 'Buscá por categoría, talle, estado y precio.' },
   { i: ShoppingBag, t: 'Armá tu carrito', d: 'Una o varias prendas, de distintos vendedores.' },
   { i: Truck, t: 'Elegí la entrega', d: 'Delivery, encomienda al interior o retiro en un punto.' },
-  { i: CreditCard, t: 'Pagá por transferencia', d: 'A la cuenta de Segunda Oportunidad, y adjuntás el comprobante.' },
+  { i: CreditCard, t: 'Pagá por transferencia', d: 'A la cuenta de Pasamanos, y adjuntás el comprobante.' },
 ];
 const VENTA = [
   { i: UserCheck, t: 'Registrate', d: 'Tus datos, la foto de tu cédula y tu cuenta de cobro.' },
@@ -26,7 +26,7 @@ export default function ComoFunciona() {
       <Pasos titulo="Si comprás" pasos={COMPRA} />
       <div className="flex items-start gap-3 rounded-[24px] bg-violeta p-5 text-white">
         <ShieldCheck className="h-6 w-6 shrink-0 text-lima" />
-        <p><b className="text-lima">Segunda Oportunidad en el medio:</b> cobramos al comprador, guardamos el pago y se lo transferimos al vendedor cuando se confirma la entrega. El comprador nunca ve los datos personales del vendedor.</p>
+        <p><b className="text-lima">Pasamanos en el medio:</b> cobramos al comprador, guardamos el pago y se lo transferimos al vendedor cuando se confirma la entrega. El comprador nunca ve los datos personales del vendedor.</p>
       </div>
       <Pasos titulo="Si vendés" pasos={VENTA} />
       <div className="flex flex-wrap gap-3">

@@ -1,6 +1,8 @@
-# Segunda Oportunidad
+# Pasamanos
 
 Marketplace web de ropa, calzado y accesorios de segunda mano en Paraguay. *Todo merece otra oportunidad.*
+
+> Antes se llamaba *Segunda Oportunidad*: el repo, el proyecto de Supabase/Vercel y el dominio `segundaoportunidad.com.py` conservan ese nombre por ahora.
 
 - **Compradores**: exploran por categoría/talle/estado/precio, arman un carrito con prendas de uno o varios vendedores, eligen la entrega (delivery, encomienda o retiro en punto) y pagan **por transferencia** adjuntando el comprobante.
 - **Vendedores**: se registran (datos, foto de cédula, cuenta de cobro: todo privado), publican en dos minutos desde el celular y ven al instante cuánto reciben después de la comisión. Cobran cuando el comprador recibe la prenda.
