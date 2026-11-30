@@ -1,5 +1,5 @@
 import { crearClienteServidor } from '@/lib/supabase/server';
-import type { Prenda } from '@/lib/tipos';
+import type { Prenda, Tienda } from '@/lib/tipos';
 
 export type FiltrosCatalogo = {
   q?: string;
@@ -8,6 +8,7 @@ export type FiltrosCatalogo = {
   estado?: string;
   precioMax?: number;
   orden?: 'recientes' | 'menor' | 'mayor';
+  vendedor?: string;
   limite?: number;
 };
 
@@ -15,6 +16,7 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
   let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa');
+  if (f.vendedor) consulta = consulta.eq('vendedor_id', f.vendedor);
   if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
   if (f.talle) consulta = consulta.eq('talle', f.talle);
   if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
@@ -25,11 +27,40 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   }
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
   else if (f.orden === 'mayor') consulta = consulta.order('precio_gs', { ascending: false });
-  else consulta = consulta.order('creado_en', { ascending: false });
+  // Por defecto: primero las tiendas Premium, después lo más nuevo
+  else consulta = consulta.order('vendedor_premium', { ascending: false }).order('creado_en', { ascending: false });
   const { data, error } = await consulta.limit(f.limite ?? 60);
   if (error) {
     console.error('catalogo', error.message);
     return [];
   }
   return (data ?? []) as Prenda[];
+}
+
+/** Tiendas suscriptas (Premium primero). Con `ciudad`, solo las de esa ciudad. */
+export async function consultarTiendas(f: { ciudad?: string; soloPremium?: boolean; limite?: number } = {}): Promise<Tienda[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const supabase = crearClienteServidor();
+  let consulta = supabase.from('tiendas').select('*');
+  if (f.soloPremium) consulta = consulta.eq('premium', true);
+  const { data, error } = await consulta
+    .order('premium', { ascending: false })
+    .order('prendas_activas', { ascending: false })
+    .limit(200);
+  if (error) {
+    console.error('tiendas', error.message);
+    return [];
+  }
+  let tiendas = (data ?? []) as Tienda[];
+  if (f.ciudad) tiendas = tiendas.filter((t) => mismaCiudad(t.ciudad, f.ciudad!));
+  return tiendas.slice(0, f.limite ?? 200);
+}
+
+/** Compara ciudades escritas a mano: sin mayúsculas, tildes ni espacios de más. */
+export function normalizarCiudad(c: string) {
+  return c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function mismaCiudad(a: string, b: string) {
+  return normalizarCiudad(a) === normalizarCiudad(b);
 }

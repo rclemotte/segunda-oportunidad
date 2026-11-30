@@ -13,9 +13,22 @@ export type Prenda = {
   fotos: string[];
   estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada';
   creado_en: string;
-  vendedor_alias?: string;
+  /** null si la tienda no tiene suscripción vigente */
+  vendedor_alias?: string | null;
   vendedor_ciudad?: string;
   vendedor_verificado?: boolean;
+  vendedor_suscripto?: boolean;
+  vendedor_premium?: boolean;
+};
+
+export type Tienda = {
+  id: string;
+  alias: string;
+  ciudad: string;
+  verificada: boolean;
+  premium: boolean;
+  prendas_activas: number;
+  creado_en: string;
 };
 
 export type ItemCarrito = {

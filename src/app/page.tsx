@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck, Shirt, Truck, Wallet } from 'lucide-react';
 import { CATEGORIAS } from '@/lib/catalogo';
-import { consultarCatalogo } from '@/lib/consultas';
+import { consultarCatalogo, consultarTiendas } from '@/lib/consultas';
+import { ciudadDelComprador } from '@/lib/ciudad';
+import { GrillaTiendas } from '@/components/TarjetaTienda';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { IconoCategoria } from '@/components/IconoCategoria';
 import { Figura } from '@/components/Logo';
@@ -10,7 +12,15 @@ import { Vacio } from '@/components/ui/Vacio';
 export const dynamic = 'force-dynamic';
 
 export default async function Inicio() {
-  const prendas = await consultarCatalogo({ limite: 20 });
+  const ciudad = await ciudadDelComprador();
+  const [prendas, tiendasCiudad, destacadas] = await Promise.all([
+    consultarCatalogo({ limite: 20 }),
+    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 6 }) : Promise.resolve([]),
+    consultarTiendas({ soloPremium: true, limite: 6 }),
+  ]);
+  // Tiendas de tu ciudad (Premium); si no sabemos tu ciudad o no hay, las destacadas de todo el país
+  const tiendas = tiendasCiudad.length ? tiendasCiudad : destacadas;
+  const tituloTiendas = tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas';
 
   return (
     <div className="contenedor space-y-8 pt-4 md:pt-8">
@@ -66,6 +76,16 @@ export default async function Inicio() {
           />
         )}
       </section>
+
+      {tiendas.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-end justify-between">
+            <h2 className="text-xl font-extrabold text-violeta">{tituloTiendas}</h2>
+            <Link href="/tiendas" className="text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>
+          </div>
+          <GrillaTiendas tiendas={tiendas} />
+        </section>
+      )}
 
       {/* Confianza */}
       <section className="grid gap-3 md:grid-cols-3">

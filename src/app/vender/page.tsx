@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { BadgeCheck, Clock, Grid2x2, Plus, Settings, ShieldAlert, Wallet } from 'lucide-react';
+import { BadgeCheck, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_PEDIDO } from '@/lib/catalogo';
+import { ESTADOS_PEDIDO, PLANES, planVigente } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -55,6 +55,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
   const lista = (ventas ?? []) as Venta[];
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
   const porDespachar = lista.filter((v) => v.estado === 'preparar_envio');
+  const plan = planVigente(vendedor.plan, vendedor.plan_vence_en);
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
@@ -63,7 +64,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <div>
             <p className="text-sm text-white/70">Tu tienda</p>
             <h1 className="flex items-center gap-1.5 text-2xl font-extrabold">
-              {vendedor.alias}
+              {plan !== 'ninguno' ? <Link href={`/tienda/${user.id}`}>{vendedor.alias}</Link> : vendedor.alias}
               {vendedor.estado_kyc === 'aprobado' && <BadgeCheck className="h-5 w-5 text-lima" />}
             </h1>
           </div>
@@ -104,6 +105,38 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <Grid2x2 className="h-5 w-5" /> Mis prendas
         </Link>
       </div>
+
+      <Link href="/vender/suscripcion" className="tarjeta mt-3 flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+          <Sparkles className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1 text-sm">
+          {plan === 'ninguno' ? (
+            <>
+              <p className="font-bold text-violeta">Mostrá el nombre de tu tienda</p>
+              <p className="text-carbon-500">Sin suscripción, tus prendas salen como “Vendedor de Pasamanos”.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-bold text-violeta">Plan {PLANES[plan].nombre}</p>
+              <p className="text-carbon-500">Vence el {fecha(vendedor.plan_vence_en)} · renovar</p>
+            </>
+          )}
+        </div>
+        <ChevronRight className="h-5 w-5 text-violeta" />
+      </Link>
+      {plan === 'premium' && (
+        <Link href="/vender/tendencias" className="tarjeta mt-3 flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
+            <TrendingUp className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-bold text-violeta">Tendencias del mercado</p>
+            <p className="text-carbon-500">Qué se vende y a qué precio publican las otras tiendas</p>
+          </div>
+          <ChevronRight className="h-5 w-5 text-violeta" />
+        </Link>
+      )}
 
       {porDespachar.length > 0 && (
         <div className="mt-6">

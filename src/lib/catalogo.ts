@@ -61,3 +61,30 @@ export const DEPARTAMENTOS = [
   'Misiones', 'Ñeembucú', 'San Pedro', 'Concepción', 'Amambay', 'Canindeyú', 'Caazapá',
   'Presidente Hayes', 'Boquerón', 'Alto Paraguay',
 ];
+
+// Planes de tienda. Los precios reales salen de la tabla `ajustes` (precio_suscripcion_gs, precio_premium_gs).
+export const PLANES = {
+  tienda: {
+    nombre: 'Tienda',
+    beneficios: ['Tu nombre de tienda visible en cada prenda', 'Página propia de tu tienda para compartir', 'Aparecés en el listado de tiendas'],
+  },
+  premium: {
+    nombre: 'Premium',
+    beneficios: [
+      'Todo lo del plan Tienda',
+      'Tus prendas salen primero en el inicio y en Explorar',
+      'Aparecés en "Tiendas de tu ciudad"',
+      'Panel de tendencias: qué se vende, talles, marcas y precios promedio de otras tiendas',
+    ],
+  },
+} as const;
+
+export type PlanPago = keyof typeof PLANES;
+
+export const NOMBRE_TIENDA_OCULTO = 'Vendedor de Pasamanos';
+
+/** Plan que rige hoy (igual que public.plan_vigente en la base). */
+export function planVigente(plan: string | null | undefined, venceEn: string | null | undefined): 'ninguno' | PlanPago {
+  if ((plan === 'tienda' || plan === 'premium') && venceEn && new Date(venceEn).getTime() > Date.now()) return plan;
+  return 'ninguno';
+}

@@ -1,8 +1,9 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, MapPin, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
-import { nombreCategoria, nombreEstadoPrenda } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, nombreCategoria, nombreEstadoPrenda } from '@/lib/catalogo';
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
@@ -76,7 +77,13 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               k="Vendido por"
               v={
                 <span className="inline-flex items-center gap-1">
-                  {prenda.vendedor_alias}
+                  {prenda.vendedor_alias ? (
+                    <Link href={`/tienda/${prenda.vendedor_id}`} className="font-bold text-violeta underline-offset-2 hover:underline">
+                      {prenda.vendedor_alias}
+                    </Link>
+                  ) : (
+                    NOMBRE_TIENDA_OCULTO
+                  )}
                   {prenda.vendedor_verificado && <BadgeCheck className="h-4 w-4 text-ok" aria-label="Vendedor verificado" />}
                 </span>
               }
@@ -109,7 +116,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               talle: prenda.talle,
               foto: prenda.fotos[0] ?? '',
               vendedor_id: prenda.vendedor_id,
-              vendedor_alias: prenda.vendedor_alias ?? '',
+              vendedor_alias: prenda.vendedor_alias ?? NOMBRE_TIENDA_OCULTO,
             }}
             disponible={prenda.estado === 'activa'}
             esMia={esMia}

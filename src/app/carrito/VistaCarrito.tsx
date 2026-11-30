@@ -6,6 +6,7 @@ import { ArrowRight, Lock, ShoppingBag, Trash2 } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { gs } from '@/lib/format';
+import { NOMBRE_TIENDA_OCULTO } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -30,9 +31,9 @@ export function VistaCarrito() {
   }, [ids]);
 
   const grupos = useMemo(() => {
-    const m = new Map<string, { alias: string; items: typeof carrito }>();
+    const m = new Map<string, { id: string; alias: string; items: typeof carrito }>();
     carrito.forEach((i) => {
-      const g = m.get(i.vendedor_id) ?? { alias: i.vendedor_alias, items: [] };
+      const g = m.get(i.vendedor_id) ?? { id: i.vendedor_id, alias: i.vendedor_alias || NOMBRE_TIENDA_OCULTO, items: [] };
       g.items.push(i);
       m.set(i.vendedor_id, g);
     });
@@ -61,7 +62,7 @@ export function VistaCarrito() {
 
       <div className="space-y-4">
         {grupos.map((g) => (
-          <div key={g.alias} className="tarjeta p-4">
+          <div key={g.id} className="tarjeta p-4">
             <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-carbon-500">Vende {g.alias}</p>
             <ul className="divide-y divide-carbon/5">
               {g.items.map((i) => {

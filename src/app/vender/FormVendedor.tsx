@@ -91,7 +91,7 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
             <Campo label="Nombre de tu tienda (lo ven los compradores)"><input className="campo" value={d.alias} onChange={set('alias')} placeholder="Ej. El ropero de Mari" maxLength={30} /></Campo>
             <Campo label="Ciudad desde donde despachás"><input className="campo" value={d.ciudad} onChange={set('ciudad')} placeholder="Ej. Lambaré" /></Campo>
           </div>
-          <Aviso tipo="protegido">Tu nombre, cédula y teléfono quedan con nosotros. El comprador solo ve el nombre de tu tienda y tu ciudad.</Aviso>
+          <Aviso tipo="protegido">Tu nombre, cédula y teléfono quedan con nosotros. El comprador solo ve tu ciudad, y el nombre de tu tienda si tenés suscripción.</Aviso>
         </section>
       )}
 
