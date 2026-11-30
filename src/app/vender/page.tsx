@@ -59,6 +59,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
   const porDespachar = lista.filter((v) => v.estado === 'coordinar_vendedor' || v.estado === 'preparar_envio');
   const plan = planVigente(vendedor.plan, vendedor.plan_vence_en);
+  const diasRestantes = plan !== 'ninguno' ? Math.ceil((new Date(vendedor.plan_vence_en).getTime() - Date.now()) / 86400000) : null;
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
@@ -127,13 +128,21 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <div className="min-w-0 flex-1 text-sm">
           {plan === 'ninguno' ? (
             <>
-              <p className="font-bold text-violeta">Mostrá el nombre de tu tienda</p>
-              <p className="text-carbon-500">Sin suscripción, tus prendas salen como “Vendedor de Pasamanos”.</p>
+              <p className="font-bold text-violeta">{vendedor.prueba_usada_en ? 'Mostrá el nombre de tu tienda' : 'Probá gratis la suscripción'}</p>
+              <p className="text-carbon-500">
+                {vendedor.prueba_usada_en
+                  ? 'Sin suscripción, tus prendas salen como “Vendedor de Pasamanos”.'
+                  : 'Sin suscripción, tus prendas salen como “Vendedor de Pasamanos”. Activá la prueba gratis y que se vea tu nombre.'}
+              </p>
             </>
           ) : (
             <>
               <p className="font-bold text-violeta">Plan {PLANES[plan].nombre}</p>
-              <p className="text-carbon-500">Vence el {fecha(vendedor.plan_vence_en)} · renovar</p>
+              <p className={diasRestantes !== null && diasRestantes <= 3 ? 'font-bold text-alerta' : 'text-carbon-500'}>
+                {diasRestantes !== null && diasRestantes <= 3
+                  ? `Vence en ${diasRestantes} ${diasRestantes === 1 ? 'día' : 'días'} (${fecha(vendedor.plan_vence_en)}) · confirmá tu suscripción`
+                  : `Vence el ${fecha(vendedor.plan_vence_en)} · renovar`}
+              </p>
             </>
           )}
         </div>
