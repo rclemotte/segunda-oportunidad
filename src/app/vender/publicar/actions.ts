@@ -65,3 +65,23 @@ export async function cambiarEstadoPrenda(id: string, estado: 'activa' | 'pausad
   revalidatePath('/');
   return { error: error?.message };
 }
+
+/** Vuelve a contar los 7 días de la publicación y la sube al principio del catálogo */
+export async function republicarPrenda(id: string) {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  // publicada_en lo fija la base en el momento exacto (ver 0005_vencimiento_publicaciones.sql)
+  const { error } = await supabase
+    .from('prendas')
+    .update({ estado: 'activa', publicada_en: new Date().toISOString() })
+    .eq('id', id)
+    .eq('vendedor_id', user.id)
+    .in('estado', ['activa', 'pausada']);
+  revalidatePath('/vender/prendas');
+  revalidatePath('/vender');
+  revalidatePath('/');
+  return { error: error?.message };
+}

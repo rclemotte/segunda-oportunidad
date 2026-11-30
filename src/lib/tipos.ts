@@ -11,8 +11,10 @@ export type Prenda = {
   precio_gs: number;
   precio_original_gs: number | null;
   fotos: string[];
-  estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada';
+  estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada' | 'vencida';
   creado_en: string;
+  publicada_en: string;
+  vence_en?: string;
   vendedor_alias?: string;
   vendedor_ciudad?: string;
   vendedor_verificado?: boolean;
