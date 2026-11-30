@@ -4,7 +4,7 @@ import { CATEGORIAS } from '@/lib/catalogo';
 import { consultarCatalogo } from '@/lib/consultas';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { IconoCategoria } from '@/components/IconoCategoria';
-import { Isotipo } from '@/components/Logo';
+import { Figura } from '@/components/Logo';
 import { Vacio } from '@/components/ui/Vacio';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ export default async function Inicio() {
             </Link>
           </div>
         </div>
-        <Isotipo className="absolute -bottom-10 -right-10 h-56 w-56 opacity-20 md:right-10 md:top-1/2 md:h-72 md:w-72 md:-translate-y-1/2 md:opacity-90" color="#D9FF00" />
+        <Figura className="absolute -bottom-8 -right-8 h-auto w-56 opacity-20 md:right-12 md:top-1/2 md:w-72 md:-translate-y-1/2 md:opacity-90" />
       </section>
 
       {/* Categorías */}
@@ -70,7 +70,7 @@ export default async function Inicio() {
       {/* Confianza */}
       <section className="grid gap-3 md:grid-cols-3">
         {[
-          { i: ShieldCheck, t: 'Compra protegida', d: 'Le pagás a Segunda Oportunidad. El vendedor cobra cuando recibís la prenda.' },
+          { i: ShieldCheck, t: 'Compra protegida', d: 'Le pagás a Pasamanos. El vendedor cobra cuando recibís la prenda.' },
           { i: Truck, t: 'Te lo llevamos', d: 'Delivery en Gran Asunción, encomienda al interior o retiro en un punto aliado.' },
           { i: Wallet, t: 'Vendé lo que no usás', d: 'Publicás en dos minutos desde el celular y cobrás por transferencia.' },
         ].map(({ i: I, t, d }) => (

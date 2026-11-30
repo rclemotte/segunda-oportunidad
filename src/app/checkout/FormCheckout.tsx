@@ -214,7 +214,7 @@ export function FormCheckout({
               <Landmark className="h-5 w-5" /> Transferencia bancaria
             </h2>
             <p className="text-sm text-carbon-500">
-              Transferí <b className="text-violeta">{gs(total)}</b> a esta cuenta de Segunda Oportunidad y adjuntá el comprobante.
+              Transferí <b className="text-violeta">{gs(total)}</b> a esta cuenta de Pasamanos y adjuntá el comprobante.
             </p>
             <dl className="divide-y divide-carbon/5 rounded-2xl bg-fondo px-4 text-sm">
               <DatoCuenta k="Banco" v={cuenta.banco} />
@@ -240,7 +240,7 @@ export function FormCheckout({
             </label>
 
             <Aviso tipo="protegido">
-              Le pagás a Segunda Oportunidad, nunca directo al vendedor. Validamos tu transferencia, avisamos al vendedor y le pagamos recién cuando recibís tu prenda.
+              Le pagás a Pasamanos, nunca directo al vendedor. Validamos tu transferencia, avisamos al vendedor y le pagamos recién cuando recibís tu prenda.
             </Aviso>
           </section>
 

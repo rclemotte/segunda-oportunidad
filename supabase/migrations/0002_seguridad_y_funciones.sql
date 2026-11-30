@@ -1,4 +1,4 @@
--- Segunda Oportunidad · RLS y funciones de negocio
+-- Pasamanos · RLS y funciones de negocio
 -- Todo lo que mueve dinero o estados de pedido pasa por funciones `security definer`
 -- que validan quién llama. Las tablas solo permiten lo mínimo por RLS.
 

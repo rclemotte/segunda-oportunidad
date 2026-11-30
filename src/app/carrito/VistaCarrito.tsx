@@ -114,7 +114,7 @@ export function VistaCarrito() {
           </Link>
         )}
         <p className="flex items-center justify-center gap-1.5 pt-1 text-[12px] text-carbon-500">
-          <Lock className="h-3.5 w-3.5" /> Pagás por transferencia a Segunda Oportunidad
+          <Lock className="h-3.5 w-3.5" /> Pagás por transferencia a Pasamanos
         </p>
       </div>
     </>

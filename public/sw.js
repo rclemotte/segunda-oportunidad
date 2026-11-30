@@ -1,6 +1,6 @@
 // Service worker mínimo: hace la app instalable y guarda en caché los archivos estáticos.
 // Las páginas y los datos siempre se piden a la red (precios y stock cambian).
-const CACHE = 'so-estaticos-v1';
+const CACHE = 'so-estaticos-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/icons/icon-192.png', '/icons/icon-512.png'])));
