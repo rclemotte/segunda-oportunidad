@@ -14,7 +14,7 @@ const ITEMS = [
 
 export function BarraInferior() {
   const ruta = usePathname();
-  if (ruta.startsWith('/admin') || ruta.startsWith('/checkout')) return null;
+  if (ruta.startsWith('/admin') || ruta.startsWith('/logistica') || ruta.startsWith('/checkout')) return null;
 
   return (
     <nav className="fixed inset-x-3 bottom-3 z-40 md:hidden">

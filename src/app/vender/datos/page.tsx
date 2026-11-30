@@ -24,6 +24,7 @@ export default async function DatosVendedor() {
         inicial={{
           alias: v.alias,
           ciudad: v.ciudad,
+          departamento: v.departamento ?? '',
           nombreCompleto: p?.nombre_completo,
           ciNumero: p?.ci_numero,
           whatsapp: p?.whatsapp,

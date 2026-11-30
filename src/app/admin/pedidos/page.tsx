@@ -1,12 +1,13 @@
 import { Inbox } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_PEDIDO } from '@/lib/catalogo';
+import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
+import { Semaforo } from '@/components/Semaforo';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
-import { cancelarPedido, despacharPedido, entregarPedido } from '../actions';
+import { cancelarPedido } from '../actions';
 
 type Pedido = {
   id: string;
@@ -17,6 +18,9 @@ type Pedido = {
   metodo_envio: string;
   guia: string | null;
   creado_en: string;
+  estado_desde: string;
+  horario_vendedor: string | null;
+  horario_comprador: string | null;
   vendedor_id: string;
   vendedores: { alias: string; ciudad: string; vendedores_privado: { whatsapp: string; nombre_completo: string } | null } | null;
   compras: { numero: number; nombre_contacto: string; telefono: string; direccion: Record<string, string> } | null;
@@ -25,7 +29,7 @@ type Pedido = {
 
 export default async function PedidosAdmin({ searchParams }: { searchParams: { ver?: string } }) {
   const { supabase } = await requerirAdmin();
-  const estados = searchParams.ver === 'todos' ? ['preparar_envio', 'en_camino', 'entregado', 'cancelado'] : ['preparar_envio', 'en_camino'];
+  const estados = searchParams.ver === 'todos' ? [...ESTADOS_EN_CURSO, 'entregado', 'cancelado'] : ESTADOS_EN_CURSO;
   const { data } = await supabase
     .from('pedidos')
     .select('*, vendedores(alias, ciudad, vendedores_privado(whatsapp, nombre_completo)), compras(numero, nombre_contacto, telefono, direccion), pedido_items(titulo, talle)')
@@ -52,20 +56,25 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               <p className="font-extrabold text-violeta">
                 Compra #{p.compras?.numero} · {p.pedido_items.map((i) => `${i.titulo} (${i.talle})`).join(', ')}
               </p>
-              <Etiqueta tono={e?.tono}>{e?.nombre}</Etiqueta>
+              <span className="flex items-center gap-2">
+                <Etiqueta tono={e?.tono}>{e?.nombre}</Etiqueta>
+                {ESTADOS_EN_CURSO.includes(p.estado) && <Semaforo desde={p.estado_desde} />}
+              </span>
             </div>
             <div className="mt-2 grid gap-3 text-sm md:grid-cols-3">
               <div>
                 <p className="text-[12px] font-bold uppercase text-carbon-500">Vendedor</p>
                 <p>{p.vendedores?.alias} ({p.vendedores?.vendedores_privado?.nombre_completo})</p>
                 <p className="text-carbon-500">Despacha desde {p.vendedores?.ciudad}</p>
+                {p.horario_vendedor && <p className="text-carbon-500">Retiro: {p.horario_vendedor}</p>}
                 {wVend && <a href={wVend} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">WhatsApp vendedor</a>}
               </div>
               <div>
                 <p className="text-[12px] font-bold uppercase text-carbon-500">Comprador</p>
                 <p>{p.compras?.nombre_contacto}</p>
-                <p className="text-carbon-500">{p.metodo_envio}: {[dir.calle, dir.barrio, dir.ciudad, dir.departamento].filter(Boolean).join(', ')}</p>
+                <p className="text-carbon-500">{nombreEnvio(p.metodo_envio)}: {[dir.calle, dir.barrio, dir.ciudad, dir.departamento].filter(Boolean).join(', ')}</p>
                 {dir.referencia && <p className="text-carbon-500">Ref: {dir.referencia}</p>}
+                {p.horario_comprador && <p className="text-carbon-500">Entrega: {p.horario_comprador}</p>}
                 {wComp && <a href={wComp} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">WhatsApp comprador</a>}
               </div>
               <div>
@@ -75,12 +84,9 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
                 <p className="text-carbon-500">{fecha(p.creado_en)}{p.guia && ` · guía ${p.guia}`}</p>
               </div>
             </div>
-            {(p.estado === 'preparar_envio' || p.estado === 'en_camino') && (
+            {ESTADOS_EN_CURSO.includes(p.estado) && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {p.estado === 'preparar_envio' && (
-                  <BotonAccion accion={despacharPedido} args={[p.id]} texto="Marcar despachado" pedirTexto="Número de guía (opcional):" />
-                )}
-                <BotonAccion accion={entregarPedido} args={[p.id]} texto="Marcar entregado" clase="btn-lima h-10 px-4 text-sm" confirmar="¿El comprador recibió el pedido? Se libera el saldo del vendedor." />
+                <a href="/logistica" className="btn-secundario h-10 px-4 text-sm">Abrir en Logística</a>
                 <BotonAccion accion={cancelarPedido} args={[p.id]} texto="Cancelar" clase="btn-peligro h-10 px-4 text-sm" confirmar="¿Cancelar este pedido? El reembolso al comprador se hace a mano." />
               </div>
             )}

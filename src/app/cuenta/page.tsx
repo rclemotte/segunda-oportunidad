@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, LogOut, Package, ShieldCheck, Store } from 'lucide-react';
+import { ChevronRight, LogOut, Package, ShieldCheck, Store, Truck } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_PAGO } from '@/lib/catalogo';
@@ -43,6 +43,18 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>
+        {(perfil?.rol === 'logistica' || perfil?.rol === 'admin') && (
+          <Link href="/logistica" className="tarjeta flex items-center gap-3 p-4">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+              <Truck className="h-5 w-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-bold text-violeta">Bandeja de logística</span>
+              <span className="block text-[12px] text-carbon-500">Coordinar retiros y entregas por WhatsApp</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-carbon-300" />
+          </Link>
+        )}
         {perfil?.rol === 'admin' && (
           <Link href="/admin" className="tarjeta flex items-center gap-3 p-4">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">

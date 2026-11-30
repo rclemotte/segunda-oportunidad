@@ -6,6 +6,7 @@ import { crearClienteServidor } from '@/lib/supabase/server';
 export type DatosVendedor = {
   alias: string;
   ciudad: string;
+  departamento: string;
   nombreCompleto: string;
   ciNumero: string;
   whatsapp: string;
@@ -25,13 +26,13 @@ export async function guardarVendedor(d: DatosVendedor) {
   } = await supabase.auth.getUser();
   if (!user) return { error: 'Tu sesión expiró.' };
 
-  const req = [d.alias, d.ciudad, d.nombreCompleto, d.ciNumero, d.whatsapp, d.banco, d.numeroCuenta, d.titular, d.ciTitular];
+  const req = [d.alias, d.ciudad, d.departamento, d.nombreCompleto, d.ciNumero, d.whatsapp, d.banco, d.numeroCuenta, d.titular, d.ciTitular];
   if (req.some((v) => !v?.trim())) return { error: 'Completá todos los campos.' };
   if (/\d{6,}|@|https?:/i.test(d.alias)) return { error: 'El alias no puede tener teléfonos, emails ni links.' };
 
   const { data: existe } = await supabase.from('vendedores').select('perfil_id').eq('perfil_id', user.id).maybeSingle();
 
-  const v = { alias: d.alias.trim(), ciudad: d.ciudad.trim() };
+  const v = { alias: d.alias.trim(), ciudad: d.ciudad.trim(), departamento: d.departamento };
   const r1 = existe
     ? await supabase.from('vendedores').update(v).eq('perfil_id', user.id)
     : await supabase.from('vendedores').insert({ perfil_id: user.id, ...v });
@@ -67,11 +68,4 @@ export async function guardarVendedor(d: DatosVendedor) {
 
   revalidatePath('/vender');
   return { ok: true };
-}
-
-export async function marcarDespachado(pedidoId: string, guia: string) {
-  const supabase = crearClienteServidor();
-  const { error } = await supabase.rpc('marcar_despachado', { p_pedido: pedidoId, p_guia: guia });
-  revalidatePath('/vender');
-  return { error: error?.message };
 }

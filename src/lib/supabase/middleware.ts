@@ -30,7 +30,7 @@ export async function actualizarSesion(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const ruta = request.nextUrl.pathname;
-  const privada = ['/cuenta', '/vender', '/admin', '/checkout'].some((p) => ruta.startsWith(p));
+  const privada = ['/cuenta', '/vender', '/admin', '/logistica', '/checkout'].some((p) => ruta.startsWith(p));
   if (privada && !user) {
     const url = request.nextUrl.clone();
     url.pathname = '/ingresar';

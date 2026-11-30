@@ -6,7 +6,7 @@ export type Perfil = {
   nombre: string;
   email: string | null;
   telefono: string | null;
-  rol: 'usuario' | 'admin';
+  rol: 'usuario' | 'admin' | 'logistica';
 };
 
 export async function obtenerSesion() {
@@ -29,5 +29,12 @@ export async function requerirSesion(siguiente = '/') {
 export async function requerirAdmin() {
   const s = await requerirSesion('/admin');
   if (s.perfil?.rol !== 'admin') redirect('/');
+  return s;
+}
+
+/** Logística o admin (el admin puede ver y operar la bandeja de Logística). */
+export async function requerirLogistica() {
+  const s = await requerirSesion('/logistica');
+  if (s.perfil?.rol !== 'logistica' && s.perfil?.rol !== 'admin') redirect('/');
   return s;
 }
