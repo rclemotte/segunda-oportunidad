@@ -8,6 +8,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { gs } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
+import { estaVencida } from '@/lib/publicacion';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
@@ -22,10 +23,10 @@ export function VistaCarrito() {
     const supabase = crearClienteNavegador();
     supabase
       .from('prendas')
-      .select('id, estado')
+      .select('id, estado, publicada_en')
       .in('id', ids.split(','))
       .then(({ data }) => {
-        const activas = new Set((data ?? []).filter((p) => p.estado === 'activa').map((p) => p.id));
+        const activas = new Set((data ?? []).filter((p) => p.estado === 'activa' && !estaVencida(p.publicada_en)).map((p) => p.id));
         setNoDisponibles(ids.split(',').filter((id) => !activas.has(id)));
       });
   }, [ids]);

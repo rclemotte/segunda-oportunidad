@@ -31,7 +31,7 @@ export function BotonComprar({
   } else if (!disponible) {
     contenido = (
       <button disabled className="btn w-full bg-carbon/10 text-carbon-500">
-        {estado === 'reservada' ? 'Reservada por otra persona' : 'Ya se vendió'}
+        {estado === 'reservada' ? 'Reservada por otra persona' : estado === 'vendida' ? 'Ya se vendió' : 'No disponible por ahora'}
       </button>
     );
   } else if (yaEsta) {

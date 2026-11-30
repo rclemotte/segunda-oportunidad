@@ -12,6 +12,26 @@ export type FiltrosCatalogo = {
   limite?: number;
 };
 
+/** Otras prendas de la misma tienda en el mismo talle, para sugerir en la ficha */
+export async function consultarSugerencias(p: { id: string; vendedor_id: string; talle: string }, limite = 8): Promise<Prenda[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const supabase = crearClienteServidor();
+  const { data, error } = await supabase
+    .from('catalogo')
+    .select('*')
+    .eq('vendedor_id', p.vendedor_id)
+    .eq('talle', p.talle)
+    .eq('estado', 'activa')
+    .neq('id', p.id)
+    .order('publicada_en', { ascending: false })
+    .limit(limite);
+  if (error) {
+    console.error('sugerencias', error.message);
+    return [];
+  }
+  return (data ?? []) as Prenda[];
+}
+
 export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
@@ -27,8 +47,8 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   }
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
   else if (f.orden === 'mayor') consulta = consulta.order('precio_gs', { ascending: false });
-  // Por defecto: primero las tiendas Premium, después lo más nuevo
-  else consulta = consulta.order('vendedor_premium', { ascending: false }).order('creado_en', { ascending: false });
+  // Por defecto: primero las tiendas Premium, después lo publicado más recientemente
+  else consulta = consulta.order('vendedor_premium', { ascending: false }).order('publicada_en', { ascending: false });
   const { data, error } = await consulta.limit(f.limite ?? 60);
   if (error) {
     console.error('catalogo', error.message);
