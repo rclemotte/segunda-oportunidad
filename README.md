@@ -2,7 +2,9 @@
 
 Marketplace web de ropa, calzado y accesorios de segunda mano en Paraguay. *Todo merece otra oportunidad.*
 
-> Antes se llamaba *Segunda Oportunidad*: el repo, el proyecto de Supabase/Vercel y el dominio `segundaoportunidad.com.py` conservan ese nombre por ahora.
+> Dominio: **https://www.pasamanos.com.py** (el apex `pasamanos.com.py` redirige a `www`).
+>
+> Antes se llamaba *Segunda Oportunidad*: el repo y los proyectos de Supabase/Vercel conservan ese nombre. El dominio viejo `segundaoportunidad.com.py` ya no se usa.
 
 - **Compradores**: exploran por categoría/talle/estado/precio, arman un carrito con prendas de uno o varios vendedores, eligen la entrega (delivery, encomienda o retiro en punto) y pagan **por transferencia** adjuntando el comprobante.
 - **Vendedores**: se registran (datos, foto de cédula, cuenta de cobro: todo privado), publican en dos minutos desde el celular y ven al instante cuánto reciben después de la comisión. Cobran cuando el comprador recibe la prenda.
@@ -45,7 +47,7 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL de Supabase |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key de Supabase |
-   | `NEXT_PUBLIC_SITE_URL` | la URL que te dé Vercel, ej. `https://segunda-oportunidad.vercel.app` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://www.pasamanos.com.py` (mientras no esté activo el dominio, la URL que te dé Vercel) |
    | `TRANSFERENCIA_BANCO` | banco de la cuenta de Ángel |
    | `TRANSFERENCIA_TITULAR` | titular de la cuenta |
    | `TRANSFERENCIA_CUENTA` | número de cuenta |
@@ -55,12 +57,20 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
 
 3. **Deploy**. Cada push a `main` vuelve a publicar solo.
 4. Volvé a Supabase → **Authentication → URL Configuration**:
-   - **Site URL**: la URL de Vercel.
-   - **Redirect URLs**: agregá `https://TU-URL.vercel.app/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
+   - **Site URL**: `https://www.pasamanos.com.py`.
+   - **Redirect URLs**: agregá `https://www.pasamanos.com.py/auth/callback`, `https://segunda-oportunidad-blue.vercel.app/auth/callback` (por si se entra por la URL de Vercel) y `http://localhost:3000/auth/callback` para desarrollo.
 5. (Recomendado) **Authentication → Emails → Templates → Reset Password**: cambiá el link del botón por
    `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
    para que el link de "¿Olvidaste tu contraseña?" funcione aunque el usuario lo abra en otro celular o navegador.
    Lo mismo sirve para **Confirm signup** con `type=email`.
+
+### 2b. Dominio propio (pasamanos.com.py)
+
+1. **Vercel** → proyecto → **Settings → Domains** → agregá `www.pasamanos.com.py` y `pasamanos.com.py`; dejá que `pasamanos.com.py` redirija a `www.pasamanos.com.py`.
+2. **NIC.py**: el titular del dominio pide cambiar los servidores DNS a `ns1.vercel-dns.com` y `ns2.vercel-dns.com`, y confirma con el enlace que llega por mail.
+3. Cuando Vercel muestre el dominio como **Valid Configuration**: cambiá `NEXT_PUBLIC_SITE_URL` a `https://www.pasamanos.com.py` y hacé **Redeploy**.
+4. **Supabase → Authentication → URL Configuration**: Site URL y Redirect URLs como en el paso 4 de arriba.
+5. Más adelante: SMTP propio (Resend) para mandar los mails desde `no-responder@pasamanos.com.py`.
 
 ### 3. Crear el primer administrador
 
