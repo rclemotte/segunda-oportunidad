@@ -22,7 +22,7 @@ export default async function PrendasAdmin() {
             </Link>
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{p.titulo}</p>
-              <p className="text-carbon-500">{p.vendedor_alias} · {gs(p.precio_gs)}</p>
+              <p className="text-carbon-500">{p.vendedor_alias ?? 'Tienda sin suscripción'} · {gs(p.precio_gs)}</p>
               <p className="text-[12px] text-carbon-500">{haceCuanto(p.publicada_en)}</p>
               <div className="mt-2">
                 <BotonAccion accion={retirarPrenda} args={[p.id]} texto="Retirar" clase="btn-peligro h-8 px-3 text-[13px]" confirmar="¿Retirar esta prenda del catálogo?" />

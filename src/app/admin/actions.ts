@@ -62,3 +62,22 @@ export async function retirarPrenda(prendaId: string) {
   revalidatePath('/');
   return { error: error?.message };
 }
+
+export async function aprobarSuscripcion(pagoId: string) {
+  return rpc('aprobar_suscripcion', { p_pago: pagoId });
+}
+
+export async function rechazarSuscripcion(pagoId: string, motivo: string) {
+  return rpc('rechazar_suscripcion', { p_pago: pagoId, p_motivo: motivo });
+}
+
+/** Dar un plan sin pago (prueba, cortesía). `dias` llega como texto desde el prompt del botón. */
+export async function regalarPlan(vendedorId: string, plan: string, dias: string) {
+  const n = parseInt(dias, 10);
+  if (!n || n <= 0) return { error: 'Escribí una cantidad de días válida' };
+  return rpc('regalar_plan', { p_vendedor: vendedorId, p_plan: plan, p_dias: n });
+}
+
+export async function quitarPlan(vendedorId: string) {
+  return rpc('quitar_plan', { p_vendedor: vendedorId });
+}

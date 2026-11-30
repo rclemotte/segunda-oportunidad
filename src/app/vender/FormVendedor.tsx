@@ -99,7 +99,7 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
               {DEPARTAMENTOS.map((x) => <option key={x}>{x}</option>)}
             </select>
           </Campo>
-          <Aviso tipo="protegido">Tu nombre, cédula y teléfono quedan con nosotros. El comprador solo ve el nombre de tu tienda y tu ciudad.</Aviso>
+          <Aviso tipo="protegido">Tu nombre, cédula y teléfono quedan con nosotros. El comprador solo ve tu ciudad, y el nombre de tu tienda si tenés suscripción.</Aviso>
         </section>
       )}
 
