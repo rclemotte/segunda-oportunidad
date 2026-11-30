@@ -1,0 +1,25 @@
+export type PedidoLogistica = {
+  id: string;
+  estado: string;
+  estado_desde: string;
+  metodo_envio: string;
+  envio_gs: number;
+  subtotal_gs: number;
+  guia: string | null;
+  horario_vendedor: string | null;
+  horario_comprador: string | null;
+  costo_envio_informado_gs: number | null;
+  nota_logistica: string | null;
+  creado_en: string;
+  entregado_en: string | null;
+  compra_numero: number;
+  comprador_nombre: string;
+  comprador_telefono: string;
+  direccion: Partial<Record<'departamento' | 'ciudad' | 'barrio' | 'calle' | 'referencia', string>>;
+  vendedor_alias: string;
+  vendedor_ciudad: string;
+  vendedor_departamento: string | null;
+  vendedor_nombre: string | null;
+  vendedor_whatsapp: string | null;
+  items: { titulo: string; talle: string; foto: string | null; precio_gs: number }[];
+};

@@ -6,6 +6,7 @@ import { Camera, CheckCircle2, Landmark, Loader2, Lock, User } from 'lucide-reac
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { Aviso } from '@/components/ui/Aviso';
+import { DEPARTAMENTOS } from '@/lib/catalogo';
 import { guardarVendedor, type DatosVendedor } from './actions';
 
 type Inicial = Partial<Omit<DatosVendedor, 'ciFrentePath' | 'ciDorsoPath'>> & { tieneCi?: boolean };
@@ -18,6 +19,7 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
   const [d, setD] = useState({
     alias: inicial.alias ?? '',
     ciudad: inicial.ciudad ?? '',
+    departamento: inicial.departamento ?? '',
     nombreCompleto: inicial.nombreCompleto ?? '',
     ciNumero: inicial.ciNumero ?? '',
     whatsapp: inicial.whatsapp ?? '',
@@ -37,7 +39,7 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
   function validar(p: number) {
     if (p === 1) {
       if (!d.nombreCompleto.trim() || !d.ciNumero.trim() || !d.whatsapp.trim()) return 'Completá nombre, cédula y WhatsApp.';
-      if (!d.alias.trim() || !d.ciudad.trim()) return 'Elegí un nombre de tienda y tu ciudad.';
+      if (!d.alias.trim() || !d.ciudad.trim() || !d.departamento) return 'Elegí un nombre de tienda, tu departamento y tu ciudad.';
     }
     if (p === 2 && !inicial.tieneCi && (!frente || !dorso)) return 'Subí la foto de la cédula de frente y de dorso.';
     if (p === 3 && (!d.banco || !d.numeroCuenta.trim() || !d.titular.trim() || !d.ciTitular.trim())) return 'Completá los datos de la cuenta.';
@@ -91,6 +93,12 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
             <Campo label="Nombre de tu tienda (lo ven los compradores)"><input className="campo" value={d.alias} onChange={set('alias')} placeholder="Ej. El ropero de Mari" maxLength={30} /></Campo>
             <Campo label="Ciudad desde donde despachás"><input className="campo" value={d.ciudad} onChange={set('ciudad')} placeholder="Ej. Lambaré" /></Campo>
           </div>
+          <Campo label="Departamento">
+            <select className="campo" value={d.departamento} onChange={set('departamento')}>
+              <option value="">Elegí…</option>
+              {DEPARTAMENTOS.map((x) => <option key={x}>{x}</option>)}
+            </select>
+          </Campo>
           <Aviso tipo="protegido">Tu nombre, cédula y teléfono quedan con nosotros. El comprador solo ve el nombre de tu tienda y tu ciudad.</Aviso>
         </section>
       )}

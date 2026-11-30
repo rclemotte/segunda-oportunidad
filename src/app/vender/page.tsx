@@ -2,14 +2,13 @@ import Link from 'next/link';
 import { BadgeCheck, Clock, Grid2x2, Plus, Settings, ShieldAlert, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_PEDIDO } from '@/lib/catalogo';
+import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormVendedor } from './FormVendedor';
-import { BotonDespachar } from './BotonDespachar';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Vender' };
@@ -22,6 +21,7 @@ type Venta = {
   metodo_envio: string;
   ciudad_destino: string;
   guia: string | null;
+  horario_vendedor: string | null;
   creado_en: string;
   pedido_items: { id: string; titulo: string; talle: string; foto: string | null }[];
 };
@@ -43,7 +43,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
       .from('pedidos')
-      .select('id, estado, subtotal_gs, comision_gs, metodo_envio, ciudad_destino, guia, creado_en, pedido_items(id, titulo, talle, foto)')
+      .select('id, estado, subtotal_gs, comision_gs, metodo_envio, ciudad_destino, guia, horario_vendedor, creado_en, pedido_items(id, titulo, talle, foto)')
       .eq('vendedor_id', user.id)
       .neq('estado', 'pago_en_revision')
       .order('creado_en', { ascending: false })
@@ -54,7 +54,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
   const lista = (ventas ?? []) as Venta[];
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
-  const porDespachar = lista.filter((v) => v.estado === 'preparar_envio');
+  const porDespachar = lista.filter((v) => v.estado === 'coordinar_vendedor' || v.estado === 'preparar_envio');
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
@@ -83,6 +83,11 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <div className="mt-4 space-y-3">
         {searchParams.guardado && <Aviso tipo="ok">Guardamos tus datos.</Aviso>}
+        {!vendedor.departamento && (
+          <Aviso tipo="alerta">
+            <Link href="/vender/datos" className="underline">Completá tu departamento</Link> para que los compradores de tu zona puedan elegir Moto Bolt o Uber Envíos.
+          </Aviso>
+        )}
         {vendedor.estado_kyc === 'pendiente' && (
           <Aviso tipo="alerta">Estamos revisando tu cédula y tu cuenta. Ya podés publicar; vas a poder cobrar cuando te aprobemos.</Aviso>
         )}
@@ -108,7 +113,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       {porDespachar.length > 0 && (
         <div className="mt-6">
           <Aviso tipo="info">
-            <b>Tenés {porDespachar.length} {porDespachar.length === 1 ? 'venta' : 'ventas'} para despachar.</b> Te escribimos por WhatsApp para coordinar el retiro o la encomienda.
+            <b>Tenés {porDespachar.length} {porDespachar.length === 1 ? 'venta' : 'ventas'} para despachar.</b> Logística te va a escribir por WhatsApp para saber en qué horario pasar a retirar.
           </Aviso>
         </div>
       )}
@@ -125,7 +130,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{v.pedido_items.map((i) => i.titulo).join(', ')}</p>
                     <p className="text-[12px] text-carbon-500">
-                      {fecha(v.creado_en)} · {v.metodo_envio === 'delivery' ? 'Delivery' : v.metodo_envio === 'encomienda' ? 'Encomienda' : 'Retiro en punto'}
+                      {fecha(v.creado_en)} · {nombreEnvio(v.metodo_envio)}
                       {v.ciudad_destino && ` a ${v.ciudad_destino}`}
                     </p>
                     <p className="text-sm">
@@ -135,10 +140,8 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                   </div>
                   <Etiqueta tono={e?.tono}>{e?.nombre}</Etiqueta>
                 </div>
-                {v.estado === 'preparar_envio' && (
-                  <div className="mt-3">
-                    <BotonDespachar pedidoId={v.id} />
-                  </div>
+                {v.horario_vendedor && ESTADOS_EN_CURSO.includes(v.estado) && (
+                  <p className="mt-2 text-[12px] text-carbon-500">Retiro acordado: <b>{v.horario_vendedor}</b>. Tené el paquete listo.</p>
                 )}
                 {v.guia && <p className="mt-2 text-[12px] text-carbon-500">Guía: {v.guia}</p>}
               </li>

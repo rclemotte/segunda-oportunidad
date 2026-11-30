@@ -4,6 +4,8 @@ import { fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Vacio } from '@/components/ui/Vacio';
+import { AutoRefresco, Semaforo } from '@/components/Semaforo';
+import { nombreEnvio } from '@/lib/catalogo';
 import { BotonAccion } from './Boton';
 import { aprobarPago, rechazarPago } from './actions';
 
@@ -39,25 +41,26 @@ export default async function PagosPorValidar() {
     }),
   );
 
-  if (!compras.length) return <Vacio icono={Inbox} titulo="No hay pagos por validar" texto="Cuando alguien compre y adjunte su comprobante, aparece acá." />;
+  if (!compras.length) return <><AutoRefresco /><Vacio icono={Inbox} titulo="No hay pagos por validar" texto="Cuando alguien compre y adjunte su comprobante, aparece acá." /></>;
 
   return (
     <div className="space-y-4">
+      <AutoRefresco />
       <p className="text-sm text-carbon-500">
-        Revisá en la banca web que la transferencia haya entrado por el monto exacto. Al aprobar, las prendas pasan a vendidas y los vendedores ven la venta para despachar.
+        Revisá en la banca web que la transferencia haya entrado por el monto exacto. Al aprobar, las prendas pasan a vendidas y el pedido cae en la bandeja de Logística. Máximo 10 minutos por pago: el semáforo se pone amarillo a los 5 y rojo a los 10.
       </p>
       {compras.map((c, i) => (
         <article key={c.id} className="tarjeta grid gap-4 p-5 md:grid-cols-[1fr_220px]">
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-extrabold text-violeta">Compra #{c.numero} · {gs(c.total_gs)}</h2>
-              <span className="text-[12px] text-carbon-500">{fechaHora(c.creado_en)}</span>
+              <span className="flex items-center gap-2 text-[12px] text-carbon-500">{fechaHora(c.creado_en)} <Semaforo desde={c.creado_en} etiqueta="esperando" /></span>
             </div>
             <p className="mt-1 text-sm">
               <b>{c.nombre_contacto}</b> · <a className="text-violeta underline" href={linkWhatsapp(c.telefono) ?? '#'} target="_blank" rel="noreferrer">{c.telefono}</a>
             </p>
             <p className="text-sm text-carbon-500">
-              {c.metodo_envio} · {[c.direccion.calle, c.direccion.barrio, c.direccion.ciudad, c.direccion.departamento].filter(Boolean).join(', ')}
+              {nombreEnvio(c.metodo_envio)} · {[c.direccion.calle, c.direccion.barrio, c.direccion.ciudad, c.direccion.departamento].filter(Boolean).join(', ')}
               {c.direccion.referencia && ` (${c.direccion.referencia})`}
             </p>
             <ul className="mt-3 space-y-2">
