@@ -33,10 +33,12 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   let logueado = false;
   let esAdmin = false;
+  let esLogistica = false;
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
     const { user, perfil } = await obtenerSesion();
     logueado = !!user;
     esAdmin = perfil?.rol === 'admin';
+    esLogistica = perfil?.rol === 'logistica' || esAdmin;
   }
 
   return (
@@ -44,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <TiendaProvider>
           <Suspense>
-            <Encabezado logueado={logueado} esAdmin={esAdmin} />
+            <Encabezado logueado={logueado} esAdmin={esAdmin} esLogistica={esLogistica} />
           </Suspense>
           <main className="pb-28 md:pb-12">{children}</main>
           <Pie />

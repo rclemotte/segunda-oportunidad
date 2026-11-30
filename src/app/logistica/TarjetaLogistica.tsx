@@ -1,0 +1,241 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check, Clock, MapPin, MessageCircle, Store, User } from 'lucide-react';
+import { ESTADOS_PEDIDO, PASOS_LOGISTICA, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
+import { fechaHora, gs } from '@/lib/format';
+import { urlFoto } from '@/lib/storage';
+import { linkWhatsapp } from '@/lib/whatsapp';
+import { Etiqueta } from '@/components/ui/Etiqueta';
+import { Semaforo } from '@/components/Semaforo';
+import { aprobarEntrega, envioGenerado, guardarNota, horarioComprador, horarioVendedor } from './actions';
+import type { PedidoLogistica } from './tipos';
+
+export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
+  const router = useRouter();
+  const [pendiente, start] = useTransition();
+  const [texto, setTexto] = useState('');
+  const [costo, setCosto] = useState(p.costo_envio_informado_gs ? String(p.costo_envio_informado_gs) : '');
+  const [nota, setNota] = useState(p.nota_logistica ?? '');
+  const [error, setError] = useState('');
+
+  const e = ESTADOS_PEDIDO[p.estado];
+  const indice = PASOS_LOGISTICA.findIndex((x) => x.estado === p.estado);
+  const variable = envioEsVariable(p.metodo_envio);
+  const envio = nombreEnvio(p.metodo_envio);
+  const prendas = p.items.map((i) => `${i.titulo} (talle ${i.talle})`).join(', ');
+  const d = p.direccion ?? {};
+  const direccion = [d.calle, d.barrio, d.ciudad, d.departamento].filter(Boolean).join(', ');
+  const enCurso = indice >= 0;
+
+  const msjVendedor =
+    p.estado === 'coordinar_vendedor'
+      ? `Hola ${p.vendedor_nombre?.split(' ')[0] ?? ''}! Te escribo de logística de Pasamanos. Vendiste: ${prendas} (compra #${p.compra_numero}). ¿En qué horario podemos pasar a retirar el paquete? Lo retira ${envio}.`
+      : `Hola! Te escribo de logística de Pasamanos por tu venta #${p.compra_numero} (${prendas}).`;
+  const msjComprador =
+    p.estado === 'coordinar_comprador'
+      ? `Hola ${p.comprador_nombre.split(' ')[0]}! Te escribo de logística de Pasamanos. Tu compra #${p.compra_numero} (${prendas}) ya está confirmada. ¿En qué horario podés recibirla en ${direccion}? Va por ${envio}.` +
+        (variable ? ' El costo del envío depende de la distancia y se lo pagás al motorista al recibir.' : '')
+      : p.estado === 'en_camino'
+        ? `Hola! Tu compra #${p.compra_numero} ya salió por ${envio}.` +
+          (p.guia ? ` Seguimiento: ${p.guia}.` : '') +
+          (variable && p.costo_envio_informado_gs ? ` El envío cuesta ${gs(p.costo_envio_informado_gs)} y se lo pagás al motorista.` : '')
+        : `Hola! Te escribo de logística de Pasamanos por tu compra #${p.compra_numero}.`;
+  const wVendedor = linkWhatsapp(p.vendedor_whatsapp, msjVendedor);
+  const wComprador = linkWhatsapp(p.comprador_telefono, msjComprador);
+
+  function correr(fn: () => Promise<{ error?: string }>) {
+    setError('');
+    start(async () => {
+      const r = await fn();
+      if (r.error) setError(r.error);
+      else setTexto('');
+      router.refresh();
+    });
+  }
+
+  return (
+    <article className="tarjeta p-4 md:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto font-extrabold text-violeta">
+          Compra #{p.compra_numero} · {envio}
+        </h2>
+        <Etiqueta tono={e?.tono}>{e?.nombre ?? p.estado}</Etiqueta>
+        {enCurso && <Semaforo desde={p.estado_desde} />}
+      </div>
+
+      {enCurso && (
+        <ol className="mt-3 grid grid-cols-4 gap-1.5 text-[11px] font-bold">
+          {PASOS_LOGISTICA.map((x, i) => (
+            <li key={x.estado} className="flex flex-col gap-1">
+              <span className={`h-1.5 rounded-full ${i < indice ? 'bg-ok' : i === indice ? 'bg-violeta' : 'bg-violeta/15'}`} />
+              <span className={i === indice ? 'text-violeta' : 'text-carbon-500'}>{i + 1}. {x.nombre}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {p.items.map((i, n) => (
+          <li key={n} className="flex items-center gap-2 rounded-xl bg-fondo p-1.5 pr-3 text-sm">
+            <img src={urlFoto(i.foto)} alt="" className="h-10 w-8 rounded-lg object-cover" />
+            <span>
+              <span className="block font-semibold leading-tight">{i.titulo}</span>
+              <span className="text-[12px] text-carbon-500">Talle {i.talle} · {gs(i.precio_gs)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 grid gap-3 text-sm md:grid-cols-2">
+        <div className={`rounded-2xl border-2 p-3 ${p.estado === 'coordinar_vendedor' ? 'border-violeta' : 'border-carbon/10'}`}>
+          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase text-carbon-500"><Store className="h-4 w-4" /> Vendedor · retiro</p>
+          <p className="mt-1 font-bold">{p.vendedor_alias} <span className="font-normal text-carbon-500">({p.vendedor_nombre ?? 'sin nombre'})</span></p>
+          <p className="text-carbon-500">{[p.vendedor_ciudad, p.vendedor_departamento].filter(Boolean).join(', ')}</p>
+          {p.horario_vendedor && <p className="mt-1 flex items-center gap-1"><Clock className="h-4 w-4 text-violeta" /> {p.horario_vendedor}</p>}
+          {wVendedor ? (
+            <a href={wVendedor} target="_blank" rel="noreferrer" className="btn-secundario mt-2 h-10 w-full text-sm">
+              <MessageCircle className="h-4 w-4" /> WhatsApp al vendedor
+            </a>
+          ) : (
+            <p className="mt-2 text-error">El vendedor no cargó su WhatsApp</p>
+          )}
+        </div>
+        <div className={`rounded-2xl border-2 p-3 ${p.estado === 'coordinar_comprador' ? 'border-violeta' : 'border-carbon/10'}`}>
+          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase text-carbon-500"><User className="h-4 w-4" /> Comprador · entrega</p>
+          <p className="mt-1 font-bold">{p.comprador_nombre}</p>
+          <p className="flex items-start gap-1 text-carbon-500"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {direccion || 'Sin dirección'}</p>
+          {d.referencia && <p className="text-carbon-500">Ref: {d.referencia}</p>}
+          {p.horario_comprador && <p className="mt-1 flex items-center gap-1"><Clock className="h-4 w-4 text-violeta" /> {p.horario_comprador}</p>}
+          {wComprador && (
+            <a href={wComprador} target="_blank" rel="noreferrer" className="btn-secundario mt-2 h-10 w-full text-sm">
+              <MessageCircle className="h-4 w-4" /> WhatsApp al comprador
+            </a>
+          )}
+        </div>
+      </div>
+
+      <p className="mt-3 text-[12px] text-carbon-500">
+        Pagado el {fechaHora(p.creado_en)} · envío {variable ? (p.costo_envio_informado_gs ? `${gs(p.costo_envio_informado_gs)} (lo paga el comprador al motorista)` : 'a cobrar por el motorista') : gs(p.envio_gs)}
+        {p.guia && ` · seguimiento: ${p.guia}`}
+      </p>
+
+      {enCurso && (
+        <div className="mt-4 rounded-2xl bg-lavanda/50 p-3">
+          {p.estado === 'coordinar_vendedor' && (
+            <Paso
+              titulo="1. Preguntale al vendedor a qué hora se puede retirar"
+              placeholder="Ej. hoy de 14 a 17 h"
+              valor={texto}
+              onChange={setTexto}
+              boton="Guardar horario"
+              pendiente={pendiente}
+              onClick={() => correr(() => horarioVendedor(p.id, texto))}
+            />
+          )}
+          {p.estado === 'coordinar_comprador' && (
+            <Paso
+              titulo="2. Preguntale al comprador a qué hora puede recibir"
+              placeholder="Ej. hoy después de las 18 h"
+              valor={texto}
+              onChange={setTexto}
+              boton="Guardar horario"
+              pendiente={pendiente}
+              onClick={() => correr(() => horarioComprador(p.id, texto))}
+            />
+          )}
+          {p.estado === 'generar_envio' && (
+            <div className="space-y-2">
+              <p className="text-sm font-bold text-violeta">
+                3. Generá el pedido en {envio}: retiro {p.horario_vendedor}, entrega {p.horario_comprador}
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  className="campo h-11 flex-1"
+                  placeholder={variable ? 'Link de seguimiento o código del viaje' : 'Número de guía de la transportadora'}
+                  value={texto}
+                  onChange={(ev) => setTexto(ev.target.value)}
+                />
+                {variable && (
+                  <input
+                    className="campo h-11 sm:w-44"
+                    placeholder="Costo (Gs.)"
+                    inputMode="numeric"
+                    value={costo}
+                    onChange={(ev) => setCosto(ev.target.value.replace(/\D/g, ''))}
+                  />
+                )}
+                <button
+                  className="btn-primario h-11 px-4 text-sm"
+                  disabled={pendiente}
+                  onClick={() => correr(() => envioGenerado(p.id, texto, costo ? Number(costo) : null))}
+                >
+                  {pendiente ? '…' : 'Envío generado'}
+                </button>
+              </div>
+            </div>
+          )}
+          {p.estado === 'en_camino' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="mr-auto text-sm font-bold text-violeta">4. Cuando el comprador lo reciba, aprobá la entrega</p>
+              <button
+                className="btn-lima h-11 px-4 text-sm"
+                disabled={pendiente}
+                onClick={() => {
+                  if (!confirm('¿El comprador recibió el pedido? Se cierra el pedido y se libera el saldo del vendedor.')) return;
+                  correr(() => aprobarEntrega(p.id));
+                }}
+              >
+                <Check className="h-4 w-4" /> {pendiente ? '…' : 'Aprobar entrega'}
+              </button>
+            </div>
+          )}
+          {error && <p className="mt-2 text-sm text-error">{error}</p>}
+        </div>
+      )}
+
+      {enCurso && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-bold text-carbon-500">{p.nota_logistica ? 'Nota: ' + p.nota_logistica : 'Agregar nota interna'}</summary>
+          <div className="mt-2 flex gap-2">
+            <input className="campo h-10 flex-1" value={nota} onChange={(ev) => setNota(ev.target.value)} placeholder="Solo la ve el equipo" />
+            <button className="btn-secundario h-10 px-3 text-sm" disabled={pendiente} onClick={() => correr(() => guardarNota(p.id, nota))}>
+              Guardar
+            </button>
+          </div>
+        </details>
+      )}
+    </article>
+  );
+}
+
+function Paso({
+  titulo,
+  placeholder,
+  valor,
+  onChange,
+  boton,
+  pendiente,
+  onClick,
+}: {
+  titulo: string;
+  placeholder: string;
+  valor: string;
+  onChange: (v: string) => void;
+  boton: string;
+  pendiente: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-bold text-violeta">{titulo}</p>
+      <div className="flex gap-2">
+        <input className="campo h-11 flex-1" placeholder={placeholder} value={valor} onChange={(ev) => onChange(ev.target.value)} />
+        <button className="btn-primario h-11 px-4 text-sm" disabled={pendiente || !valor.trim()} onClick={onClick}>
+          {pendiente ? '…' : boton}
+        </button>
+      </div>
+    </div>
+  );
+}

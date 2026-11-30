@@ -2,12 +2,11 @@ import { notFound } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
-import { ESTADOS_PAGO, ESTADOS_PEDIDO } from '@/lib/catalogo';
+import { ESTADOS_PAGO, ESTADOS_PEDIDO, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
-import { BotonConfirmarEntrega } from './BotonConfirmarEntrega';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +14,8 @@ type Pedido = {
   id: string;
   estado: string;
   guia: string | null;
+  horario_comprador: string | null;
+  costo_envio_informado_gs: number | null;
   subtotal_gs: number;
   envio_gs: number;
   vendedores: { alias: string } | null;
@@ -25,7 +26,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const { supabase } = await requerirSesion('/cuenta');
   const { data: compra } = await supabase
     .from('compras')
-    .select('*, pedidos(id, estado, guia, subtotal_gs, envio_gs, vendedores(alias), pedido_items(id, titulo, talle, foto, precio_gs))')
+    .select('*, pedidos(id, estado, guia, horario_comprador, costo_envio_informado_gs, subtotal_gs, envio_gs, vendedores(alias), pedido_items(id, titulo, talle, foto, precio_gs))')
     .eq('id', params.id)
     .maybeSingle();
   if (!compra) notFound();
@@ -42,7 +43,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
           <CheckCircle2 className="h-12 w-12 text-ok" />
           <h2 className="mt-2 text-xl font-extrabold text-violeta">¡Recibimos tu pedido!</h2>
           <p className="mt-1 max-w-sm text-sm text-carbon-500">
-            Tus prendas quedan reservadas. Validamos la transferencia y te escribimos al {compra.telefono} para coordinar la entrega.
+            Tus prendas quedan reservadas. Validamos la transferencia y nuestro equipo de logística te escribe al {compra.telefono} para acordar el horario de entrega.
           </p>
         </div>
       )}
@@ -80,12 +81,8 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
                   </li>
                 ))}
               </ul>
-              {p.guia && <p className="mt-2 text-sm text-carbon-500">Número de guía: <b>{p.guia}</b></p>}
-              {(p.estado === 'en_camino' || p.estado === 'preparar_envio') && (
-                <div className="mt-3">
-                  <BotonConfirmarEntrega pedidoId={p.id} />
-                </div>
-              )}
+              {p.horario_comprador && <p className="mt-2 text-sm text-carbon-500">Entrega acordada: <b>{p.horario_comprador}</b></p>}
+              {p.guia && <p className="mt-1 text-sm text-carbon-500">Seguimiento: <b>{p.guia}</b></p>}
             </section>
           );
         })}
@@ -93,9 +90,21 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
 
       <section className="tarjeta mt-4 space-y-2 p-5 text-sm">
         <div className="flex justify-between"><span className="text-carbon-500">Prendas</span><span>{gs(compra.subtotal_gs)}</span></div>
-        <div className="flex justify-between"><span className="text-carbon-500">Envío</span><span>{gs(compra.envio_gs)}</span></div>
+        <div className="flex justify-between">
+          <span className="text-carbon-500">Envío · {nombreEnvio(compra.metodo_envio)}</span>
+          <span>{envioEsVariable(compra.metodo_envio) ? 'Lo pagás al motorista' : gs(compra.envio_gs)}</span>
+        </div>
         <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta"><span>Total</span><span>{gs(compra.total_gs)}</span></div>
       </section>
+
+      {envioEsVariable(compra.metodo_envio) && (
+        <div className="mt-4">
+          <Aviso tipo="info">
+            El costo de {nombreEnvio(compra.metodo_envio)} depende de la distancia: te lo confirmamos por WhatsApp
+            {pedidos.some((p) => p.costo_envio_informado_gs) && ` (${pedidos.filter((p) => p.costo_envio_informado_gs).map((p) => gs(p.costo_envio_informado_gs)).join(' + ')})`} y se lo pagás al motorista al recibir.
+          </Aviso>
+        </div>
+      )}
 
       {soporte && (
         <a href={`https://wa.me/${soporte}?text=${encodeURIComponent(`Hola, consulto por mi compra #${compra.numero}`)}`} target="_blank" rel="noreferrer" className="btn-secundario mt-4 w-full">

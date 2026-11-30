@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Copy, FileCheck2, Landmark, Loader2, Lock, MapPin, Package, Phone, Store, Truck, Upload } from 'lucide-react';
+import { Bike, Car, Check, Copy, FileCheck2, Landmark, Loader2, Lock, MapPin, Package, Phone, Store, Truck, Upload } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
@@ -13,10 +13,10 @@ import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { crearCompra } from './actions';
 
-type Tarifa = { codigo: string; nombre: string; descripcion: string; precio_gs: number };
+type Tarifa = { codigo: string; nombre: string; descripcion: string; precio_gs: number; precio_variable?: boolean; mismo_departamento?: boolean };
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
 
-const ICONOS: Record<string, typeof Truck> = { delivery: Truck, encomienda: Package, retiro: Store };
+const ICONOS: Record<string, typeof Truck> = { moto_bolt: Bike, uber_envios: Car, transportadora: Truck, delivery: Truck, encomienda: Package, retiro: Store };
 
 export function FormCheckout({
   usuarioId,
@@ -34,7 +34,7 @@ export function FormCheckout({
   const { carrito, vaciar, listo } = useTienda();
   const router = useRouter();
   const [paso, setPaso] = useState<1 | 2>(1);
-  const [metodo, setMetodo] = useState(tarifas[0]?.codigo ?? '');
+  const [elegido, setElegido] = useState('');
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
   const [dir, setDir] = useState({ departamento: 'Central', ciudad: '', barrio: '', calle: '', referencia: '' });
@@ -42,9 +42,26 @@ export function FormCheckout({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
 
-  const vendedores = useMemo(() => new Set(carrito.map((i) => i.vendedor_id)).size, [carrito]);
+  const idsVendedores = useMemo(() => Array.from(new Set(carrito.map((i) => i.vendedor_id))), [carrito]);
+  const vendedores = idsVendedores.length;
+  // Departamento de cada vendedor: Moto Bolt / Uber solo si coincide con el del comprador
+  const [deptos, setDeptos] = useState<Record<string, string | null> | null>(null);
+  useEffect(() => {
+    if (!idsVendedores.length) return;
+    crearClienteNavegador()
+      .from('vendedores')
+      .select('perfil_id, departamento')
+      .in('perfil_id', idsVendedores)
+      .then(({ data }) => setDeptos(Object.fromEntries((data ?? []).map((v) => [v.perfil_id, v.departamento]))));
+  }, [idsVendedores]);
+  const mismoDepto = !!deptos && idsVendedores.every((id) => deptos[id] && deptos[id] === dir.departamento);
+  const disponibles = tarifas.filter((t) => !t.mismo_departamento || mismoDepto);
+  const hayOcultas = disponibles.length < tarifas.length;
+  const tarifa = disponibles.find((t) => t.codigo === elegido) ?? disponibles[0];
+  const metodo = tarifa?.codigo ?? '';
+  const variable = !!tarifa?.precio_variable;
+
   const subtotal = carrito.reduce((s, i) => s + i.precio_gs, 0);
-  const tarifa = tarifas.find((t) => t.codigo === metodo);
   const envio = (tarifa?.precio_gs ?? 0) * vendedores;
   const total = subtotal + envio;
 
@@ -57,8 +74,7 @@ export function FormCheckout({
     if (!nombre.trim()) return 'Escribí tu nombre';
     if (telefono.replace(/\D/g, '').length < 9) return 'Escribí un celular válido (ej. 0981 123 456)';
     if (!metodo) return 'Elegí cómo querés recibirlo';
-    if (metodo !== 'retiro' && (!dir.ciudad.trim() || !dir.calle.trim())) return 'Completá ciudad y dirección';
-    if (metodo === 'retiro' && !dir.ciudad.trim()) return 'Decinos tu ciudad para asignarte un punto de retiro';
+    if (!dir.ciudad.trim() || !dir.calle.trim()) return 'Completá ciudad y dirección';
     return '';
   }
 
@@ -111,39 +127,8 @@ export function FormCheckout({
       {paso === 1 ? (
         <div className="space-y-5">
           <section className="tarjeta space-y-3 p-5">
-            <h2 className="font-extrabold text-violeta">¿Cómo te lo enviamos?</h2>
-            {tarifas.map((t) => {
-              const Icono = ICONOS[t.codigo] ?? Truck;
-              const activo = metodo === t.codigo;
-              return (
-                <button
-                  key={t.codigo}
-                  type="button"
-                  onClick={() => setMetodo(t.codigo)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition ${activo ? 'border-violeta bg-lavanda/50' : 'border-carbon/10'}`}
-                >
-                  <span className={`grid h-5 w-5 place-items-center rounded-full border-2 ${activo ? 'border-violeta' : 'border-carbon/20'}`}>
-                    {activo && <span className="h-2.5 w-2.5 rounded-full bg-violeta" />}
-                  </span>
-                  <Icono className="h-5 w-5 text-violeta" />
-                  <span className="flex-1">
-                    <span className="block font-bold">{t.nombre}</span>
-                    <span className="block text-[12px] text-carbon-500">{t.descripcion}</span>
-                  </span>
-                  <span className={`text-sm font-extrabold ${t.precio_gs ? 'text-violeta' : 'text-ok'}`}>
-                    {t.precio_gs ? gs(t.precio_gs) : 'Gratis'}
-                  </span>
-                </button>
-              );
-            })}
-            {vendedores > 1 && tarifa && tarifa.precio_gs > 0 && (
-              <Aviso>Tu carrito tiene prendas de {vendedores} vendedores: son {vendedores} envíos.</Aviso>
-            )}
-          </section>
-
-          <section className="tarjeta space-y-3 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">
-              <MapPin className="h-4 w-4" /> {metodo === 'retiro' ? '¿Dónde estás?' : '¿Dónde lo recibís?'}
+              <MapPin className="h-4 w-4" /> ¿Dónde lo recibís?
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Departamento">
@@ -156,22 +141,60 @@ export function FormCheckout({
               <Campo label="Ciudad">
                 <input className="campo" value={dir.ciudad} onChange={(e) => setDir({ ...dir, ciudad: e.target.value })} placeholder="Ej. San Lorenzo" />
               </Campo>
-              {metodo !== 'retiro' && (
-                <>
-                  <Campo label="Barrio">
-                    <input className="campo" value={dir.barrio} onChange={(e) => setDir({ ...dir, barrio: e.target.value })} />
-                  </Campo>
-                  <Campo label={metodo === 'encomienda' ? 'Dirección o agencia de encomienda' : 'Calle y número'}>
-                    <input className="campo" value={dir.calle} onChange={(e) => setDir({ ...dir, calle: e.target.value })} />
-                  </Campo>
-                  <div className="sm:col-span-2">
-                    <Campo label="Referencia (opcional)">
-                      <input className="campo" value={dir.referencia} onChange={(e) => setDir({ ...dir, referencia: e.target.value })} placeholder="Casa de rejas verdes, frente a la plaza…" />
-                    </Campo>
-                  </div>
-                </>
-              )}
+              <Campo label="Barrio">
+                <input className="campo" value={dir.barrio} onChange={(e) => setDir({ ...dir, barrio: e.target.value })} />
+              </Campo>
+              <Campo label="Calle y número">
+                <input className="campo" value={dir.calle} onChange={(e) => setDir({ ...dir, calle: e.target.value })} />
+              </Campo>
+              <div className="sm:col-span-2">
+                <Campo label="Referencia (opcional)">
+                  <input className="campo" value={dir.referencia} onChange={(e) => setDir({ ...dir, referencia: e.target.value })} placeholder="Casa de rejas verdes, frente a la plaza…" />
+                </Campo>
+              </div>
             </div>
+          </section>
+
+          <section className="tarjeta space-y-3 p-5">
+            <h2 className="font-extrabold text-violeta">¿Cómo te lo enviamos?</h2>
+            {disponibles.map((t) => {
+              const Icono = ICONOS[t.codigo] ?? Truck;
+              const activo = metodo === t.codigo;
+              return (
+                <button
+                  key={t.codigo}
+                  type="button"
+                  onClick={() => setElegido(t.codigo)}
+                  className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition ${activo ? 'border-violeta bg-lavanda/50' : 'border-carbon/10'}`}
+                >
+                  <span className={`grid h-5 w-5 place-items-center rounded-full border-2 ${activo ? 'border-violeta' : 'border-carbon/20'}`}>
+                    {activo && <span className="h-2.5 w-2.5 rounded-full bg-violeta" />}
+                  </span>
+                  <Icono className="h-5 w-5 text-violeta" />
+                  <span className="flex-1">
+                    <span className="block font-bold">{t.nombre}</span>
+                    <span className="block text-[12px] text-carbon-500">{t.descripcion}</span>
+                  </span>
+                  <span className={`text-right text-sm font-extrabold ${t.precio_gs || t.precio_variable ? 'text-violeta' : 'text-ok'}`}>
+                    {t.precio_variable ? 'Según distancia' : t.precio_gs ? gs(t.precio_gs) : 'Gratis'}
+                  </span>
+                </button>
+              );
+            })}
+            {vendedores > 1 && tarifa && (tarifa.precio_gs > 0 || variable) && (
+              <Aviso>Tu carrito tiene prendas de {vendedores} vendedores: son {vendedores} envíos.</Aviso>
+            )}
+            {variable && (
+              <Aviso>
+                El costo de {tarifa?.nombre} depende de la distancia: te lo confirmamos por WhatsApp y se lo pagás al motorista al recibir. No se suma a la transferencia.
+              </Aviso>
+            )}
+            {hayOcultas && deptos && (
+              <p className="text-[12px] text-carbon-500">
+                Moto Bolt y Uber Envíos solo aparecen cuando {vendedores > 1 ? 'todos los vendedores están' : 'el vendedor está'} en tu mismo departamento.
+              </p>
+            )}
+            <p className="text-[12px] text-carbon-500">El envío siempre lo paga el comprador.</p>
           </section>
 
           <section className="tarjeta space-y-3 p-5">
@@ -189,7 +212,7 @@ export function FormCheckout({
             <p className="text-[12px] text-carbon-500">Te escribimos a este número para confirmar el pago y coordinar la entrega.</p>
           </section>
 
-          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} />
+          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} variable={variable} />
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
@@ -207,7 +230,7 @@ export function FormCheckout({
         </div>
       ) : (
         <div className="space-y-5">
-          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} />
+          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} variable={variable} />
 
           <section className="tarjeta space-y-4 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">
@@ -269,7 +292,7 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Resumen({ subtotal, envio, total, n }: { subtotal: number; envio: number; total: number; n: number }) {
+function Resumen({ subtotal, envio, total, n, variable }: { subtotal: number; envio: number; total: number; n: number; variable: boolean }) {
   return (
     <section className="tarjeta space-y-2 p-5 text-sm">
       <div className="flex justify-between">
@@ -278,7 +301,7 @@ function Resumen({ subtotal, envio, total, n }: { subtotal: number; envio: numbe
       </div>
       <div className="flex justify-between">
         <span className="text-carbon-500">Envío</span>
-        <span className="font-semibold">{envio ? gs(envio) : 'Gratis'}</span>
+        <span className="font-semibold">{variable ? 'Al motorista' : envio ? gs(envio) : 'Gratis'}</span>
       </div>
       <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta">
         <span>Total</span>

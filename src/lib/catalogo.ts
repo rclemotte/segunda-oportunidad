@@ -42,11 +42,46 @@ export function tallesPara(categoria: string) {
 
 export const ESTADOS_PEDIDO: Record<string, { nombre: string; tono: 'ok' | 'alerta' | 'error' | 'violeta' | 'gris' }> = {
   pago_en_revision: { nombre: 'Validando pago', tono: 'alerta' },
-  preparar_envio: { nombre: 'Preparar envío', tono: 'violeta' },
+  coordinar_vendedor: { nombre: 'Coordinando retiro', tono: 'violeta' },
+  coordinar_comprador: { nombre: 'Coordinando entrega', tono: 'violeta' },
+  generar_envio: { nombre: 'Pidiendo el envío', tono: 'violeta' },
   en_camino: { nombre: 'En camino', tono: 'alerta' },
   entregado: { nombre: 'Entregado', tono: 'ok' },
   cancelado: { nombre: 'Cancelado', tono: 'error' },
+  // pedidos anteriores al flujo de Logística
+  preparar_envio: { nombre: 'Coordinando retiro', tono: 'violeta' },
 };
+
+/** Pasos de la bandeja de Logística, en orden. */
+export const PASOS_LOGISTICA = [
+  { estado: 'coordinar_vendedor', nombre: 'Horario del vendedor', corto: 'Vendedor' },
+  { estado: 'coordinar_comprador', nombre: 'Horario del comprador', corto: 'Comprador' },
+  { estado: 'generar_envio', nombre: 'Generar el delivery', corto: 'Delivery' },
+  { estado: 'en_camino', nombre: 'Aprobar la entrega', corto: 'En camino' },
+] as const;
+
+export const ESTADOS_EN_CURSO = PASOS_LOGISTICA.map((p) => p.estado) as string[];
+
+/** Semáforo: cada paso debería resolverse en 10 minutos como máximo. */
+export const SEMAFORO_MIN = { amarillo: 5, rojo: 10 };
+
+const NOMBRES_ENVIO: Record<string, string> = {
+  moto_bolt: 'Moto Bolt',
+  uber_envios: 'Uber Envíos',
+  transportadora: 'Transportadora',
+  delivery: 'Delivery',
+  encomienda: 'Encomienda',
+  retiro: 'Retiro en punto',
+};
+
+export function nombreEnvio(codigo: string) {
+  return NOMBRES_ENVIO[codigo] ?? codigo;
+}
+
+/** Moto Bolt y Uber Envíos: el costo varía y el comprador se lo paga al motorista. */
+export function envioEsVariable(codigo: string) {
+  return codigo === 'moto_bolt' || codigo === 'uber_envios';
+}
 
 export const ESTADOS_PAGO: Record<string, { nombre: string; tono: 'ok' | 'alerta' | 'error' }> = {
   en_revision: { nombre: 'Validando transferencia', tono: 'alerta' },

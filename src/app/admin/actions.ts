@@ -18,14 +18,6 @@ export async function rechazarPago(compraId: string, motivo: string) {
   return rpc('rechazar_pago', { p_compra: compraId, p_motivo: motivo });
 }
 
-export async function despacharPedido(pedidoId: string, guia: string) {
-  return rpc('marcar_despachado', { p_pedido: pedidoId, p_guia: guia });
-}
-
-export async function entregarPedido(pedidoId: string) {
-  return rpc('confirmar_entrega', { p_pedido: pedidoId });
-}
-
 export async function cancelarPedido(pedidoId: string) {
   return rpc('cancelar_pedido', { p_pedido: pedidoId });
 }
