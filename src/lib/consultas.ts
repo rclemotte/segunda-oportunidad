@@ -7,6 +7,8 @@ export type FiltrosCatalogo = {
   talle?: string;
   estado?: string;
   precioMax?: number;
+  /** Solo prendas cuyo vendedor declaró que no tienen detalles */
+  sinDetalles?: boolean;
   orden?: 'recientes' | 'menor' | 'mayor';
   vendedor?: string;
   limite?: number;
@@ -40,6 +42,7 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
   if (f.talle) consulta = consulta.eq('talle', f.talle);
   if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
+  if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
   if (f.precioMax) consulta = consulta.lte('precio_gs', f.precioMax);
   if (f.q) {
     const t = f.q.replace(/[%,()]/g, ' ').trim();

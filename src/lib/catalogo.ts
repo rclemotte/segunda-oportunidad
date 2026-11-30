@@ -18,11 +18,45 @@ export function nombreCategoria(slug: string) {
 }
 
 export const ESTADOS_PRENDA = [
-  { valor: 'nuevo_etiqueta', nombre: 'Nuevo con etiqueta' },
-  { valor: 'como_nuevo', nombre: 'Como nuevo' },
-  { valor: 'muy_bueno', nombre: 'Muy bueno' },
-  { valor: 'bueno', nombre: 'Bueno' },
+  { valor: 'nuevo_etiqueta', nombre: 'Nuevo con etiqueta', ayuda: 'Nunca se usó y conserva la etiqueta original.' },
+  { valor: 'como_nuevo', nombre: 'Como nuevo', ayuda: 'Se usó muy poco y no tiene señales de uso.' },
+  { valor: 'muy_bueno', nombre: 'Muy bueno', ayuda: 'Usado y bien cuidado. Mínimas señales de uso.' },
+  { valor: 'bueno', nombre: 'Bueno', ayuda: 'Se nota el uso, pero está entero y en buenas condiciones.' },
+  { valor: 'aceptable', nombre: 'Aceptable', ayuda: 'Uso visible o algún detalle, pero se puede seguir usando.' },
 ] as const;
+
+/**
+ * Detalles a tener en cuenta (selección múltiple). 'sin_detalles' es la
+ * declaración explícita de que no tiene ninguno y no se combina con los demás.
+ * `soloCalzado` / `noCalzado` limitan en qué categorías se ofrece cada uno.
+ */
+export const DETALLES_PRENDA = [
+  { valor: 'mancha', nombre: 'Mancha' },
+  { valor: 'agujero', nombre: 'Agujero pequeño' },
+  { valor: 'descosido', nombre: 'Descosido' },
+  { valor: 'falta_boton', nombre: 'Le falta un botón', noCalzado: true },
+  { valor: 'cierre_falla', nombre: 'Cierre o broche con falla' },
+  { valor: 'pilling', nombre: 'Bolitas (pilling)', noCalzado: true },
+  { valor: 'decolorado', nombre: 'Color gastado o desteñido' },
+  { valor: 'estirado', nombre: 'Estirado o deformado' },
+  { valor: 'olor', nombre: 'Olor (guardado, perfume…)' },
+  { valor: 'arreglo', nombre: 'Tiene un arreglo o costura' },
+  { valor: 'falta_etiqueta', nombre: 'Sin etiqueta de talle' },
+  { valor: 'suela_gastada', nombre: 'Suela gastada', soloCalzado: true },
+  { valor: 'plantilla_gastada', nombre: 'Plantilla gastada', soloCalzado: true },
+  { valor: 'raspones', nombre: 'Raspones o marcas', soloCalzado: true },
+] as const;
+
+export const SIN_DETALLES = 'sin_detalles';
+
+export function detallesPara(categoria: string) {
+  const calzado = categoria === 'calzados';
+  return DETALLES_PRENDA.filter((d) => (calzado ? !('noCalzado' in d) : !('soloCalzado' in d)));
+}
+
+export function nombreDetalle(valor: string) {
+  return DETALLES_PRENDA.find((d) => d.valor === valor)?.nombre ?? valor;
+}
 
 export function nombreEstadoPrenda(valor: string) {
   return ESTADOS_PRENDA.find((e) => e.valor === valor)?.nombre ?? valor;

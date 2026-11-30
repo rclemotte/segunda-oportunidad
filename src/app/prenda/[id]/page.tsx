@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BadgeCheck, MapPin, ShieldCheck } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
-import { NOMBRE_TIENDA_OCULTO, nombreCategoria, nombreEstadoPrenda } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda } from '@/lib/catalogo';
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
@@ -102,6 +102,8 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             />
           </dl>
 
+          <Detalles detalles={prenda.detalles ?? []} nota={prenda.detalles_nota ?? ''} />
+
           {prenda.descripcion && <p className="whitespace-pre-line text-[15px] leading-relaxed text-carbon">{prenda.descripcion}</p>}
 
           <div className="flex items-start gap-3 rounded-2xl bg-lavanda p-4 text-violeta">
@@ -136,6 +138,32 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
           <GrillaPrendas prendas={sugerencias} />
         </section>
       )}
+    </div>
+  );
+}
+
+function Detalles({ detalles, nota }: { detalles: string[]; nota: string }) {
+  // Prendas publicadas antes de que existiera el campo: no mostramos nada
+  if (!detalles.length) return null;
+  if (detalles.includes(SIN_DETALLES)) {
+    return (
+      <div className="flex items-center gap-2 rounded-2xl bg-ok-bg px-4 py-3 text-ok">
+        <CheckCircle2 className="h-5 w-5 shrink-0" />
+        <p className="text-[13px] font-semibold">El vendedor declaró que no tiene detalles.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-2xl bg-alerta-bg px-4 py-3 text-alerta">
+      <p className="flex items-center gap-2 text-[13px] font-bold">
+        <AlertCircle className="h-5 w-5 shrink-0" /> Detalles a tener en cuenta
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {detalles.map((d) => (
+          <li key={d} className="rounded-full bg-white/70 px-2.5 py-1 text-[12px] font-semibold">{nombreDetalle(d)}</li>
+        ))}
+      </ul>
+      {nota && <p className="mt-2 text-[13px] text-carbon">{nota}</p>}
     </div>
   );
 }

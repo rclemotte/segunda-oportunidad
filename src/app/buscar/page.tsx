@@ -9,7 +9,7 @@ import { BuscadorMovil } from './BuscadorMovil';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Explorar' };
 
-type SP = { q?: string; categoria?: string; talle?: string; estado?: string; max?: string; orden?: string };
+type SP = { q?: string; categoria?: string; talle?: string; estado?: string; sin_detalles?: string; max?: string; orden?: string };
 
 function armarUrl(actual: SP, cambio: Partial<SP>) {
   const p = new URLSearchParams();
@@ -26,6 +26,7 @@ export default async function Buscar({ searchParams }: { searchParams: SP }) {
     categoria: sp.categoria,
     talle: sp.talle,
     estado: sp.estado,
+    sinDetalles: sp.sin_detalles === '1',
     precioMax: sp.max ? Number(sp.max) : undefined,
     orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
   });
@@ -60,6 +61,9 @@ export default async function Buscar({ searchParams }: { searchParams: SP }) {
               {e.nombre}
             </Chip>
           ))}
+          <Chip href={armarUrl(sp, { sin_detalles: sp.sin_detalles === '1' ? undefined : '1' })} activo={sp.sin_detalles === '1'}>
+            Sin detalles
+          </Chip>
           <span className="ml-2 shrink-0 self-center text-[12px] font-bold text-carbon-500">Precio</span>
           {[50000, 100000, 200000].map((m) => (
             <Chip key={m} href={armarUrl(sp, { max: sp.max === String(m) ? undefined : String(m) })} activo={sp.max === String(m)}>
