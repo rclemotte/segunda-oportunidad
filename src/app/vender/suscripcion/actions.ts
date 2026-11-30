@@ -10,3 +10,11 @@ export async function solicitarSuscripcion(plan: string, comprobantePath: string
   revalidatePath('/vender');
   return { error: error?.message };
 }
+
+export async function activarPrueba(): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('activar_prueba');
+  revalidatePath('/vender/suscripcion');
+  revalidatePath('/vender');
+  return { error: error?.message };
+}

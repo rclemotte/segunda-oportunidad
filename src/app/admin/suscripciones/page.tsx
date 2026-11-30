@@ -16,7 +16,7 @@ type Pago = {
   vendedores: { alias: string; ciudad: string; plan: string; plan_vence_en: string | null; vendedores_privado: { whatsapp: string; nombre_completo: string } | null } | null;
 };
 
-type V = { perfil_id: string; alias: string; ciudad: string; plan: string; plan_vence_en: string | null };
+type V = { perfil_id: string; alias: string; ciudad: string; plan: string; plan_vence_en: string | null; prueba_usada_en: string | null };
 
 export default async function SuscripcionesAdmin({ searchParams }: { searchParams: { ver?: string } }) {
   const { supabase } = await requerirAdmin();
@@ -26,7 +26,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
       .select('id, plan, monto_gs, comprobante_path, creado_en, vendedores(alias, ciudad, plan, plan_vence_en, vendedores_privado(whatsapp, nombre_completo))')
       .eq('estado', 'en_revision')
       .order('creado_en'),
-    supabase.from('vendedores').select('perfil_id, alias, ciudad, plan, plan_vence_en').order('alias'),
+    supabase.from('vendedores').select('perfil_id, alias, ciudad, plan, plan_vence_en, prueba_usada_en').order('alias'),
   ]);
   const pagos = (pagosData ?? []) as unknown as Pago[];
   const vendedores = ((vendData ?? []) as V[])
@@ -97,6 +97,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
                 <p className="text-[12px] text-carbon-500">
                   {v.ciudad}
                   {v.vigente !== 'ninguno' && ` · vence el ${fecha(v.plan_vence_en)}`}
+                  {v.prueba_usada_en && ` · prueba gratis desde el ${fecha(v.prueba_usada_en)}`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
