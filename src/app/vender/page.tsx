@@ -4,6 +4,7 @@ import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
+import { limiteVigencia } from '@/lib/publicacion';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
@@ -39,7 +40,8 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     );
   }
 
-  const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }] = await Promise.all([
+  const vigencia = limiteVigencia();
+  const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
       .from('pedidos')
@@ -48,8 +50,9 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       .neq('estado', 'pago_en_revision')
       .order('creado_en', { ascending: false })
       .limit(30),
-    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'activa'),
+    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'activa').gt('publicada_en', vigencia),
     supabase.from('cuentas_cobro').select('verificada').eq('vendedor_id', user.id).maybeSingle(),
+    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'activa').lte('publicada_en', vigencia),
   ]);
 
   const lista = (ventas ?? []) as Venta[];
@@ -86,6 +89,12 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         {!vendedor.departamento && (
           <Aviso tipo="alerta">
             <Link href="/vender/datos" className="underline">Completá tu departamento</Link> para que los compradores de tu zona puedan elegir Moto Bolt o Uber Envíos.
+          </Aviso>
+        )}
+        {!!vencidas && (
+          <Aviso tipo="alerta">
+            {vencidas === 1 ? 'Tenés 1 publicación vencida que ya no se ve.' : `Tenés ${vencidas} publicaciones vencidas que ya no se ven.`}{' '}
+            <Link href="/vender/prendas" className="underline">Republicalas</Link> para que vuelvan al catálogo.
           </Aviso>
         )}
         {vendedor.estado_kyc === 'pendiente' && (
