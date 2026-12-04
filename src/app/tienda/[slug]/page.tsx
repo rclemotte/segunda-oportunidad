@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
-import { BadgeCheck, MapPin, Shirt, Star } from 'lucide-react';
+import { BadgeCheck, MapPin, Shirt, Star, Tag } from 'lucide-react';
+import { textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { consultarCatalogo } from '@/lib/consultas';
 import type { Tienda } from '@/lib/tipos';
@@ -35,6 +36,8 @@ export default async function PaginaTienda({ params }: { params: { slug: string 
   const prendas = await consultarCatalogo({ vendedor: tienda.id, limite: 200 });
   const destacadas = prendas.filter((p) => p.destacada);
   const resto = prendas.filter((p) => !p.destacada);
+  const { data: desc } = await crearClienteServidor().rpc('descuentos_cantidad', { p_vendedores: [tienda.id] });
+  const escalones = ((desc ?? []) as Escalones[]).map((d) => ({ pct_2: Number(d.pct_2) || 0, pct_3: Number(d.pct_3) || 0 }))[0];
 
   return (
     <div className="contenedor pt-4 md:pt-8">
@@ -56,6 +59,11 @@ export default async function PaginaTienda({ params }: { params: { slug: string 
           </div>
         </div>
         {tienda.descripcion && <p className="mt-4 whitespace-pre-line text-sm text-white/85">{tienda.descripcion}</p>}
+        {tieneDescuento(escalones) && (
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-lima px-3 py-1.5 text-[13px] font-bold text-violeta">
+            <Tag className="h-4 w-4" /> Llevá más y pagá menos: {textoEscalones(escalones!)} · un solo envío
+          </p>
+        )}
         <p className="mt-4 text-[12px] text-white/60">Comprás con la protección de Pasamanos: pagás a la plataforma y el vendedor cobra cuando recibís.</p>
       </section>
 
