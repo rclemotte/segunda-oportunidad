@@ -12,6 +12,8 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { crearCompra } from './actions';
+import { calcularGrupos } from '@/lib/descuentos';
+import { useDescuentos } from '@/lib/useDescuentos';
 
 type Tarifa = { codigo: string; nombre: string; descripcion: string; precio_gs: number; precio_variable?: boolean; mismo_departamento?: boolean };
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
@@ -61,9 +63,11 @@ export function FormCheckout({
   const metodo = tarifa?.codigo ?? '';
   const variable = !!tarifa?.precio_variable;
 
-  const subtotal = carrito.reduce((s, i) => s + i.precio_gs, 0);
+  // Descuento por cantidad de cada tienda: mismo cálculo que crear_compra (0017)
+  const { escalones, listo: descuentosListos } = useDescuentos(idsVendedores);
+  const { bruto: subtotal, descuento } = calcularGrupos(carrito, escalones);
   const envio = (tarifa?.precio_gs ?? 0) * vendedores;
-  const total = subtotal + envio;
+  const total = subtotal - descuento + envio;
 
   if (!listo) return null;
   if (!carrito.length) {
@@ -212,7 +216,7 @@ export function FormCheckout({
             <p className="text-[12px] text-carbon-500">Te escribimos a este número para confirmar el pago y coordinar la entrega.</p>
           </section>
 
-          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} variable={variable} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} />
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
@@ -230,7 +234,7 @@ export function FormCheckout({
         </div>
       ) : (
         <div className="space-y-5">
-          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} variable={variable} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} />
 
           <section className="tarjeta space-y-4 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">
@@ -272,7 +276,7 @@ export function FormCheckout({
             <button className="btn-secundario" onClick={() => setPaso(1)} disabled={enviando}>
               Atrás
             </button>
-            <button className="btn-primario flex-1" onClick={confirmar} disabled={enviando || !archivo}>
+            <button className="btn-primario flex-1" onClick={confirmar} disabled={enviando || !archivo || !descuentosListos}>
               {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lock className="h-4 w-4" />}
               {enviando ? 'Enviando…' : `Confirmar compra · ${gs(total)}`}
             </button>
@@ -292,15 +296,37 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Resumen({ subtotal, envio, total, n, variable }: { subtotal: number; envio: number; total: number; n: number; variable: boolean }) {
+function Resumen({
+  subtotal,
+  descuento,
+  envio,
+  total,
+  n,
+  variable,
+  vendedores,
+}: {
+  subtotal: number;
+  descuento: number;
+  envio: number;
+  total: number;
+  n: number;
+  variable: boolean;
+  vendedores: number;
+}) {
   return (
     <section className="tarjeta space-y-2 p-5 text-sm">
       <div className="flex justify-between">
         <span className="text-carbon-500">{n} {n === 1 ? 'prenda' : 'prendas'}</span>
         <span className="font-semibold">{gs(subtotal)}</span>
       </div>
+      {descuento > 0 && (
+        <div className="flex justify-between">
+          <span className="text-carbon-500">Descuento por cantidad</span>
+          <span className="font-semibold text-ok">−{gs(descuento)}</span>
+        </div>
+      )}
       <div className="flex justify-between">
-        <span className="text-carbon-500">Envío</span>
+        <span className="text-carbon-500">Envío{vendedores > 1 ? ` (${vendedores} tiendas)` : n > 1 ? ' (un solo paquete)' : ''}</span>
         <span className="font-semibold">{variable ? 'Al motorista' : envio ? gs(envio) : 'Gratis'}</span>
       </div>
       <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta">

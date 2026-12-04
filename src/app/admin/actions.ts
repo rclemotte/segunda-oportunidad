@@ -101,6 +101,7 @@ export async function guardarPlan(form: FormData) {
     tendencias: form.get('tendencias') === 'on',
     inventario: form.get('inventario') === 'on',
     punto_venta: form.get('punto_venta') === 'on',
+    descuento_cantidad: form.get('descuento_cantidad') === 'on',
     vence_publicacion: form.get('vence_publicacion') === 'on',
     visible: codigo === 'ninguno' || form.get('visible') === 'on',
     prueba: codigo !== 'ninguno' && form.get('prueba') === 'on',
