@@ -16,9 +16,7 @@ export type PedidoLogistica = {
   compra_numero: number;
   comprador_nombre: string;
   comprador_telefono: string;
-  direccion: Partial<
-    Record<'departamento' | 'ciudad' | 'barrio' | 'calle' | 'referencia' | 'sucursal' | 'sucursal_direccion' | 'sucursal_telefono', string>
-  >;
+  direccion: Partial<Record<CampoDireccion, string>>;
   vendedor_alias: string;
   vendedor_ciudad: string;
   vendedor_departamento: string | null;
@@ -26,3 +24,17 @@ export type PedidoLogistica = {
   vendedor_whatsapp: string | null;
   items: { titulo: string; talle: string; foto: string | null; precio_gs: number }[];
 };
+
+type CampoDireccion =
+  | 'departamento'
+  | 'ciudad'
+  | 'barrio'
+  | 'calle'
+  | 'referencia'
+  | 'sucursal'
+  | 'sucursal_direccion'
+  | 'sucursal_telefono'
+  | 'recibe_nombre'
+  | 'recibe_ci'
+  | 'recibe_telefono'
+  | 'ubicacion';

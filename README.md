@@ -99,7 +99,7 @@ Admin transfiere al vendedor y toca "Registrar transferencia" → saldo "pagado"
 
 Una compra con prendas de dos vendedores es **un pago y dos pedidos**, cada uno con su envío y su liquidación.
 
-**Envíos.** Moto Bolt / Uber Envíos (mismo departamento, se le paga al motorista) y **Multienvíos**, aliado de envíos a todo el país: a domicilio o retiro en una de sus sucursales (tabla `sucursales_envio`). El precio de cada opción se cambia en `tarifas_envio.precio_gs`. Multienvíos no tiene API: desde /logistica se le pide el retiro y la entrega a domicilio por WhatsApp con el mensaje ya armado, y Logística marca la etapa de la guía (admitida, en tránsito, en sucursal de destino, entregada), que el comprador ve en su compra. Contactos en `src/lib/multienvios.ts`.
+**Envíos.** Moto Bolt / Uber Envíos (mismo departamento, se le paga al motorista) y **Multienvíos**, aliado de envíos a todo el país: a domicilio o retiro en una de sus sucursales (tabla `sucursales_envio`). El precio de cada opción se cambia en `tarifas_envio.precio_gs`. Para Multienvíos el checkout pide también quién recibe o retira (nombre, cédula y celular) y, a domicilio, la ubicación en el mapa; Logística los ve en la tarjeta del pedido y van en los mensajes. Multienvíos no tiene API: desde /logistica se le pide el retiro y la entrega a domicilio por WhatsApp con el mensaje ya armado, y Logística marca la etapa de la guía (admitida, en tránsito, en sucursal de destino, entregada), que el comprador ve en su compra. Contactos en `src/lib/multienvios.ts`.
 
 ## Seguridad y privacidad
 

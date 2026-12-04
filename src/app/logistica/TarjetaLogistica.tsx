@@ -33,6 +33,10 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
   const d = p.direccion ?? {};
   const direccion = textoDireccion(d);
   const etapa = nombreEtapaGuia(p.guia_estado);
+  // Quién recibe o retira (lo pide el checkout para Multienvíos) y su ubicación en el mapa
+  const recibeNombre = d.recibe_nombre || p.comprador_nombre;
+  const recibeTel = d.recibe_telefono || p.comprador_telefono;
+  const mapa = d.ubicacion && /^https?:\/\//i.test(d.ubicacion) ? d.ubicacion : null;
   const enCurso = indice >= 0;
 
   const msjVendedor =
@@ -69,6 +73,7 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           'Dirección: ',
           `Horario: ${p.horario_vendedor ?? ''}`,
           `Destino: ${destino}`,
+          `Destinatario: ${recibeNombre}${d.recibe_ci ? ` (CI ${d.recibe_ci})` : ''} · ${recibeTel}`,
           `Notas: ${p.items.length} ${p.items.length === 1 ? 'prenda' : 'prendas'}, compra #${p.compra_numero}`,
         ].join('\n'),
       )
@@ -80,11 +85,12 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           [
             'Hola! Somos Pasamanos (pasamanos.com.py). Queremos pedir una entrega a domicilio.',
             `Guía: ${p.guia ?? ''}`,
-            `Recibe: ${p.comprador_nombre}`,
-            `WhatsApp: ${p.comprador_telefono}`,
+            `Recibe: ${recibeNombre}${d.recibe_ci ? ` (CI ${d.recibe_ci})` : ''}`,
+            `WhatsApp: ${recibeTel}`,
             `Ciudad / zona: ${[d.ciudad, d.departamento].filter(Boolean).join(', ')}`,
             `Dirección: ${[d.calle, d.barrio].filter(Boolean).join(', ')}`,
             d.referencia ? `Referencia: ${d.referencia}` : '',
+            mapa ? `Ubicación: ${mapa}` : '',
             p.horario_comprador ? `Horario: ${p.horario_comprador}` : '',
           ]
             .filter(Boolean)
@@ -157,6 +163,16 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           <p className="flex items-start gap-1 text-carbon-500"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {direccion || 'Sin dirección'}</p>
           {enSucursal && d.sucursal_direccion && <p className="text-carbon-500">{d.sucursal_direccion}</p>}
           {!enSucursal && d.referencia && <p className="text-carbon-500">Ref: {d.referencia}</p>}
+          {mapa && (
+            <a href={mapa} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">
+              Ver ubicación en el mapa
+            </a>
+          )}
+          {multi && d.recibe_ci && (
+            <p className="mt-1 text-carbon-500">
+              {enSucursal ? 'Retira' : 'Recibe'}: <b className="text-carbon">{recibeNombre}</b> · CI {d.recibe_ci} · {recibeTel}
+            </p>
+          )}
           {p.horario_comprador && <p className="mt-1 flex items-center gap-1"><Clock className="h-4 w-4 text-violeta" /> {p.horario_comprador}</p>}
           {wComprador && (
             <a href={wComprador} target="_blank" rel="noreferrer" className="btn-secundario mt-2 h-10 w-full text-sm">

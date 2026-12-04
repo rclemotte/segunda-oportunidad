@@ -12,8 +12,13 @@
 --   3. pedidos.guia_estado: en qué etapa está la guía de Multienvíos
 --      (admitida → en tránsito → en sucursal de destino → entregada). Lo carga Logística.
 --
--- No toca crear_compra: la sucursal elegida viaja dentro de compras.direccion
--- (sucursal_id) y un trigger la valida y completa sus datos.
+--   4. Datos que Multienvíos necesita, pedidos al comprador en el checkout y guardados en
+--      compras.direccion: recibe_nombre, recibe_ci, recibe_telefono (quién recibe o retira) y,
+--      para la entrega a domicilio, ubicacion (link de Google Maps). Solo los ven el comprador,
+--      el admin y Logística (los vendedores no leen compras).
+--
+-- No toca crear_compra: la sucursal y los datos de quien recibe viajan dentro de
+-- compras.direccion y un trigger los valida y completa.
 
 -- ─────────────────────────────────────────────────────────────
 -- Formas de envío
@@ -149,7 +154,7 @@ insert into public.sucursales_envio (id, nombre, ciudad, departamento, region, d
 on conflict (id) do nothing;
 
 -- ─────────────────────────────────────────────────────────────
--- La compra con retiro en sucursal: valida la sucursal y guarda sus datos
+-- Compra por Multienvíos: valida los datos de quien recibe y la sucursal o la ubicación
 -- ─────────────────────────────────────────────────────────────
 create or replace function public.compras_sucursal_envio()
 returns trigger
@@ -157,11 +162,32 @@ language plpgsql
 set search_path = public
 as $$
 declare
-  v_requiere boolean;
+  v_t public.tarifas_envio%rowtype;
   v_s public.sucursales_envio%rowtype;
+  v_d jsonb := coalesce(new.direccion, '{}'::jsonb);
+  v_ci text := regexp_replace(coalesce(new.direccion ->> 'recibe_ci', ''), '\D', '', 'g');
 begin
-  select requiere_sucursal into v_requiere from public.tarifas_envio where codigo = new.metodo_envio;
-  if not coalesce(v_requiere, false) then
+  select * into v_t from public.tarifas_envio where codigo = new.metodo_envio;
+  if coalesce(v_t.aliado, '') <> 'multienvios' then
+    return new;
+  end if;
+
+  if coalesce(trim(v_d ->> 'recibe_nombre'), '') = '' then
+    raise exception 'Falta el nombre de quien recibe el paquete';
+  end if;
+  if v_ci !~ '^\d{5,9}$' then
+    raise exception 'Falta la cédula de quien recibe el paquete';
+  end if;
+  if length(regexp_replace(coalesce(v_d ->> 'recibe_telefono', ''), '\D', '', 'g')) < 9 then
+    raise exception 'Falta el celular de quien recibe el paquete';
+  end if;
+  v_d := v_d || jsonb_build_object('recibe_ci', v_ci, 'recibe_nombre', left(trim(v_d ->> 'recibe_nombre'), 120));
+
+  if not v_t.requiere_sucursal then
+    if coalesce(v_d ->> 'ubicacion', '') !~* '^https?://' then
+      raise exception 'Marcá tu ubicación en el mapa (o pegá un link de Google Maps)';
+    end if;
+    new.direccion := v_d || jsonb_build_object('ubicacion', left(v_d ->> 'ubicacion', 500));
     return new;
   end if;
 
@@ -171,7 +197,7 @@ begin
     raise exception 'Elegí la sucursal donde vas a retirar tu compra';
   end if;
 
-  new.direccion := coalesce(new.direccion, '{}'::jsonb) || jsonb_build_object(
+  new.direccion := v_d || jsonb_build_object(
     'sucursal_id', v_s.id,
     'sucursal', v_s.nombre,
     'sucursal_direccion', v_s.direccion,
