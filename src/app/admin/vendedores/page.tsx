@@ -78,6 +78,7 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
                 {v.estado_kyc !== 'aprobado' && <BotonAccion accion={aprobarVendedor} args={[v.perfil_id]} texto="Aprobar vendedor" confirmar="¿Cédula legible y titular coincide?" />}
                 {v.estado_kyc !== 'rechazado' && <BotonAccion accion={rechazarVendedor} args={[v.perfil_id]} texto="Rechazar" clase="btn-peligro h-10 px-4 text-sm" pedirTexto="Motivo (lo ve el vendedor):" />}
                 {v.estado_kyc === 'aprobado' && c && !c.verificada && <BotonAccion accion={verificarCuenta} args={[v.perfil_id]} texto="Verificar nueva cuenta" />}
+                {v.estado_kyc === 'aprobado' && <a href={`/admin/ventas/${v.perfil_id}`} className="btn-secundario h-10 px-4 text-sm">Ver ventas</a>}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
