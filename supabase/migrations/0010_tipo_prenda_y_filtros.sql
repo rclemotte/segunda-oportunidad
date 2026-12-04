@@ -31,6 +31,9 @@ create index if not exists prendas_marca_idx on public.prendas (lower(btrim(marc
 
 -- 2) Completar las prendas ya publicadas mirando el título: gana la palabra que
 --    aparece primero ("Campera de jean" es campera), y si empatan, el orden de la lista.
+--    Modo sistema: si no, el trigger de prendas rechaza tocar las reservadas o vendidas.
+select set_config('app.sistema', 'si', false);
+
 update public.prendas p set tipo = t.tipo
 from (
   select p2.id, (
@@ -77,6 +80,8 @@ from (
   where p2.tipo = ''
 ) t
 where p.id = t.id and t.tipo is not null;
+
+select set_config('app.sistema', '', false);
 
 -- 3) Vista del catálogo: igual que en 0008, con `tipo` al final
 create or replace view public.catalogo
