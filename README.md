@@ -26,7 +26,7 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
    3. `supabase/migrations/0003_storage.sql`
    4. `supabase/migrations/0004_permisos.sql` (da acceso a la app a las tablas; sin esto nada carga)
    5. `supabase/migrations/0005_vencimiento_publicaciones.sql` (las publicaciones vencen a los 7 días y se republican)
-   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`, `0012_punto_de_venta.sql`, `0013_mayoristas.sql`, `0014_planes_normal_premium.sql`…)
+   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`, `0012_punto_de_venta.sql`, `0013_mayoristas.sql`, `0014_planes_normal_premium.sql`, `0015_sucursales_facturacion.sql`…)
 
    Cada uno tiene que terminar con *Success. No rows returned*.
 4. **Authentication → Sign In / Providers → Email**: dejá activado *Email*. Para las primeras pruebas podés desactivar **Confirm email** (así no hace falta confirmar por correo); activalo antes de abrir al público.

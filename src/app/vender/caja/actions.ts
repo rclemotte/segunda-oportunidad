@@ -21,6 +21,7 @@ export async function registrarVenta(d: {
   descuentoGs: number;
   canal: string;
   nota: string;
+  sucursalId: string | null;
 }): Promise<{ id?: string; error?: string }> {
   const supabase = crearClienteServidor();
   const { data, error } = await supabase.rpc('registrar_venta_local', {
@@ -30,6 +31,7 @@ export async function registrarVenta(d: {
     p_descuento_gs: Math.round(d.descuentoGs || 0),
     p_canal: d.canal,
     p_nota: d.nota.trim(),
+    p_sucursal: d.sucursalId || null,
   });
   refrescar();
   if (error) return { error: error.message };
@@ -43,23 +45,23 @@ export async function anularVenta(id: string) {
   return { error: error?.message };
 }
 
-export async function abrirCaja(montoInicial: number) {
+export async function abrirCaja(montoInicial: number, sucursalId: string | null) {
   const supabase = crearClienteServidor();
-  const { error } = await supabase.rpc('abrir_caja', { p_monto_inicial_gs: Math.round(montoInicial || 0) });
+  const { error } = await supabase.rpc('abrir_caja', { p_monto_inicial_gs: Math.round(montoInicial || 0), p_sucursal: sucursalId || null });
   refrescar();
   return { error: error?.message };
 }
 
-export async function movimientoCaja(tipo: 'ingreso' | 'egreso', monto: number, concepto: string) {
+export async function movimientoCaja(tipo: 'ingreso' | 'egreso', monto: number, concepto: string, sucursalId: string | null) {
   const supabase = crearClienteServidor();
-  const { error } = await supabase.rpc('movimiento_caja', { p_tipo: tipo, p_monto_gs: Math.round(monto), p_concepto: concepto });
+  const { error } = await supabase.rpc('movimiento_caja', { p_tipo: tipo, p_monto_gs: Math.round(monto), p_concepto: concepto, p_sucursal: sucursalId || null });
   refrescar();
   return { error: error?.message };
 }
 
-export async function cerrarCaja(contado: number, notas: string) {
+export async function cerrarCaja(contado: number, notas: string, sucursalId: string | null) {
   const supabase = crearClienteServidor();
-  const { error } = await supabase.rpc('cerrar_caja', { p_efectivo_contado_gs: Math.round(contado), p_notas: notas });
+  const { error } = await supabase.rpc('cerrar_caja', { p_efectivo_contado_gs: Math.round(contado), p_notas: notas, p_sucursal: sucursalId || null });
   refrescar();
   return { error: error?.message };
 }

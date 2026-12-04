@@ -25,6 +25,7 @@ type Venta = {
   anulada_en: string | null;
   creado_en: string;
   clientes: { nombre: string } | null;
+  sucursales: { nombre: string } | null;
   ventas_locales_items: { titulo: string; cantidad: number; costo_unit_gs: number | null }[];
 };
 type Turno = {
@@ -35,6 +36,7 @@ type Turno = {
   efectivo_esperado_gs: number | null;
   efectivo_contado_gs: number | null;
   notas_cierre: string;
+  sucursales: { nombre: string } | null;
 };
 
 /** Medianoche de hoy en Paraguay (UTC−3) */
@@ -51,14 +53,14 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
   const [{ data: vData }, { data: tData }] = await Promise.all([
     supabase
       .from('ventas_locales')
-      .select('id, numero, total_gs, medio_pago, canal, anulada_en, creado_en, clientes(nombre), ventas_locales_items(titulo, cantidad, costo_unit_gs)')
+      .select('id, numero, total_gs, medio_pago, canal, anulada_en, creado_en, clientes(nombre), sucursales(nombre), ventas_locales_items(titulo, cantidad, costo_unit_gs)')
       .eq('vendedor_id', user.id)
       .gte('creado_en', desde.toISOString())
       .order('creado_en', { ascending: false })
       .limit(500),
     supabase
       .from('caja_turnos')
-      .select('id, abierta_en, cerrada_en, monto_inicial_gs, efectivo_esperado_gs, efectivo_contado_gs, notas_cierre')
+      .select('id, abierta_en, cerrada_en, monto_inicial_gs, efectivo_esperado_gs, efectivo_contado_gs, notas_cierre, sucursales(nombre)')
       .eq('vendedor_id', user.id)
       .order('abierta_en', { ascending: false })
       .limit(10),
@@ -72,6 +74,13 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
   const unidades = validas.reduce((s, v) => s + v.ventas_locales_items.reduce((c, i) => c + i.cantidad, 0), 0);
   const agrupar = (k: 'medio_pago' | 'canal') =>
     Object.entries(validas.reduce<Record<string, number>>((a, v) => ({ ...a, [v[k]]: (a[v[k]] ?? 0) + v.total_gs }), {})).sort((a, b) => b[1] - a[1]);
+  const hayCentral = 'Casa central'; // ventas sin sucursal
+  const porSucursal = Object.entries(
+    validas.reduce<Record<string, number>>((a, v) => {
+      const k = v.sucursales?.nombre ?? hayCentral;
+      return { ...a, [k]: (a[k] ?? 0) + v.total_gs };
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
@@ -101,6 +110,16 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
               </ul>
             </div>
           ))}
+          {porSucursal.length > 1 && (
+            <div className="tarjeta p-4 text-sm sm:col-span-2">
+              <p className="etiqueta-campo">Por sucursal</p>
+              <ul className="space-y-1">
+                {porSucursal.map(([k, v]) => (
+                  <li key={k} className="flex justify-between"><span>{k}</span><b>{gs(v)}</b></li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
@@ -116,6 +135,7 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
                 <p className="text-[12px] text-carbon-500">
                   {fechaHora(v.creado_en)} · {nombreMedio(v.medio_pago)} · {nombreCanal(v.canal)}
                   {v.clientes && ` · ${v.clientes.nombre}`}
+                  {v.sucursales && ` · ${v.sucursales.nombre}`}
                 </p>
               </Link>
               <span className="font-extrabold text-violeta">{gs(v.total_gs)}</span>
@@ -130,12 +150,13 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
       <h2 className="mb-3 mt-8 text-lg font-extrabold text-violeta">Últimos turnos de caja</h2>
       {(tData ?? []).length ? (
         <ul className="space-y-2">
-          {((tData ?? []) as Turno[]).map((t) => {
+          {((tData ?? []) as unknown as Turno[]).map((t) => {
             const dif = t.efectivo_contado_gs != null && t.efectivo_esperado_gs != null ? t.efectivo_contado_gs - t.efectivo_esperado_gs : null;
             return (
               <li key={t.id} className="tarjeta flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <div>
                   <p className="font-bold">
+                    {t.sucursales && `${t.sucursales.nombre} · `}
                     {fechaHora(t.abierta_en)} → {t.cerrada_en ? fechaHora(t.cerrada_en) : 'abierta'}
                   </p>
                   <p className="text-[12px] text-carbon-500">

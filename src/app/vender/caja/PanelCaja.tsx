@@ -10,7 +10,7 @@ import { abrirCaja, cerrarCaja, movimientoCaja } from './actions';
 type Turno = { id: string; abierta_en: string; monto_inicial_gs: number } | null;
 
 /** Estado de la caja: abrir, ingresos/egresos y cierre con arqueo */
-export function PanelCaja({ turno, esperado, ventasTurno }: { turno: Turno; esperado: number; ventasTurno: Record<string, number> }) {
+export function PanelCaja({ turno, esperado, ventasTurno, sucursalId }: { turno: Turno; esperado: number; ventasTurno: Record<string, number>; sucursalId: string | null }) {
   const router = useRouter();
   const [pendiente, start] = useTransition();
   const [modo, setModo] = useState<'' | 'abrir' | 'ingreso' | 'egreso' | 'cerrar'>('');
@@ -53,7 +53,7 @@ export function PanelCaja({ turno, esperado, ventasTurno }: { turno: Turno; espe
           disabled={pendiente}
           onClick={() =>
             ejecutar(() =>
-              modo === 'abrir' ? abrirCaja(m) : modo === 'cerrar' ? cerrarCaja(m, texto) : movimientoCaja(modo, m, texto),
+              modo === 'abrir' ? abrirCaja(m, sucursalId) : modo === 'cerrar' ? cerrarCaja(m, texto, sucursalId) : movimientoCaja(modo, m, texto, sucursalId),
             )
           }
         >

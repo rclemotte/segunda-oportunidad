@@ -8,6 +8,8 @@ import { Titulo } from '@/components/ui/Titulo';
 import { nombreCanal, nombreMedio } from '@/lib/ventaLocal';
 import { BotonAnular } from '../../BotonAnular';
 import { BotonImprimir } from './BotonImprimir';
+import { FormFactura } from './FormFactura';
+import { planDelVendedor } from '@/lib/planes';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Venta' };
@@ -23,7 +25,8 @@ type Venta = {
   nota: string;
   anulada_en: string | null;
   creado_en: string;
-  clientes: { id: string; nombre: string; telefono: string } | null;
+  clientes: { id: string; nombre: string; telefono: string; ci_ruc: string } | null;
+  sucursales: { nombre: string } | null;
   ventas_locales_items: { id: string; titulo: string; talle: string; cantidad: number; precio_unit_gs: number }[];
 };
 
@@ -32,14 +35,18 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
   const [{ data }, { data: v }] = await Promise.all([
     supabase
       .from('ventas_locales')
-      .select('id, numero, subtotal_gs, descuento_gs, total_gs, medio_pago, canal, nota, anulada_en, creado_en, clientes(id, nombre, telefono), ventas_locales_items(id, titulo, talle, cantidad, precio_unit_gs)')
+      .select('id, numero, subtotal_gs, descuento_gs, total_gs, medio_pago, canal, nota, anulada_en, creado_en, clientes(id, nombre, telefono, ci_ruc), sucursales(nombre), ventas_locales_items(id, titulo, talle, cantidad, precio_unit_gs)')
       .eq('id', params.id)
       .eq('vendedor_id', user.id)
       .maybeSingle(),
-    supabase.from('vendedores').select('alias, ciudad').eq('perfil_id', user.id).maybeSingle(),
+    supabase.from('vendedores').select('alias, ciudad, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
   ]);
   if (!data) notFound();
   const venta = data as unknown as Venta;
+  const [{ plan }, { data: factura }] = await Promise.all([
+    planDelVendedor(supabase, v ?? null),
+    supabase.from('facturas').select('id, numero_completo').eq('venta_id', venta.id).is('anulada_en', null).maybeSingle(),
+  ]);
 
   return (
     <div className="contenedor max-w-lg pt-4 md:pt-8">
@@ -62,7 +69,7 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
           <p className="text-lg font-extrabold text-violeta">{v?.alias}</p>
           <p className="text-[12px] text-carbon-500">{v?.ciudad} · Comprobante interno, no válido como factura</p>
           <p className="mt-1 text-[12px] text-carbon-500">
-            #{venta.numero} · {fechaHora(venta.creado_en)}
+            #{venta.numero} · {fechaHora(venta.creado_en)}{venta.sucursales ? ` · ${venta.sucursales.nombre}` : ''}
           </p>
         </div>
         <ul className="my-4 divide-y divide-carbon/5 border-y border-carbon/10">
@@ -94,6 +101,15 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
         <BotonImprimir />
         {!venta.anulada_en && <BotonAnular id={venta.id} numero={venta.numero} />}
       </div>
+      {!venta.anulada_en && plan.facturacion && (
+        <div className="mt-3 flex print:hidden">
+          {factura ? (
+            <Link href={`/vender/facturas/${factura.id}`} className="btn-secundario h-11 flex-1">Ver factura {factura.numero_completo}</Link>
+          ) : (
+            <FormFactura ventaId={venta.id} ruc={venta.clientes?.ci_ruc ?? ''} nombre={venta.clientes?.nombre ?? ''} />
+          )}
+        </div>
+      )}
     </div>
   );
 }
