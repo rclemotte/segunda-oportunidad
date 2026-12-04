@@ -3,13 +3,43 @@
 import Link from 'next/link';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pause, Pencil, Play, RefreshCw, Trash2 } from 'lucide-react';
-import { cambiarEstadoPrenda, republicarPrenda } from '../publicar/actions';
+import { Pause, Pencil, Play, RefreshCw, Star, Trash2 } from 'lucide-react';
+import { cambiarEstadoPrenda, destacarPrenda, republicarPrenda } from '../publicar/actions';
 
-export function AccionesPrenda({ id, estado, republicar }: { id: string; estado: string; republicar: boolean }) {
+export function AccionesPrenda({
+  id,
+  estado,
+  republicar,
+  destacada = false,
+  puedeDestacar = false,
+  editable = false,
+}: {
+  id: string;
+  estado: string;
+  republicar: boolean;
+  destacada?: boolean;
+  puedeDestacar?: boolean;
+  /** Agotada con inventario: se puede abrir para reponer stock */
+  editable?: boolean;
+}) {
   const [pendiente, start] = useTransition();
   const router = useRouter();
+  const btn = 'grid h-9 w-9 place-items-center rounded-full text-violeta hover:bg-lavanda disabled:opacity-40';
+  if (estado === 'vendida' && editable) {
+    return (
+      <Link href={`/vender/prendas/${id}`} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-lima px-3 text-[12px] font-bold text-violeta">
+        Reponer stock
+      </Link>
+    );
+  }
   if (estado === 'reservada' || estado === 'vendida') return null;
+
+  const alternarDestacada = () =>
+    start(async () => {
+      const r = await destacarPrenda(id, !destacada);
+      if (r.error) alert(r.error);
+      router.refresh();
+    });
 
   const cambiar = (e: 'activa' | 'pausada' | 'retirada') =>
     start(async () => {
@@ -25,7 +55,6 @@ export function AccionesPrenda({ id, estado, republicar }: { id: string; estado:
       router.refresh();
     });
 
-  const btn = 'grid h-9 w-9 place-items-center rounded-full text-violeta hover:bg-lavanda disabled:opacity-40';
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
       {republicar && (
@@ -38,6 +67,11 @@ export function AccionesPrenda({ id, estado, republicar }: { id: string; estado:
         </button>
       )}
     <div className="flex gap-0.5">
+      {puedeDestacar && (
+        <button className={btn} disabled={pendiente} onClick={alternarDestacada} aria-label={destacada ? 'Quitar de destacados' : 'Destacar'} aria-pressed={destacada}>
+          <Star className={`h-4 w-4 ${destacada ? 'fill-lima text-violeta' : ''}`} />
+        </button>
+      )}
       <Link href={`/vender/prendas/${id}`} className={btn} aria-label="Editar"><Pencil className="h-4 w-4" /></Link>
       {estado === 'activa' ? (
         <button className={btn} disabled={pendiente} onClick={() => cambiar('pausada')} aria-label="Pausar"><Pause className="h-4 w-4" /></button>

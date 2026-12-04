@@ -198,7 +198,6 @@ export const ESTADOS_PAGO: Record<string, { nombre: string; tono: 'ok' | 'alerta
   rechazado: { nombre: 'Pago rechazado', tono: 'error' },
 };
 
-export const COMISION_PCT_DEFAULT = 15;
 
 export const DEPARTAMENTOS = [
   'Asunción', 'Central', 'Alto Paraná', 'Itapúa', 'Cordillera', 'Paraguarí', 'Caaguazú', 'Guairá',
@@ -206,29 +205,61 @@ export const DEPARTAMENTOS = [
   'Presidente Hayes', 'Boquerón', 'Alto Paraguay',
 ];
 
-// Planes de tienda. Los precios reales salen de la tabla `ajustes` (precio_suscripcion_gs, precio_premium_gs).
-export const PLANES = {
-  tienda: {
-    nombre: 'Tienda',
-    beneficios: ['Tu nombre de tienda visible en cada prenda', 'Página propia de tu tienda para compartir', 'Aparecés en el listado de tiendas'],
-  },
-  premium: {
-    nombre: 'Premium',
-    beneficios: [
-      'Todo lo del plan Tienda',
-      'Tus prendas salen primero en el inicio y en Explorar',
-      'Aparecés en "Tiendas de tu ciudad"',
-      'Panel de tendencias: qué se vende, talles, marcas y precios promedio de otras tiendas',
-    ],
-  },
-} as const;
+// Planes. Precios, comisión y límites reales salen de la tabla `planes` (editable en Admin → Planes).
+// 'ninguno' es el código interno del plan Free.
+export const CODIGOS_PLAN = ['ninguno', 'emprende', 'pro', 'business'] as const;
+export type CodigoPlan = (typeof CODIGOS_PLAN)[number];
+export type PlanPago = Exclude<CodigoPlan, 'ninguno'>;
+export const PLANES_PAGOS: PlanPago[] = ['emprende', 'pro', 'business'];
 
-export type PlanPago = keyof typeof PLANES;
+/** Fila de la tabla `planes` */
+export type Plan = {
+  codigo: CodigoPlan;
+  nombre: string;
+  precio_gs: number;
+  comision_pct: number;
+  max_productos: number | null;
+  max_destacados: number;
+  muestra_tienda: boolean;
+  destaca: boolean;
+  tendencias: boolean;
+  inventario: boolean;
+  vence_publicacion: boolean;
+  orden: number;
+};
+
+/** Valores por defecto (iguales a 0011_planes_negocios.sql), por si la tabla no responde */
+export const PLANES_DEFECTO: Record<CodigoPlan, Plan> = {
+  ninguno: { codigo: 'ninguno', nombre: 'Free', precio_gs: 0, comision_pct: 20, max_productos: 20, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, orden: 0 },
+  emprende: { codigo: 'emprende', nombre: 'Emprende', precio_gs: 49000, comision_pct: 15, max_productos: 100, max_destacados: 3, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: false, orden: 1 },
+  pro: { codigo: 'pro', nombre: 'Pro', precio_gs: 129000, comision_pct: 10, max_productos: 500, max_destacados: 10, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, orden: 2 },
+  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, orden: 3 },
+};
+
+/** Lista de beneficios de un plan, armada con sus números */
+export function beneficiosPlan(p: Plan): string[] {
+  const b: string[] = [];
+  b.push(`${p.comision_pct}% de comisión por venta en Pasamanos`);
+  b.push(p.max_productos ? `Hasta ${p.max_productos} productos publicados` : 'Productos ilimitados');
+  if (p.muestra_tienda) b.push('Tu tienda propia: pasamanos.com.py/tienda/tu-nombre');
+  else b.push('Tus productos salen como “Vendedor de Pasamanos”');
+  if (p.inventario) b.push('Inventario: stock, SKU, costo y margen');
+  if (p.max_destacados > 0) b.push(`${p.max_destacados} productos destacados`);
+  if (p.destaca) b.push('Tus productos salen primero y aparecés en "Tiendas de tu ciudad"');
+  if (p.tendencias) b.push('Panel de tendencias y precios del mercado');
+  if (p.vence_publicacion) b.push('Las publicaciones vencen a los 7 días');
+  else b.push('Tus publicaciones no vencen');
+  return b;
+}
+
+export function nombrePlan(codigo: string | null | undefined) {
+  return PLANES_DEFECTO[(codigo as CodigoPlan) ?? 'ninguno']?.nombre ?? 'Free';
+}
 
 export const NOMBRE_TIENDA_OCULTO = 'Vendedor de Pasamanos';
 
 /** Plan que rige hoy (igual que public.plan_vigente en la base). */
-export function planVigente(plan: string | null | undefined, venceEn: string | null | undefined): 'ninguno' | PlanPago {
-  if ((plan === 'tienda' || plan === 'premium') && venceEn && new Date(venceEn).getTime() > Date.now()) return plan;
+export function planVigente(plan: string | null | undefined, venceEn: string | null | undefined): CodigoPlan {
+  if ((plan === 'emprende' || plan === 'pro' || plan === 'business') && venceEn && new Date(venceEn).getTime() > Date.now()) return plan;
   return 'ninguno';
 }

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
+import { Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { CATEGORIAS, ESTADOS_PRENDA, SIN_DETALLES, detallesPara, tallesPara, tiposPara } from '@/lib/catalogo';
@@ -13,7 +13,20 @@ import { guardarPrenda, type DatosPrenda } from './actions';
 
 type Foto = { path: string; subiendo?: boolean; local?: string };
 
-export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: string; comisionPct: number; inicial?: DatosPrenda }) {
+export function FormPrenda({
+  usuarioId,
+  comisionPct,
+  inventario = false,
+  nombrePlan,
+  inicial,
+}: {
+  usuarioId: string;
+  comisionPct: number;
+  /** El plan incluye inventario: se muestran stock, SKU y costo */
+  inventario?: boolean;
+  nombrePlan?: string;
+  inicial?: DatosPrenda;
+}) {
   const router = useRouter();
   const [fotos, setFotos] = useState<Foto[]>((inicial?.fotos ?? []).map((path) => ({ path })));
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
@@ -28,11 +41,16 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial?.precioGs ? String(inicial.precioGs) : '');
   const [precioOriginal, setPrecioOriginal] = useState(inicial?.precioOriginalGs ? String(inicial.precioOriginalGs) : '');
+  const [stock, setStock] = useState(String(inicial?.stock ?? 1));
+  const [sku, setSku] = useState(inicial?.sku ?? '');
+  const [costo, setCosto] = useState(inicial?.costoGs ? String(inicial.costoGs) : '');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
   const precioNum = parseGs(precio);
   const recibe = Math.max(0, precioNum - Math.round((precioNum * comisionPct) / 100));
+  const costoNum = parseGs(costo);
+  const stockNum = Math.max(0, parseInt(stock, 10) || 0);
   const talles = tallesPara(categoria);
   const subiendo = fotos.some((f) => f.subiendo);
   const opcionesDetalle = detallesPara(categoria);
@@ -84,6 +102,7 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
     if (!estado) return setError('Elegí el estado de la prenda.');
     if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
     if (precioNum < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
+    if (!inicial?.id && stockNum < 1) return setError('Cargá al menos una unidad en stock.');
     setGuardando(true);
     const r = await guardarPrenda({
       id: inicial?.id,
@@ -100,6 +119,8 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
       precioGs: precioNum,
       precioOriginalGs: parseGs(precioOriginal) || null,
       fotos: fotos.map((f) => f.path),
+      stock: inventario ? stockNum : inicial?.stock ?? 1,
+      ...(inventario ? { sku, costoGs: costoNum || null } : {}),
     });
     if (!r.ok) {
       setError(r.error);
@@ -237,11 +258,47 @@ export function FormPrenda({ usuarioId, comisionPct, inicial }: { usuarioId: str
             <span className="flex items-center gap-1.5 text-sm font-semibold text-violeta"><Sparkles className="h-4 w-4" /> Vas a recibir</span>
             <span className="text-right">
               <span className="block text-lg font-extrabold text-violeta">{gs(recibe)}</span>
-              <span className="block text-[11px] text-carbon-500">Comisión {comisionPct}% ({gs(precioNum - recibe)})</span>
+              <span className="block text-[11px] text-carbon-500">
+                Comisión {comisionPct}%{nombrePlan ? ` (plan ${nombrePlan})` : ''} · {gs(precioNum - recibe)}
+              </span>
             </span>
           </div>
         )}
+        {!inventario && (
+          <p className="text-[12px] text-carbon-500">
+            Con un plan pago la comisión baja hasta 7% y podés cargar stock de varias unidades.{' '}
+            <a href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</a>
+          </p>
+        )}
       </section>
+
+      {inventario && (
+        <section className="tarjeta space-y-3 p-5">
+          <p className="flex items-center gap-1.5 font-extrabold text-violeta"><Boxes className="h-5 w-5" /> Inventario</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="etiqueta-campo">Unidades en stock</span>
+              <input className="campo" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ''))} placeholder="1" />
+            </label>
+            <label className="block">
+              <span className="etiqueta-campo">SKU / código (opcional)</span>
+              <input className="campo" value={sku} onChange={(e) => setSku(e.target.value)} maxLength={40} placeholder="REM-001" />
+            </label>
+            <label className="block">
+              <span className="etiqueta-campo">Costo por unidad (opcional)</span>
+              <input className="campo" inputMode="numeric" value={costoNum ? costoNum.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setCosto(e.target.value)} placeholder="Gs." />
+            </label>
+          </div>
+          <p className="text-[12px] text-carbon-500">
+            El SKU y el costo solo los ves vos.
+            {costoNum > 0 && precioNum > 0 && (
+              <>
+                {' '}Ganancia por unidad después de la comisión: <b className={recibe - costoNum >= 0 ? 'text-ok' : 'text-error'}>{gs(recibe - costoNum)}</b>.
+              </>
+            )}
+          </p>
+        </section>
+      )}
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button className="btn-primario w-full" onClick={publicar} disabled={guardando || subiendo}>

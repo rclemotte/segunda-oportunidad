@@ -81,3 +81,41 @@ export async function regalarPlan(vendedorId: string, plan: string, dias: string
 export async function quitarPlan(vendedorId: string) {
   return rpc('quitar_plan', { p_vendedor: vendedorId });
 }
+
+/** Admin → Planes: guarda precio, comisión y límites de un plan (formulario) */
+export async function guardarPlan(form: FormData) {
+  const supabase = crearClienteServidor();
+  const codigo = String(form.get('codigo') ?? '');
+  const num = (k: string) => {
+    const v = String(form.get(k) ?? '').replace(/\./g, '').trim();
+    return v === '' ? null : Number(v);
+  };
+  const cambios = {
+    nombre: String(form.get('nombre') ?? '').trim(),
+    precio_gs: num('precio_gs') ?? 0,
+    comision_pct: num('comision_pct') ?? 0,
+    max_productos: num('max_productos'),
+    max_destacados: num('max_destacados') ?? 0,
+    muestra_tienda: form.get('muestra_tienda') === 'on',
+    destaca: form.get('destaca') === 'on',
+    tendencias: form.get('tendencias') === 'on',
+    inventario: form.get('inventario') === 'on',
+    vence_publicacion: form.get('vence_publicacion') === 'on',
+  };
+  if (!cambios.nombre) throw new Error('El plan necesita un nombre');
+  const { error } = await supabase.from('planes').update(cambios).eq('codigo', codigo);
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/planes');
+  revalidatePath('/vender', 'layout');
+}
+
+/** Tope de comisión para promociones (0 = sin tope) */
+export async function guardarTopeComision(form: FormData) {
+  const supabase = crearClienteServidor();
+  const tope = Number(String(form.get('tope') ?? '0').trim() || 0);
+  if (!(tope >= 0 && tope <= 50)) throw new Error('El tope tiene que estar entre 0 y 50');
+  const { error } = await supabase.from('ajustes').upsert({ clave: 'comision_tope_pct', valor: tope });
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/planes');
+  revalidatePath('/vender', 'layout');
+}

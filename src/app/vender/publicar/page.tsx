@@ -1,6 +1,7 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
-import { COMISION_PCT_DEFAULT } from '@/lib/catalogo';
+import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormPrenda } from './FormPrenda';
@@ -10,9 +11,13 @@ export const metadata = { title: 'Publicar prenda' };
 
 export default async function Publicar({ searchParams }: { searchParams: { bienvenida?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/publicar');
-  const { data: vendedor } = await supabase.from('vendedores').select('perfil_id').eq('perfil_id', user.id).maybeSingle();
+  const { data: vendedor } = await supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
-  const { data: ajuste } = await supabase.from('ajustes').select('valor').eq('clave', 'comision_pct').maybeSingle();
+  const [{ plan, comision }, { count: publicados }] = await Promise.all([
+    planDelVendedor(supabase, vendedor),
+    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).in('estado', ['activa', 'pausada', 'reservada']),
+  ]);
+  const lleno = plan.max_productos !== null && (publicados ?? 0) >= plan.max_productos;
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
@@ -22,7 +27,14 @@ export default async function Publicar({ searchParams }: { searchParams: { bienv
           <Aviso tipo="ok">¡Listo, ya sos vendedor! Publicá tu primera prenda.</Aviso>
         </div>
       )}
-      <FormPrenda usuarioId={user.id} comisionPct={Number(ajuste?.valor ?? COMISION_PCT_DEFAULT)} />
+      {lleno ? (
+        <Aviso tipo="alerta">
+          Tu plan {plan.nombre} permite hasta {plan.max_productos} productos publicados y ya llegaste. Retirá alguno o{' '}
+          <Link href="/vender/suscripcion" className="font-bold underline">pasate a un plan más alto</Link>.
+        </Aviso>
+      ) : (
+        <FormPrenda usuarioId={user.id} comisionPct={comision} inventario={plan.inventario} nombrePlan={plan.nombre} />
+      )}
     </div>
   );
 }

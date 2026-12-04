@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Download, Search, Store } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
+import { nombrePlan } from '@/lib/catalogo';
 import { PERIODOS, periodoDesde } from '@/lib/ventas';
 import { ORDENES, ordenar, vendedoresConMetricas } from '@/lib/ventasDatos';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -10,7 +11,6 @@ import { Vacio } from '@/components/ui/Vacio';
 
 type Params = { periodo?: string; orden?: string; q?: string; con?: string };
 
-const PLAN = { tienda: 'Tienda', premium: 'Premium' } as const;
 
 export default async function VentasPorVendedor({ searchParams }: { searchParams: Params }) {
   const { supabase } = await requerirAdmin();
@@ -111,7 +111,7 @@ export default async function VentasPorVendedor({ searchParams }: { searchParams
                     <Link href={`/admin/ventas/${f.perfil_id}?periodo=${periodo}`} className="font-extrabold text-violeta underline-offset-2 hover:underline">{f.alias}</Link>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[12px] text-carbon-500">
                       {f.ciudad}
-                      {f.plan !== 'ninguno' && <Etiqueta tono="lima">{PLAN[f.plan]}</Etiqueta>}
+                      {f.plan !== 'ninguno' && <Etiqueta tono="lima">{nombrePlan(f.plan)}</Etiqueta>}
                       {f.estado_kyc !== 'aprobado' && <Etiqueta tono={f.estado_kyc === 'rechazado' ? 'error' : 'alerta'}>{f.estado_kyc}</Etiqueta>}
                     </div>
                   </td>

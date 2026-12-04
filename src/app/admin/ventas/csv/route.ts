@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { obtenerSesion } from '@/lib/sesion';
 import { PERIODOS, periodoDesde } from '@/lib/ventas';
 import { ordenar, vendedoresConMetricas } from '@/lib/ventasDatos';
+import { nombrePlan } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lineas = [enc, ...filas.map((f) => [
-    f.alias, f.ciudad, f.estado_kyc, f.plan, f.m.ventas, f.m.prendasVendidas, f.m.cancelados, f.m.montoGs, f.m.comisionGs, f.m.netoGs,
+    f.alias, f.ciudad, f.estado_kyc, nombrePlan(f.plan), f.m.ventas, f.m.prendasVendidas, f.m.cancelados, f.m.montoGs, f.m.comisionGs, f.m.netoGs,
     f.m.ticketGs, f.m.entregados, f.m.enCurso, f.m.activas, f.m.vencidas, f.m.pausadas, f.m.retenidoGs, f.m.disponibleGs, f.m.pagadoGs,
     f.m.ultimaVenta ? f.m.ultimaVenta.slice(0, 10) : '',
   ])].map((l) => l.map(celda).join(';'));

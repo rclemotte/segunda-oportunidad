@@ -26,6 +26,12 @@ export type Prenda = {
   detalles_nota?: string;
   /** Tipo de prenda (TIPOS_PRENDA). '' en prendas que no se pudieron clasificar. */
   tipo?: string;
+  /** Unidades disponibles (1 en una prenda usada) */
+  stock?: number;
+  /** Destacado por la tienda (planes pagos) */
+  destacada?: boolean;
+  /** Dirección de la tienda (null si el plan no tiene tienda propia) */
+  vendedor_slug?: string | null;
 };
 
 export type Tienda = {
@@ -36,6 +42,8 @@ export type Tienda = {
   premium: boolean;
   prendas_activas: number;
   creado_en: string;
+  slug: string;
+  descripcion: string;
 };
 
 export type ItemCarrito = {

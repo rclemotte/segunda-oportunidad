@@ -69,3 +69,28 @@ export async function guardarVendedor(d: DatosVendedor) {
   revalidatePath('/vender');
   return { ok: true };
 }
+
+/** Dirección de la tienda (pasamanos.com.py/tienda/<slug>) y presentación */
+export async function guardarTienda(slug: string, descripcion: string): Promise<{ error?: string; slug?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const desc = descripcion.trim().slice(0, 300);
+  if (/(\+?595|09\d{2})[\s.-]?\d{3}[\s.-]?\d{3}|[\w.-]+@[\w-]+\.\w+|https?:\/\/|wa\.me/i.test(desc)) {
+    return { error: 'No incluyas teléfonos, emails ni links: las ventas se hacen por la plataforma.' };
+  }
+  // La base normaliza el nombre (minúsculas, sin tildes, guiones) y valida que no esté usado
+  const { data, error } = await supabase
+    .from('vendedores')
+    .update({ slug: slug.trim(), descripcion_tienda: desc })
+    .eq('perfil_id', user.id)
+    .select('slug')
+    .single();
+  if (error) return { error: error.message };
+  revalidatePath('/vender');
+  revalidatePath('/vender/tienda');
+  revalidatePath(`/tienda/${data.slug}`);
+  return { slug: data.slug };
+}

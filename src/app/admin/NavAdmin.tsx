@@ -10,6 +10,7 @@ const TABS = [
   { href: '/admin/vendedores', label: 'Vendedores' },
   { href: '/admin/ventas', label: 'Ventas por vendedor' },
   { href: '/admin/suscripciones', label: 'Suscripciones' },
+  { href: '/admin/planes', label: 'Planes' },
   { href: '/admin/liquidaciones', label: 'Liquidaciones' },
   { href: '/admin/prendas', label: 'Prendas' },
 ];

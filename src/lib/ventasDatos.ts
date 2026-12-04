@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { planVigente } from './catalogo';
+import { planVigente, type CodigoPlan } from './catalogo';
 import { calcularMetricas, metricasVacias, todasLasFilas, type MetricasVendedor, type PedidoVenta, type PrendaResumen, type Saldo } from './ventas';
 
 export type FilaVendedor = {
@@ -7,7 +7,7 @@ export type FilaVendedor = {
   alias: string;
   ciudad: string;
   estado_kyc: string;
-  plan: 'ninguno' | 'tienda' | 'premium';
+  plan: CodigoPlan;
   creado_en: string;
   m: MetricasVendedor;
 };

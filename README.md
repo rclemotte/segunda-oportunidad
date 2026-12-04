@@ -26,7 +26,7 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
    3. `supabase/migrations/0003_storage.sql`
    4. `supabase/migrations/0004_permisos.sql` (da acceso a la app a las tablas; sin esto nada carga)
    5. `supabase/migrations/0005_vencimiento_publicaciones.sql` (las publicaciones vencen a los 7 días y se republican)
-   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`…)
+   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`…)
 
    Cada uno tiene que terminar con *Success. No rows returned*.
 4. **Authentication → Sign In / Providers → Email**: dejá activado *Email*. Para las primeras pruebas podés desactivar **Confirm email** (así no hace falta confirmar por correo); activalo antes de abrir al público.
@@ -75,7 +75,9 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
 
 ### 4. Ajustes que se cambian sin tocar código (SQL Editor o Table Editor)
 
-- **Comisión** (15% por defecto): tabla `ajustes`, clave `comision_pct`.
+- **Planes** (Free Gs. 0 / 20%, Emprende Gs. 49.000 / 15%, Pro Gs. 129.000 / 10%, Business Gs. 299.000 / 7%): en la app, **Admin → Planes** (tabla `planes`). Ahí se cambian precio, comisión, cantidad de productos y destacados, y qué incluye cada plan. La comisión de cada venta sale del plan del vendedor.
+- **Promoción de comisión** (por ejemplo 10% los primeros 90 días): Admin → Planes → tope de comisión (`ajustes.comision_tope_pct`, 0 = sin tope).
+- **Prueba gratis**: 30 días del plan Pro, una vez por tienda (`ajustes.dias_prueba`). Para comercios piloto: Admin → Suscripciones → "Dar Pro" con 60 días.
 - **Tarifas de envío** (Gs. 20.000 delivery, Gs. 25.000 encomienda, retiro gratis): tabla `tarifas_envio`. Se cobra un envío por cada vendedor del carrito. Con `activo = false` se oculta una opción.
 
 ---
