@@ -1,6 +1,5 @@
 // Contrato de adhesión de Pasamanos. El texto vive en contrato-v1.0.md (texto de Riccardo, 2026-12-04).
-// Los datos entre corchetes ([Completar], [Razón social o titular legal]) se dejan a la vista
-// hasta que Riccardo los complete.
+// Titular: Riccardo Clemotte (datos cargados 2026-12-04; el correo se agrega más adelante).
 //
 // Para publicar una versión nueva: copiar el .md con el número nuevo, cambiar CONTRATO_VERSION
 // y correr en Supabase:  insert into public.contratos (version) values ('1.1');

@@ -4,10 +4,9 @@
 **Versión 1.0 — Diciembre de 2026**
 
 **Plataforma:** [www.pasamanos.com.py](https://www.pasamanos.com.py)  
-**Titular:** [Razón social o titular legal]  
-**RUC:** [Completar]  
-**Domicilio legal:** [Completar]  
-**Correo electrónico:** [Completar]  
+**Titular:** Riccardo Clemotte  
+**RUC:** 4934432-3  
+**Domicilio legal:** Vía Férrea y Yegros, Bella Vista, Luque  
 **República del Paraguay**
 
 ### PRIMERA. OBJETO DEL CONTRATO
