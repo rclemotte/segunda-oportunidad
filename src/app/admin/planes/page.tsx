@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 const OPCIONES = [
   { k: 'muestra_tienda', label: 'Tienda propia (nombre visible y /tienda/nombre)' },
   { k: 'inventario', label: 'Inventario (stock, SKU, costo)' },
+  { k: 'punto_venta', label: 'Punto de venta, caja y clientes' },
   { k: 'destaca', label: 'Sale primero y en "Tiendas de tu ciudad"' },
   { k: 'tendencias', label: 'Panel de tendencias' },
   { k: 'vence_publicacion', label: 'Las publicaciones vencen a los 7 días' },

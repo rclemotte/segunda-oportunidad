@@ -100,6 +100,7 @@ export async function guardarPlan(form: FormData) {
     destaca: form.get('destaca') === 'on',
     tendencias: form.get('tendencias') === 'on',
     inventario: form.get('inventario') === 'on',
+    punto_venta: form.get('punto_venta') === 'on',
     vence_publicacion: form.get('vence_publicacion') === 'on',
   };
   if (!cambios.nombre) throw new Error('El plan necesita un nombre');
