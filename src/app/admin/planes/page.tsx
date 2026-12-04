@@ -9,6 +9,7 @@ const OPCIONES = [
   { k: 'muestra_tienda', label: 'Tienda propia (nombre visible y /tienda/nombre)' },
   { k: 'inventario', label: 'Inventario (stock, SKU, costo)' },
   { k: 'punto_venta', label: 'Punto de venta, caja y clientes' },
+  { k: 'facturacion', label: 'Facturación con timbrado y libro de ventas' },
   { k: 'destaca', label: 'Sale primero y en "Tiendas de tu ciudad"' },
   { k: 'tendencias', label: 'Panel de tendencias' },
   { k: 'vence_publicacion', label: 'Las publicaciones vencen a los 7 días' },
@@ -87,6 +88,10 @@ export default async function PlanesAdmin() {
                 <label>
                   <span className="etiqueta-campo">Máx. destacados</span>
                   <input name="max_destacados" className="campo" inputMode="numeric" defaultValue={p.max_destacados} />
+                </label>
+                <label>
+                  <span className="etiqueta-campo">Sucursales (además de la central)</span>
+                  <input name="max_sucursales" className="campo" inputMode="numeric" defaultValue={p.max_sucursales} />
                 </label>
                 <label className="col-span-2">
                   <span className="etiqueta-campo">Frase corta (se ve al elegir plan)</span>

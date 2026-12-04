@@ -14,7 +14,7 @@ export type ProductoPV = { id: string; titulo: string; talle: string; precio_gs:
 export type ClientePV = { id: string; nombre: string; telefono: string };
 type Linea = ProductoPV & { cantidad: number; precio: number };
 
-export function PuntoVenta({ productos, clientes: clientesIniciales }: { productos: ProductoPV[]; clientes: ClientePV[] }) {
+export function PuntoVenta({ productos, clientes: clientesIniciales, sucursalId }: { productos: ProductoPV[]; clientes: ClientePV[]; sucursalId: string | null }) {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [lineas, setLineas] = useState<Linea[]>([]);
@@ -70,6 +70,7 @@ export function PuntoVenta({ productos, clientes: clientesIniciales }: { product
         descuentoGs: desc,
         canal,
         nota,
+        sucursalId,
       });
       if (r.error || !r.id) return setError(r.error ?? 'No pudimos registrar la venta');
       router.push(`/vender/caja/venta/${r.id}?nueva=1`);
