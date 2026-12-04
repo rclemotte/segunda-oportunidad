@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Check, FileCheck2, Landmark, Loader2, Upload } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { PLANES, type PlanPago } from '@/lib/catalogo';
+import { CODIGOS_PLAN, beneficiosPlan, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
 import { Aviso } from '@/components/ui/Aviso';
 import { solicitarSuscripcion } from './actions';
@@ -14,13 +14,15 @@ type Cuenta = { banco: string; titular: string; numero: string; documento: strin
 
 export function FormSuscripcion({
   usuarioId,
-  precios,
+  planes,
+  planActual,
   dias,
   cuenta,
   planInicial,
 }: {
   usuarioId: string;
-  precios: Record<PlanPago, number>;
+  planes: Record<CodigoPlan, Plan>;
+  planActual: CodigoPlan;
   dias: number;
   cuenta: Cuenta;
   planInicial: PlanPago;
@@ -30,6 +32,7 @@ export function FormSuscripcion({
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
+  const precio = planes[plan].precio_gs;
 
   async function enviar() {
     setError('');
@@ -56,25 +59,29 @@ export function FormSuscripcion({
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 md:grid-cols-2">
-        {(Object.keys(PLANES) as PlanPago[]).map((k) => {
-          const p = PLANES[k];
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {CODIGOS_PLAN.map((k) => {
+          const p = planes[k];
+          const pago = k !== 'ninguno';
           const activo = plan === k;
           return (
             <button
               key={k}
               type="button"
-              onClick={() => setPlan(k)}
-              className={`tarjeta p-5 text-left transition ${activo ? 'ring-2 ring-violeta' : 'hover:bg-lavanda/40'}`}
+              disabled={!pago}
+              onClick={() => pago && setPlan(k as PlanPago)}
+              className={`tarjeta relative p-5 text-left transition ${activo ? 'ring-2 ring-violeta' : pago ? 'hover:bg-lavanda/40' : 'cursor-default opacity-80'}`}
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-lg font-extrabold text-violeta">{p.nombre}</p>
-                <p className="font-extrabold text-violeta">
-                  {gs(precios[k])} <span className="text-[12px] font-semibold text-carbon-500">/ {dias} días</span>
-                </p>
-              </div>
-              <ul className="mt-3 space-y-1.5 text-sm">
-                {p.beneficios.map((b) => (
+              {k === 'pro' && (
+                <span className="absolute -top-2.5 right-4 rounded-full bg-lima px-2.5 py-0.5 text-[11px] font-bold text-violeta">Más elegido</span>
+              )}
+              <p className="text-lg font-extrabold text-violeta">{p.nombre}</p>
+              <p className="font-extrabold text-violeta">
+                {pago ? gs(p.precio_gs) : 'Gs. 0'} <span className="text-[12px] font-semibold text-carbon-500">/ {pago ? `${dias} días` : 'siempre'}</span>
+              </p>
+              {planActual === k && <p className="mt-1 text-[12px] font-bold text-ok">Tu plan actual</p>}
+              <ul className="mt-3 space-y-1.5 text-[13px]">
+                {beneficiosPlan(p).map((b) => (
                   <li key={b} className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-ok" /> {b}
                   </li>
@@ -90,7 +97,7 @@ export function FormSuscripcion({
           <Landmark className="h-5 w-5" /> Pagá por transferencia
         </h2>
         <p className="text-sm text-carbon-500">
-          Transferí <b className="text-violeta">{gs(precios[plan])}</b> para el plan {PLANES[plan].nombre} y adjuntá el comprobante. Lo activamos apenas validamos el pago.
+          Transferí <b className="text-violeta">{gs(precio)}</b> para el plan {planes[plan].nombre} y adjuntá el comprobante. Lo activamos apenas validamos el pago.
         </p>
         <dl className="divide-y divide-carbon/5 rounded-2xl bg-fondo px-4 text-sm">
           {[
@@ -99,7 +106,7 @@ export function FormSuscripcion({
             ['Número de cuenta', cuenta.numero],
             ['CI / RUC', cuenta.documento],
             ['Alias', cuenta.alias],
-            ['Monto', gs(precios[plan])],
+            ['Monto', gs(precio)],
           ]
             .filter(([, v]) => v)
             .map(([k, v]) => (
@@ -122,7 +129,7 @@ export function FormSuscripcion({
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button className="btn-primario w-full" onClick={enviar} disabled={enviando || !archivo}>
         {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-        {enviando ? 'Enviando…' : `Enviar comprobante · ${gs(precios[plan])}`}
+        {enviando ? 'Enviando…' : `Enviar comprobante · ${gs(precio)}`}
       </button>
     </div>
   );

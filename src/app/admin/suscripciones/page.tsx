@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha, fechaHora, gs } from '@/lib/format';
-import { PLANES, planVigente, type PlanPago } from '@/lib/catalogo';
+import { PLANES_PAGOS, nombrePlan, planVigente, type PlanPago } from '@/lib/catalogo';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { BotonAccion } from '../Boton';
@@ -53,7 +53,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
             <article key={p.id} className="tarjeta flex flex-wrap items-start justify-between gap-4 p-5 text-sm">
               <div>
                 <p className="text-lg font-extrabold text-violeta">
-                  {v?.alias} · Plan {PLANES[p.plan].nombre} · {gs(p.monto_gs)}
+                  {v?.alias} · Plan {nombrePlan(p.plan)} · {gs(p.monto_gs)}
                 </p>
                 <p className="text-carbon-500">
                   {v?.vendedores_privado?.nombre_completo} · {v?.ciudad} · {fechaHora(p.creado_en)}
@@ -101,11 +101,19 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Etiqueta tono={v.vigente === 'premium' ? 'ok' : v.vigente === 'tienda' ? 'violeta' : 'gris'}>
-                  {v.vigente === 'ninguno' ? 'Sin plan' : PLANES[v.vigente].nombre}
+                <Etiqueta tono={v.vigente === 'business' ? 'ok' : v.vigente === 'ninguno' ? 'gris' : 'violeta'}>
+                  {nombrePlan(v.vigente)}
                 </Etiqueta>
-                <BotonAccion accion={regalarPlan} args={[v.perfil_id, 'tienda']} texto="Dar Tienda" clase="btn-secundario h-8 px-3 text-[13px]" pedirTexto="¿Cuántos días de plan Tienda sin pago?" />
-                <BotonAccion accion={regalarPlan} args={[v.perfil_id, 'premium']} texto="Dar Premium" clase="btn-secundario h-8 px-3 text-[13px]" pedirTexto="¿Cuántos días de plan Premium sin pago?" />
+                {PLANES_PAGOS.map((k) => (
+                  <BotonAccion
+                    key={k}
+                    accion={regalarPlan}
+                    args={[v.perfil_id, k]}
+                    texto={`Dar ${nombrePlan(k)}`}
+                    clase="btn-secundario h-8 px-3 text-[13px]"
+                    pedirTexto={`¿Cuántos días de plan ${nombrePlan(k)} sin pago? (comercios piloto: 60)`}
+                  />
+                ))}
                 {v.vigente !== 'ninguno' && (
                   <BotonAccion accion={quitarPlan} args={[v.perfil_id]} texto="Quitar" clase="btn-peligro h-8 px-3 text-[13px]" confirmar={`¿Quitar el plan de ${v.alias}?`} />
                 )}

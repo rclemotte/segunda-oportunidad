@@ -6,7 +6,7 @@ import { Gift, Loader2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { activarPrueba } from './actions';
 
-export function BotonPrueba({ dias }: { dias: number }) {
+export function BotonPrueba({ dias, plan, comision }: { dias: number; plan: string; comision: number }) {
   const [pendiente, start] = useTransition();
   const [error, setError] = useState('');
   const router = useRouter();
@@ -16,7 +16,7 @@ export function BotonPrueba({ dias }: { dias: number }) {
         <Gift className="h-5 w-5" /> Probá gratis {dias} días
       </h2>
       <p className="text-sm text-carbon-500">
-        Activá el plan Tienda sin pagar nada: tu nombre de tienda se ve en cada prenda y tenés tu página propia. Al terminar la prueba, si no confirmás la suscripción, vuelve a como está hoy. La prueba se usa una sola vez.
+        Activá el plan {plan} sin pagar nada: tienda propia con tu link, inventario, productos destacados y {comision}% de comisión. Al terminar la prueba, si no confirmás la suscripción, vuelve al plan Free. La prueba se usa una sola vez.
       </p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button

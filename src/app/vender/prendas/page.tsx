@@ -8,34 +8,56 @@ import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { AccionesPrenda } from './AccionesPrenda';
 import { estaVencida, puedeRepublicar, textoVencimiento } from '@/lib/publicacion';
+import { planDelVendedor } from '@/lib/planes';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis prendas' };
 
-const TONO = { vencida: 'alerta', activa: 'ok', pausada: 'gris', reservada: 'alerta', vendida: 'violeta', retirada: 'error' } as const;
-const NOMBRE = { vencida: 'Vencida', activa: 'Publicada', pausada: 'Pausada', reservada: 'Reservada', vendida: 'Vendida', retirada: 'Retirada' } as const;
+const TONO = { vencida: 'alerta', activa: 'ok', pausada: 'gris', reservada: 'alerta', vendida: 'violeta', retirada: 'error', agotada: 'error' } as const;
+const NOMBRE = { vencida: 'Vencida', activa: 'Publicada', pausada: 'Pausada', reservada: 'Reservada', vendida: 'Vendida', retirada: 'Retirada', agotada: 'Agotada' } as const;
 
 export default async function MisPrendas() {
   const { supabase, user } = await requerirSesion('/vender/prendas');
-  const { data: prendas } = await supabase
-    .from('prendas')
-    .select('id, titulo, talle, precio_gs, fotos, estado, publicada_en')
-    .eq('vendedor_id', user.id)
-    .neq('estado', 'retirada')
-    .order('publicada_en', { ascending: false });
+  const [{ data: prendas }, { data: vendedor }] = await Promise.all([
+    supabase
+      .from('prendas')
+      .select('id, titulo, talle, precio_gs, fotos, estado, publicada_en, stock, destacada')
+      .eq('vendedor_id', user.id)
+      .neq('estado', 'retirada')
+      .order('publicada_en', { ascending: false }),
+    supabase.from('vendedores').select('plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
+  ]);
+  const { plan } = await planDelVendedor(supabase, vendedor);
+  const vence = plan.vence_publicacion;
+  const destacadas = (prendas ?? []).filter((p) => p.destacada && (p.estado === 'activa' || p.estado === 'pausada')).length;
+  const publicados = (prendas ?? []).filter((p) => ['activa', 'pausada', 'reservada'].includes(p.estado)).length;
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
-      <Titulo titulo="Mis prendas" subtitulo={`${prendas?.length ?? 0} prendas`} volver="/vender" />
-      <p className="mb-4 text-[13px] text-carbon-500">
-        Cada publicación se ve 7 días. Cuando falten 2 días o menos podés republicarla: vuelve a contar 7 días y sube al principio. Si vence, deja de verse hasta que la republiques.
-      </p>
+      <Titulo
+        titulo="Mis prendas"
+        subtitulo={`${publicados}${plan.max_productos ? ` de ${plan.max_productos}` : ''} publicadas · plan ${plan.nombre}`}
+        volver="/vender"
+      />
+      {vence ? (
+        <p className="mb-4 text-[13px] text-carbon-500">
+          Cada publicación se ve 7 días. Cuando falten 2 días o menos podés republicarla: vuelve a contar 7 días y sube al principio. Si vence, deja de verse hasta que la republiques.{' '}
+          <Link href="/vender/suscripcion" className="font-bold text-violeta underline">Con un plan pago no vencen.</Link>
+        </p>
+      ) : (
+        <p className="mb-4 text-[13px] text-carbon-500">
+          Con tu plan las publicaciones no vencen.
+          {plan.max_destacados > 0 && (
+            <> Tocá la estrella para destacar un producto: sale primero en Explorar y en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
+          )}
+        </p>
+      )}
       {prendas?.length ? (
         <ul className="space-y-3">
           {prendas.map((p) => {
-            const vencida = p.estado === 'activa' && estaVencida(p.publicada_en);
-            const estado = vencida ? 'vencida' : p.estado;
-            const republicar = (p.estado === 'activa' || p.estado === 'pausada') && puedeRepublicar(p.publicada_en);
+            const vencida = vence && p.estado === 'activa' && estaVencida(p.publicada_en);
+            const estado = vencida ? 'vencida' : p.estado === 'vendida' && p.stock === 0 && plan.inventario ? 'agotada' : p.estado;
+            const republicar = vence && (p.estado === 'activa' || p.estado === 'pausada') && puedeRepublicar(p.publicada_en);
             return (
             <li key={p.id} className="tarjeta flex items-center gap-3 p-3">
               <Link href={`/prenda/${p.id}`} className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-lavanda">
@@ -43,15 +65,25 @@ export default async function MisPrendas() {
               </Link>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{p.titulo}</p>
-                <p className="text-[12px] text-carbon-500">Talle {p.talle} · {gs(p.precio_gs)}</p>
+                <p className="text-[12px] text-carbon-500">
+                  Talle {p.talle} · {gs(p.precio_gs)}
+                  {plan.inventario && ` · ${p.stock} en stock`}
+                </p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Etiqueta tono={TONO[estado as keyof typeof TONO]}>{NOMBRE[estado as keyof typeof NOMBRE]}</Etiqueta>
-                  {p.estado === 'activa' && (
+                  {vence && p.estado === 'activa' && (
                     <span className={`text-[11px] ${republicar ? 'font-semibold text-alerta' : 'text-carbon-500'}`}>{textoVencimiento(p.publicada_en)}</span>
                   )}
                 </div>
               </div>
-              <AccionesPrenda id={p.id} estado={p.estado} republicar={republicar} />
+              <AccionesPrenda
+                id={p.id}
+                estado={p.estado}
+                republicar={republicar}
+                destacada={p.destacada}
+                puedeDestacar={plan.max_destacados > 0}
+                editable={p.estado === 'vendida' && plan.inventario}
+              />
             </li>
             );
           })}

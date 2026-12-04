@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Lock, TrendingUp } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { gs } from '@/lib/format';
-import { planVigente } from '@/lib/catalogo';
+import { planDelVendedor } from '@/lib/planes';
 import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
@@ -37,7 +37,8 @@ export default async function Tendencias({ searchParams }: { searchParams: { dia
   const { supabase, user, perfil } = await requerirSesion('/vender/tendencias');
   const { data: vendedor } = await supabase.from('vendedores').select('plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor && perfil?.rol !== 'admin') redirect('/vender');
-  const premium = planVigente(vendedor?.plan, vendedor?.plan_vence_en) === 'premium' || perfil?.rol === 'admin';
+  const { plan } = await planDelVendedor(supabase, vendedor ?? null);
+  const premium = plan.tendencias || perfil?.rol === 'admin';
 
   if (!premium) {
     return (
@@ -45,9 +46,9 @@ export default async function Tendencias({ searchParams }: { searchParams: { dia
         <Titulo titulo="Tendencias del mercado" volver="/vender" />
         <Vacio
           icono={Lock}
-          titulo="Disponible con el plan Premium"
+          titulo="Disponible con los planes Pro y Business"
           texto="Mirá qué categorías, talles y marcas se venden más, y a qué precio publican y venden las otras tiendas."
-          accion={{ href: '/vender/suscripcion?plan=premium', label: 'Ver plan Premium' }}
+          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Pro' }}
         />
       </div>
     );

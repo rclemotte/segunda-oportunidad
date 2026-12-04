@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
-import { COMISION_PCT_DEFAULT } from '@/lib/catalogo';
+import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormPrenda } from '../../publicar/FormPrenda';
@@ -10,10 +10,15 @@ export const metadata = { title: 'Editar prenda' };
 
 export default async function EditarPrenda({ params }: { params: { id: string } }) {
   const { supabase, user } = await requerirSesion('/vender/prendas');
-  const { data: p } = await supabase.from('prendas').select('*').eq('id', params.id).eq('vendedor_id', user.id).maybeSingle();
+  const [{ data: p }, { data: vendedor }, { data: inv }] = await Promise.all([
+    supabase.from('prendas').select('*').eq('id', params.id).eq('vendedor_id', user.id).maybeSingle(),
+    supabase.from('vendedores').select('plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
+    supabase.from('inventario').select('sku, costo_gs').eq('prenda_id', params.id).maybeSingle(),
+  ]);
   if (!p) notFound();
-  const { data: ajuste } = await supabase.from('ajustes').select('valor').eq('clave', 'comision_pct').maybeSingle();
-  const bloqueada = p.estado === 'reservada' || p.estado === 'vendida';
+  const { plan, comision } = await planDelVendedor(supabase, vendedor);
+  // Una agotada (vendida) se puede editar para reponer stock si el plan tiene inventario
+  const bloqueada = p.estado === 'reservada' || (p.estado === 'vendida' && !plan.inventario);
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
@@ -21,25 +26,37 @@ export default async function EditarPrenda({ params }: { params: { id: string } 
       {bloqueada ? (
         <Aviso tipo="alerta">Esta prenda ya está {p.estado}: no se puede editar.</Aviso>
       ) : (
-        <FormPrenda
-          usuarioId={user.id}
-          comisionPct={Number(ajuste?.valor ?? COMISION_PCT_DEFAULT)}
-          inicial={{
-            id: p.id,
-            titulo: p.titulo,
-            descripcion: p.descripcion,
-            categoria: p.categoria,
-            talle: p.talle,
-            marca: p.marca,
-            color: p.color,
-            estadoPrenda: p.estado_prenda,
-            detalles: p.detalles ?? [],
-            detallesNota: p.detalles_nota ?? '',
-            precioGs: p.precio_gs,
-            precioOriginalGs: p.precio_original_gs,
-            fotos: p.fotos,
-          }}
-        />
+        <>
+          {p.estado === 'vendida' && (
+            <div className="mb-4">
+              <Aviso tipo="info">Este producto está agotado. Cargá stock y guardá para volver a publicarlo.</Aviso>
+            </div>
+          )}
+          <FormPrenda
+            usuarioId={user.id}
+            comisionPct={comision}
+            inventario={plan.inventario}
+            nombrePlan={plan.nombre}
+            inicial={{
+              id: p.id,
+              titulo: p.titulo,
+              descripcion: p.descripcion,
+              categoria: p.categoria,
+              talle: p.talle,
+              marca: p.marca,
+              color: p.color,
+              estadoPrenda: p.estado_prenda,
+              detalles: p.detalles ?? [],
+              detallesNota: p.detalles_nota ?? '',
+              precioGs: p.precio_gs,
+              precioOriginalGs: p.precio_original_gs,
+              fotos: p.fotos,
+              stock: p.stock ?? 1,
+              sku: inv?.sku ?? '',
+              costoGs: inv?.costo_gs ?? null,
+            }}
+          />
+        </>
       )}
     </div>
   );

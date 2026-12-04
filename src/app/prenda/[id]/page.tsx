@@ -68,7 +68,9 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             <p className="etiqueta-campo">Talle</p>
             <div className="flex items-center gap-2">
               <span className="grid h-10 min-w-10 place-items-center rounded-full bg-violeta px-3 text-sm font-bold text-white">{prenda.talle}</span>
-              <span className="text-[12px] text-carbon-500">Única prenda</span>
+              <span className="text-[12px] text-carbon-500">
+                {(prenda.stock ?? 1) > 1 ? `${prenda.stock} disponibles` : 'Única prenda'}
+              </span>
             </div>
           </div>
 
@@ -81,7 +83,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               v={
                 <span className="inline-flex items-center gap-1">
                   {prenda.vendedor_alias ? (
-                    <Link href={`/tienda/${prenda.vendedor_id}`} className="font-bold text-violeta underline-offset-2 hover:underline">
+                    <Link href={`/tienda/${prenda.vendedor_slug || prenda.vendedor_id}`} className="font-bold text-violeta underline-offset-2 hover:underline">
                       {prenda.vendedor_alias}
                     </Link>
                   ) : (

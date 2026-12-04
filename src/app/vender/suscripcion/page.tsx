@@ -1,14 +1,15 @@
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { PLANES, planVigente, type PlanPago } from '@/lib/catalogo';
+import { PLANES_PAGOS, nombrePlan, type PlanPago } from '@/lib/catalogo';
+import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormSuscripcion } from './FormSuscripcion';
 import { BotonPrueba } from './BotonPrueba';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Suscripción' };
+export const metadata = { title: 'Planes' };
 
 type Pago = { id: string; plan: PlanPago; monto_gs: number; estado: string; motivo_rechazo: string | null; creado_en: string };
 
@@ -17,24 +18,25 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
   const { data: vendedor } = await supabase.from('vendedores').select('plan, plan_vence_en, prueba_usada_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
 
-  const [{ data: ajustes }, { data: pagos }] = await Promise.all([
-    supabase.from('ajustes').select('clave, valor').in('clave', ['precio_suscripcion_gs', 'precio_premium_gs', 'dias_suscripcion', 'dias_prueba']),
+  const [{ data: ajustes }, { data: pagos }, info] = await Promise.all([
+    supabase.from('ajustes').select('clave, valor').in('clave', ['dias_suscripcion', 'dias_prueba']),
     supabase.from('pagos_suscripcion').select('id, plan, monto_gs, estado, motivo_rechazo, creado_en').eq('vendedor_id', user.id).order('creado_en', { ascending: false }).limit(10),
+    planDelVendedor(supabase, vendedor),
   ]);
   const a = Object.fromEntries((ajustes ?? []).map((x) => [x.clave, Number(x.valor)]));
-  const precios = { tienda: a.precio_suscripcion_gs ?? 300000, premium: a.precio_premium_gs ?? 500000 };
   const dias = a.dias_suscripcion ?? 30;
-  const diasPrueba = a.dias_prueba ?? 15;
-  const plan = planVigente(vendedor.plan, vendedor.plan_vence_en);
+  const diasPrueba = a.dias_prueba ?? 30;
+  const { codigo: plan, planes, tope } = info;
   const lista = (pagos ?? []) as Pago[];
   const enRevision = lista.find((p) => p.estado === 'en_revision');
-  // En prueba: usó la prueba, tiene plan Tienda y no pagó nada aprobado desde entonces
+  // En prueba: usó la prueba, tiene plan Pro y no pagó nada aprobado desde entonces
   const enPrueba =
     !!vendedor.prueba_usada_en &&
-    plan === 'tienda' &&
+    plan === 'pro' &&
     !lista.some((p) => p.estado === 'aprobado' && p.creado_en >= vendedor.prueba_usada_en!);
   const puedeProbar = !vendedor.prueba_usada_en && plan === 'ninguno';
   const ultimoRechazo = lista[0]?.estado === 'rechazado' ? lista[0] : null;
+  const pedido = PLANES_PAGOS.includes(searchParams.plan as PlanPago) ? (searchParams.plan as PlanPago) : null;
 
   const cuenta = {
     banco: process.env.TRANSFERENCIA_BANCO ?? '',
@@ -45,24 +47,32 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
   };
 
   return (
-    <div className="contenedor max-w-3xl pt-4 md:pt-8">
-      <Titulo titulo="Suscripción de tu tienda" subtitulo="Que tus compradores conozcan tu marca" volver="/vender" />
+    <div className="contenedor max-w-5xl pt-4 md:pt-8">
+      <Titulo titulo="Planes para tu tienda" subtitulo="Cuanto más alto el plan, menos comisión y más herramientas" volver="/vender" />
 
       <div className="mb-5 space-y-3">
         {plan === 'ninguno' ? (
           <Aviso tipo="info">
-            Hoy tus prendas se ven en Pasamanos, pero <b>sin el nombre de tu tienda</b>. Con una suscripción aparece tu nombre, tenés página propia y entrás al listado de tiendas.
+            Estás en el plan <b>Free</b>: {planes.ninguno.comision_pct}% de comisión y tus productos salen como “Vendedor de Pasamanos”.
+            Con un plan pago bajás la comisión, tenés tu tienda propia con link para compartir e inventario.
           </Aviso>
         ) : enPrueba ? (
           <Aviso tipo="alerta">
-            Estás en tu <b>prueba gratis</b> hasta el <b>{fecha(vendedor.plan_vence_en)}</b>. Para que tu tienda se siga viendo después, confirmá la suscripción con la transferencia de abajo: los días se suman al final de la prueba.
+            Estás en tu <b>prueba gratis del plan {planes.pro.nombre}</b> hasta el <b>{fecha(vendedor.plan_vence_en)}</b>. Para seguir después, elegí un plan y
+            mandá la transferencia de abajo: si es {planes.pro.nombre}, los días se suman al final de la prueba.
           </Aviso>
         ) : (
           <Aviso tipo="ok">
-            Tenés el plan <b>{PLANES[plan].nombre}</b> hasta el <b>{fecha(vendedor.plan_vence_en)}</b>. Podés renovarlo antes y se suman los días.
+            Tenés el plan <b>{planes[plan].nombre}</b> hasta el <b>{fecha(vendedor.plan_vence_en)}</b>. Si renovás el mismo plan antes, se suman los días; si
+            cambiás de plan, el nuevo empieza el día que validamos el pago.
           </Aviso>
         )}
-        {searchParams.prueba && <Aviso tipo="ok">¡Listo! Tu prueba gratis ya está activa: el nombre de tu tienda ya se ve en tus prendas.</Aviso>}
+        {tope > 0 && (
+          <Aviso tipo="ok">
+            <b>Promoción de lanzamiento:</b> la comisión máxima es {tope}% en todos los planes.
+          </Aviso>
+        )}
+        {searchParams.prueba && <Aviso tipo="ok">¡Listo! Tu prueba gratis ya está activa: ya tenés tu tienda propia e inventario.</Aviso>}
         {searchParams.enviado && <Aviso tipo="ok">Recibimos tu comprobante. Te avisamos apenas validemos la transferencia.</Aviso>}
         {ultimoRechazo && (
           <Aviso tipo="error">
@@ -73,22 +83,23 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
 
       {puedeProbar && !enRevision && (
         <div className="mb-5">
-          <BotonPrueba dias={diasPrueba} />
+          <BotonPrueba dias={diasPrueba} plan={planes.pro.nombre} comision={planes.pro.comision_pct} />
           <p className="mt-4 text-center text-[12px] font-bold uppercase tracking-wide text-carbon-500">o suscribite directamente</p>
         </div>
       )}
 
       {enRevision ? (
         <Aviso tipo="alerta">
-          Estamos validando tu transferencia de {gs(enRevision.monto_gs)} para el plan {PLANES[enRevision.plan].nombre} (enviada el {fecha(enRevision.creado_en)}).
+          Estamos validando tu transferencia de {gs(enRevision.monto_gs)} para el plan {nombrePlan(enRevision.plan)} (enviada el {fecha(enRevision.creado_en)}).
         </Aviso>
       ) : (
         <FormSuscripcion
           usuarioId={user.id}
-          precios={precios}
+          planes={planes}
+          planActual={plan}
           dias={dias}
           cuenta={cuenta}
-          planInicial={searchParams.plan === 'premium' || plan === 'premium' ? 'premium' : 'tienda'}
+          planInicial={pedido ?? (plan === 'ninguno' ? 'emprende' : plan)}
         />
       )}
     </div>

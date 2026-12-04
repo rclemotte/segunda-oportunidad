@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { BadgeCheck, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, TrendingUp, Wallet } from 'lucide-react';
+import { BadgeCheck, Boxes, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, PLANES, nombreEnvio, planVigente } from '@/lib/catalogo';
+import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
+import { planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
-import { limiteVigencia } from '@/lib/publicacion';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
@@ -40,8 +40,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     );
   }
 
-  const vigencia = limiteVigencia();
-  const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }] = await Promise.all([
+  const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }, infoPlan] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
       .from('pedidos')
@@ -50,15 +49,17 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       .neq('estado', 'pago_en_revision')
       .order('creado_en', { ascending: false })
       .limit(30),
-    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'activa').gt('publicada_en', vigencia),
+    // La vista catalogo ya marca 'vencida' según el plan (con plan pago no vencen)
+    supabase.from('catalogo').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'activa'),
     supabase.from('cuentas_cobro').select('verificada').eq('vendedor_id', user.id).maybeSingle(),
-    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'activa').lte('publicada_en', vigencia),
+    supabase.from('catalogo').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('estado', 'vencida'),
+    planDelVendedor(supabase, vendedor),
   ]);
 
   const lista = (ventas ?? []) as Venta[];
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
   const porDespachar = lista.filter((v) => v.estado === 'coordinar_vendedor' || v.estado === 'preparar_envio');
-  const plan = planVigente(vendedor.plan, vendedor.plan_vence_en);
+  const { codigo: plan, plan: datosPlan, comision, planes } = infoPlan;
   const diasRestantes = plan !== 'ninguno' ? Math.ceil((new Date(vendedor.plan_vence_en).getTime() - Date.now()) / 86400000) : null;
 
   return (
@@ -68,7 +69,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <div>
             <p className="text-sm text-white/70">Tu tienda</p>
             <h1 className="flex items-center gap-1.5 text-2xl font-extrabold">
-              {plan !== 'ninguno' ? <Link href={`/tienda/${user.id}`}>{vendedor.alias}</Link> : vendedor.alias}
+              {datosPlan.muestra_tienda ? <Link href={`/tienda/${vendedor.slug}`}>{vendedor.alias}</Link> : vendedor.alias}
               {vendedor.estado_kyc === 'aprobado' && <BadgeCheck className="h-5 w-5 text-lima" />}
             </h1>
           </div>
@@ -128,38 +129,34 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <div className="min-w-0 flex-1 text-sm">
           {plan === 'ninguno' ? (
             <>
-              <p className="font-bold text-violeta">{vendedor.prueba_usada_en ? 'Mostrá el nombre de tu tienda' : 'Probá gratis la suscripción'}</p>
+              <p className="font-bold text-violeta">Plan Free · {comision}% de comisión</p>
               <p className="text-carbon-500">
                 {vendedor.prueba_usada_en
-                  ? 'Sin suscripción, tus prendas salen como “Vendedor de Pasamanos”.'
-                  : 'Sin suscripción, tus prendas salen como “Vendedor de Pasamanos”. Activá la prueba gratis y que se vea tu nombre.'}
+                  ? `Tus productos salen como “Vendedor de Pasamanos”. Con ${planes.emprende.nombre} tenés tienda propia y pagás ${planes.emprende.comision_pct}%.`
+                  : `Probá gratis el plan ${planes.pro.nombre}: tienda propia, inventario y ${planes.pro.comision_pct}% de comisión.`}
               </p>
             </>
           ) : (
             <>
-              <p className="font-bold text-violeta">Plan {PLANES[plan].nombre}</p>
+              <p className="font-bold text-violeta">Plan {datosPlan.nombre} · {comision}% de comisión</p>
               <p className={diasRestantes !== null && diasRestantes <= 3 ? 'font-bold text-alerta' : 'text-carbon-500'}>
                 {diasRestantes !== null && diasRestantes <= 3
                   ? `Vence en ${diasRestantes} ${diasRestantes === 1 ? 'día' : 'días'} (${fecha(vendedor.plan_vence_en)}) · confirmá tu suscripción`
-                  : `Vence el ${fecha(vendedor.plan_vence_en)} · renovar`}
+                  : `Vence el ${fecha(vendedor.plan_vence_en)} · renovar o cambiar de plan`}
               </p>
             </>
           )}
         </div>
         <ChevronRight className="h-5 w-5 text-violeta" />
       </Link>
-      {plan === 'premium' && (
-        <Link href="/vender/tendencias" className="tarjeta mt-3 flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
-            <TrendingUp className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="font-bold text-violeta">Tendencias del mercado</p>
-            <p className="text-carbon-500">Qué se vende y a qué precio publican las otras tiendas</p>
-          </div>
-          <ChevronRight className="h-5 w-5 text-violeta" />
-        </Link>
-      )}
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : 'Disponible desde el plan Emprende'} />
+        <Atajo href="/vender/tienda" icono={<Store className="h-5 w-5" />} titulo="Mi tienda online" texto={datosPlan.muestra_tienda ? `pasamanos.com.py/tienda/${vendedor.slug}` : 'Tu página propia, desde el plan Emprende'} />
+        {datosPlan.tendencias && (
+          <Atajo href="/vender/tendencias" icono={<TrendingUp className="h-5 w-5" />} titulo="Tendencias del mercado" texto="Qué se vende y a qué precio publican las otras tiendas" />
+        )}
+      </div>
 
       {porDespachar.length > 0 && (
         <div className="mt-6">
@@ -213,5 +210,18 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <p className="mt-3 flex items-center gap-1.5 text-[12px] text-carbon-500"><ShieldAlert className="h-4 w-4" /> Cobrás cuando verifiquemos tu identidad.</p>
       )}
     </div>
+  );
+}
+
+function Atajo({ href, icono, titulo, texto }: { href: string; icono: React.ReactNode; titulo: string; texto: string }) {
+  return (
+    <Link href={href} className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">{icono}</span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-bold text-violeta">{titulo}</p>
+        <p className="truncate text-carbon-500">{texto}</p>
+      </div>
+      <ChevronRight className="h-5 w-5 text-violeta" />
+    </Link>
   );
 }

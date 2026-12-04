@@ -24,6 +24,12 @@ export type Prenda = {
   /** Detalles declarados por el vendedor ('sin_detalles' o una lista). Vacío en prendas viejas. */
   detalles?: string[];
   detalles_nota?: string;
+  /** Unidades disponibles (1 en una prenda usada) */
+  stock?: number;
+  /** Destacado por la tienda (planes pagos) */
+  destacada?: boolean;
+  /** Dirección de la tienda (null si el plan no tiene tienda propia) */
+  vendedor_slug?: string | null;
 };
 
 export type Tienda = {
@@ -34,6 +40,8 @@ export type Tienda = {
   premium: boolean;
   prendas_activas: number;
   creado_en: string;
+  slug: string;
+  descripcion: string;
 };
 
 export type ItemCarrito = {

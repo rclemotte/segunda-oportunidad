@@ -4,7 +4,7 @@ import type { Tienda } from '@/lib/tipos';
 
 export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
   return (
-    <Link href={`/tienda/${tienda.id}`} className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
+    <Link href={`/tienda/${tienda.slug || tienda.id}`} className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lg font-extrabold uppercase text-lima">
         {tienda.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
       </span>

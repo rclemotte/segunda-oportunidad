@@ -18,6 +18,11 @@ export type DatosPrenda = {
   precioGs: number;
   precioOriginalGs: number | null;
   fotos: string[];
+  /** Unidades disponibles (1 para una prenda usada) */
+  stock: number;
+  /** Solo se guardan con planes que incluyen inventario */
+  sku?: string;
+  costoGs?: number | null;
 };
 
 // Evita que se saque la venta de la plataforma: sin teléfonos, emails ni links
@@ -38,6 +43,9 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (!detalles.length) return { ok: false, error: 'Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".' };
   if (detalles.includes(SIN_DETALLES) && detalles.length > 1) return { ok: false, error: '"Sin detalles" no se combina con otros detalles.' };
   if (d.precioGs < 5000) return { ok: false, error: 'El precio mínimo es Gs. 5.000.' };
+  const stock = Math.round(Number(d.stock));
+  if (!Number.isFinite(stock) || stock < 0 || stock > 99999) return { ok: false, error: 'Revisá la cantidad en stock.' };
+  if (!d.id && stock < 1) return { ok: false, error: 'Cargá al menos una unidad en stock.' };
   if (CONTACTO.test(`${d.titulo} ${d.descripcion} ${d.detallesNota}`)) {
     return { ok: false, error: 'No incluyas teléfonos, emails ni links: la venta se hace por la plataforma.' };
   }
@@ -55,15 +63,36 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     precio_gs: Math.round(d.precioGs),
     precio_original_gs: d.precioOriginalGs ? Math.round(d.precioOriginalGs) : null,
     fotos: d.fotos.slice(0, 6),
+    stock,
   };
 
+  // Editar con stock 0 una publicación activa la pausa (la base no deja una activa sin stock)
+  let estadoNuevo: { estado?: string } = {};
+  if (d.id && stock === 0) {
+    const { data: actual } = await supabase.from('prendas').select('estado').eq('id', d.id).maybeSingle();
+    if (actual?.estado === 'activa') estadoNuevo = { estado: 'pausada' };
+  }
+
   const r = d.id
-    ? await supabase.from('prendas').update(fila).eq('id', d.id).eq('vendedor_id', user.id).select('id').single()
+    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', user.id).select('id').single()
     : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id').single();
   if (r.error) return { ok: false, error: r.error.message };
 
+  // SKU y costo (privados): solo si el formulario los mandó (planes con inventario)
+  if (d.sku !== undefined || d.costoGs !== undefined) {
+    const inv = await supabase.from('inventario').upsert({
+      prenda_id: r.data.id,
+      vendedor_id: user.id,
+      sku: (d.sku ?? '').trim().slice(0, 40),
+      costo_gs: d.costoGs ? Math.round(d.costoGs) : null,
+      actualizado_en: new Date().toISOString(),
+    });
+    if (inv.error) return { ok: false, error: 'Se guardó el producto, pero no el SKU/costo: ' + inv.error.message };
+  }
+
   revalidatePath('/');
   revalidatePath('/vender/prendas');
+  revalidatePath('/vender/inventario');
   return { ok: true, id: r.data.id };
 }
 
@@ -91,6 +120,34 @@ export async function republicarPrenda(id: string) {
     .in('estado', ['activa', 'pausada']);
   revalidatePath('/vender/prendas');
   revalidatePath('/vender');
+  revalidatePath('/');
+  return { error: error?.message };
+}
+
+/** Ajuste rápido de stock desde el inventario */
+export async function cambiarStock(id: string, stock: number) {
+  const supabase = crearClienteServidor();
+  const n = Math.round(stock);
+  if (!Number.isFinite(n) || n < 0 || n > 99999) return { error: 'Cantidad no válida' };
+  const { data: p } = await supabase.from('prendas').select('estado').eq('id', id).maybeSingle();
+  if (!p) return { error: 'Producto no encontrado' };
+  // Sin stock, una publicación activa pasa a pausada (la base no deja una activa con 0)
+  const cambios: { stock: number; estado?: string } = { stock: n };
+  if (n === 0 && p.estado === 'activa') cambios.estado = 'pausada';
+  if (n > 0 && p.estado === 'vendida') cambios.estado = 'activa';
+  const { error } = await supabase.from('prendas').update(cambios).eq('id', id);
+  revalidatePath('/vender/inventario');
+  revalidatePath('/vender/prendas');
+  revalidatePath('/');
+  return { error: error?.message };
+}
+
+/** Marcar o desmarcar como destacado (la base controla cuántos permite el plan) */
+export async function destacarPrenda(id: string, destacada: boolean) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.from('prendas').update({ destacada }).eq('id', id);
+  revalidatePath('/vender/prendas');
+  revalidatePath('/vender/inventario');
   revalidatePath('/');
   return { error: error?.message };
 }
