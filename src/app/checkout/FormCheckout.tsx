@@ -7,26 +7,47 @@ import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { DEPARTAMENTOS } from '@/lib/catalogo';
+import { MULTIENVIOS, type SucursalEnvio } from '@/lib/multienvios';
 import { gs } from '@/lib/format';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { crearCompra } from './actions';
 
-type Tarifa = { codigo: string; nombre: string; descripcion: string; precio_gs: number; precio_variable?: boolean; mismo_departamento?: boolean };
+type Tarifa = {
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  precio_gs: number;
+  precio_variable?: boolean;
+  mismo_departamento?: boolean;
+  aliado?: string | null;
+  requiere_sucursal?: boolean;
+};
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
 
-const ICONOS: Record<string, typeof Truck> = { moto_bolt: Bike, uber_envios: Car, transportadora: Truck, delivery: Truck, encomienda: Package, retiro: Store };
+const ICONOS: Record<string, typeof Truck> = {
+  moto_bolt: Bike,
+  uber_envios: Car,
+  transportadora: Truck,
+  multienvios_domicilio: Truck,
+  multienvios_sucursal: Store,
+  delivery: Truck,
+  encomienda: Package,
+  retiro: Store,
+};
 
 export function FormCheckout({
   usuarioId,
   tarifas,
+  sucursales,
   cuenta,
   nombreInicial,
   telefonoInicial,
 }: {
   usuarioId: string;
   tarifas: Tarifa[];
+  sucursales: SucursalEnvio[];
   cuenta: Cuenta;
   nombreInicial: string;
   telefonoInicial: string;
@@ -38,6 +59,7 @@ export function FormCheckout({
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
   const [dir, setDir] = useState({ departamento: 'Central', ciudad: '', barrio: '', calle: '', referencia: '' });
+  const [sucursalId, setSucursalId] = useState('');
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -60,6 +82,14 @@ export function FormCheckout({
   const tarifa = disponibles.find((t) => t.codigo === elegido) ?? disponibles[0];
   const metodo = tarifa?.codigo ?? '';
   const variable = !!tarifa?.precio_variable;
+  const enSucursal = !!tarifa?.requiere_sucursal;
+  const sucursal = sucursales.find((s) => s.id === sucursalId);
+  // Sucursales agrupadas por departamento, primero las del departamento del comprador
+  const gruposSucursales = useMemo(() => {
+    const grupos = new Map<string, SucursalEnvio[]>();
+    for (const s of sucursales) grupos.set(s.departamento, [...(grupos.get(s.departamento) ?? []), s]);
+    return Array.from(grupos.entries()).sort(([a], [b]) => (a === dir.departamento ? -1 : b === dir.departamento ? 1 : 0));
+  }, [sucursales, dir.departamento]);
 
   const subtotal = carrito.reduce((s, i) => s + i.precio_gs, 0);
   const envio = (tarifa?.precio_gs ?? 0) * vendedores;
@@ -74,7 +104,9 @@ export function FormCheckout({
     if (!nombre.trim()) return 'Escribí tu nombre';
     if (telefono.replace(/\D/g, '').length < 9) return 'Escribí un celular válido (ej. 0981 123 456)';
     if (!metodo) return 'Elegí cómo querés recibirlo';
-    if (!dir.ciudad.trim() || !dir.calle.trim()) return 'Completá ciudad y dirección';
+    if (enSucursal) {
+      if (!sucursal) return 'Elegí la sucursal de Multienvíos donde vas a retirar';
+    } else if (!dir.ciudad.trim() || !dir.calle.trim()) return 'Completá ciudad y dirección';
     return '';
   }
 
@@ -100,7 +132,10 @@ export function FormCheckout({
         metodoEnvio: metodo,
         nombre,
         telefono,
-        direccion: dir,
+        direccion:
+          enSucursal && sucursal
+            ? { ...dir, barrio: '', calle: '', ciudad: sucursal.ciudad, departamento: sucursal.departamento, sucursal_id: sucursal.id }
+            : dir,
         comprobantePath: path,
       });
       if (!r.ok) throw new Error(r.error);
@@ -141,6 +176,8 @@ export function FormCheckout({
               <Campo label="Ciudad">
                 <input className="campo" value={dir.ciudad} onChange={(e) => setDir({ ...dir, ciudad: e.target.value })} placeholder="Ej. San Lorenzo" />
               </Campo>
+              {!enSucursal && (
+                <>
               <Campo label="Barrio">
                 <input className="campo" value={dir.barrio} onChange={(e) => setDir({ ...dir, barrio: e.target.value })} />
               </Campo>
@@ -152,6 +189,8 @@ export function FormCheckout({
                   <input className="campo" value={dir.referencia} onChange={(e) => setDir({ ...dir, referencia: e.target.value })} placeholder="Casa de rejas verdes, frente a la plaza…" />
                 </Campo>
               </div>
+                </>
+              )}
             </div>
           </section>
 
@@ -172,7 +211,14 @@ export function FormCheckout({
                   </span>
                   <Icono className="h-5 w-5 text-violeta" />
                   <span className="flex-1">
-                    <span className="block font-bold">{t.nombre}</span>
+                    <span className="block font-bold">
+                      {t.nombre}
+                      {t.aliado === 'multienvios' && (
+                        <span className="ml-1.5 whitespace-nowrap rounded-full bg-lima px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">
+                          Aliado
+                        </span>
+                      )}
+                    </span>
                     <span className="block text-[12px] text-carbon-500">{t.descripcion}</span>
                   </span>
                   <span className={`text-right text-sm font-extrabold ${t.precio_gs || t.precio_variable ? 'text-violeta' : 'text-ok'}`}>
@@ -181,6 +227,36 @@ export function FormCheckout({
                 </button>
               );
             })}
+            {enSucursal && (
+              <div className="rounded-2xl bg-fondo p-3">
+                <Campo label="Sucursal de Multienvíos donde retirás">
+                  <select className="campo" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
+                    <option value="">Elegí una sucursal…</option>
+                    {gruposSucursales.map(([depto, lista]) => (
+                      <optgroup key={depto} label={depto}>
+                        {lista.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nombre.startsWith(s.ciudad) ? s.nombre : `${s.ciudad} · ${s.nombre}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </Campo>
+                {sucursal && (
+                  <p className="mt-2 text-[12px] text-carbon-500">
+                    {sucursal.direccion || sucursal.ciudad}
+                    {sucursal.telefono && ` · Tel. ${sucursal.telefono}`}
+                  </p>
+                )}
+                <p className="mt-2 text-[12px] text-carbon-500">
+                  Te avisamos por WhatsApp cuando llegue para que lo retires.{' '}
+                  <a href={MULTIENVIOS.sucursalesUrl} target="_blank" rel="noreferrer" className="underline">
+                    Ver sucursales en el mapa
+                  </a>
+                </p>
+              </div>
+            )}
             {vendedores > 1 && tarifa && (tarifa.precio_gs > 0 || variable) && (
               <Aviso>Tu carrito tiene prendas de {vendedores} vendedores: son {vendedores} envíos.</Aviso>
             )}

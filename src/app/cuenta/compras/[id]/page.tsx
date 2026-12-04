@@ -4,6 +4,7 @@ import { requerirSesion } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
 import { ESTADOS_PAGO, ESTADOS_PEDIDO, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
+import { esMultienvios, esRetiroEnSucursal, nombreEtapaGuia } from '@/lib/multienvios';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
@@ -14,6 +15,7 @@ type Pedido = {
   id: string;
   estado: string;
   guia: string | null;
+  guia_estado?: string | null;
   horario_comprador: string | null;
   costo_envio_informado_gs: number | null;
   subtotal_gs: number;
@@ -26,13 +28,17 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const { supabase } = await requerirSesion('/cuenta');
   const { data: compra } = await supabase
     .from('compras')
-    .select('*, pedidos(id, estado, guia, horario_comprador, costo_envio_informado_gs, subtotal_gs, envio_gs, vendedores(alias), pedido_items(id, titulo, talle, foto, precio_gs))')
+    // pedidos(*): así la página no falla si todavía no se corrió la migración 0022 (guia_estado)
+    .select('*, pedidos(*, vendedores(alias), pedido_items(id, titulo, talle, foto, precio_gs))')
     .eq('id', params.id)
     .maybeSingle();
   if (!compra) notFound();
   const ep = ESTADOS_PAGO[compra.estado_pago];
   const pedidos = (compra.pedidos ?? []) as Pedido[];
   const soporte = process.env.NEXT_PUBLIC_WHATSAPP_SOPORTE;
+  const dir = (compra.direccion ?? {}) as Record<string, string>;
+  const multi = esMultienvios(compra.metodo_envio);
+  const enSucursal = esRetiroEnSucursal(compra.metodo_envio);
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
@@ -81,8 +87,16 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
                   </li>
                 ))}
               </ul>
-              {p.horario_comprador && <p className="mt-2 text-sm text-carbon-500">Entrega acordada: <b>{p.horario_comprador}</b></p>}
-              {p.guia && <p className="mt-1 text-sm text-carbon-500">Seguimiento: <b>{p.guia}</b></p>}
+              {p.horario_comprador && !enSucursal && <p className="mt-2 text-sm text-carbon-500">Entrega acordada: <b>{p.horario_comprador}</b></p>}
+              {p.guia && (
+                <p className="mt-1 text-sm text-carbon-500">
+                  {multi ? 'Guía de Multienvíos' : 'Seguimiento'}: <b>{p.guia}</b>
+                  {multi && nombreEtapaGuia(p.guia_estado) && <> · {nombreEtapaGuia(p.guia_estado)}</>}
+                </p>
+              )}
+              {enSucursal && p.guia_estado === 'en_sucursal_destino' && (
+                <p className="mt-1 text-sm font-bold text-ok">¡Ya llegó! Podés retirarlo en la sucursal.</p>
+              )}
             </section>
           );
         })}
@@ -104,6 +118,24 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
             {pedidos.some((p) => p.costo_envio_informado_gs) && ` (${pedidos.filter((p) => p.costo_envio_informado_gs).map((p) => gs(p.costo_envio_informado_gs)).join(' + ')})`} y se lo pagás al motorista al recibir.
           </Aviso>
         </div>
+      )}
+
+      {multi && (
+        <section className="tarjeta mt-4 p-5 text-sm">
+          <p className="font-extrabold text-violeta">Envío con Multienvíos, nuestro aliado de envíos</p>
+          {enSucursal ? (
+            <p className="mt-1 text-carbon-500">
+              Lo retirás en la sucursal <b>{dir.sucursal}</b>
+              {dir.sucursal_direccion && <>: {dir.sucursal_direccion}</>}
+              {dir.ciudad && <> ({dir.ciudad})</>}
+              {dir.sucursal_telefono && <> · Tel. {dir.sucursal_telefono}</>}. Te avisamos por WhatsApp cuando llegue.
+            </p>
+          ) : (
+            <p className="mt-1 text-carbon-500">
+              Te lo llevan a {[dir.calle, dir.barrio, dir.ciudad].filter(Boolean).join(', ')}. Coordinamos el horario por WhatsApp.
+            </p>
+          )}
+        </section>
       )}
 
       {soporte && (

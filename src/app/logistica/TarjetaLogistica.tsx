@@ -2,14 +2,15 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Clock, MapPin, MessageCircle, Store, User } from 'lucide-react';
+import { Check, Clock, MapPin, MessageCircle, Store, Truck, User } from 'lucide-react';
 import { ESTADOS_PEDIDO, PASOS_LOGISTICA, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
 import { fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { linkWhatsapp } from '@/lib/whatsapp';
+import { ETAPAS_GUIA, MULTIENVIOS, esMultienvios, esRetiroEnSucursal, nombreEtapaGuia, textoDireccion } from '@/lib/multienvios';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Semaforo } from '@/components/Semaforo';
-import { aprobarEntrega, envioGenerado, guardarNota, horarioComprador, horarioVendedor } from './actions';
+import { aprobarEntrega, envioGenerado, etapaGuia, guardarNota, horarioComprador, horarioVendedor } from './actions';
 import type { PedidoLogistica } from './tipos';
 
 export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
@@ -23,27 +24,73 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
   const e = ESTADOS_PEDIDO[p.estado];
   const indice = PASOS_LOGISTICA.findIndex((x) => x.estado === p.estado);
   const variable = envioEsVariable(p.metodo_envio);
+  const multi = esMultienvios(p.metodo_envio);
+  const enSucursal = esRetiroEnSucursal(p.metodo_envio);
   const envio = nombreEnvio(p.metodo_envio);
+  // En los mensajes alcanza con "Multienvíos" (sin "a domicilio" / "retiro en sucursal")
+  const envioMsj = multi ? MULTIENVIOS.nombre : envio;
   const prendas = p.items.map((i) => `${i.titulo} (talle ${i.talle})`).join(', ');
   const d = p.direccion ?? {};
-  const direccion = [d.calle, d.barrio, d.ciudad, d.departamento].filter(Boolean).join(', ');
+  const direccion = textoDireccion(d);
+  const etapa = nombreEtapaGuia(p.guia_estado);
   const enCurso = indice >= 0;
 
   const msjVendedor =
     p.estado === 'coordinar_vendedor'
-      ? `Hola ${p.vendedor_nombre?.split(' ')[0] ?? ''}! Te escribo de logística de Pasamanos. Vendiste: ${prendas} (compra #${p.compra_numero}). ¿En qué horario podemos pasar a retirar el paquete? Lo retira ${envio}.`
+      ? `Hola ${p.vendedor_nombre?.split(' ')[0] ?? ''}! Te escribo de logística de Pasamanos. Vendiste: ${prendas} (compra #${p.compra_numero}). ¿En qué horario podemos pasar a retirar el paquete? Lo retira ${envioMsj}.`
       : `Hola! Te escribo de logística de Pasamanos por tu venta #${p.compra_numero} (${prendas}).`;
   const msjComprador =
     p.estado === 'coordinar_comprador'
-      ? `Hola ${p.comprador_nombre.split(' ')[0]}! Te escribo de logística de Pasamanos. Tu compra #${p.compra_numero} (${prendas}) ya está confirmada. ¿En qué horario podés recibirla en ${direccion}? Va por ${envio}.` +
-        (variable ? ' El costo del envío depende de la distancia y se lo pagás al motorista al recibir.' : '')
+      ? enSucursal
+        ? `Hola ${p.comprador_nombre.split(' ')[0]}! Te escribo de logística de Pasamanos. Tu compra #${p.compra_numero} (${prendas}) ya está confirmada. Va por Multienvíos a la sucursal ${d.sucursal}${d.sucursal_direccion ? ` (${d.sucursal_direccion})` : ''}. ¿Confirmás que la retirás ahí? Te avisamos cuando llegue.`
+        : `Hola ${p.comprador_nombre.split(' ')[0]}! Te escribo de logística de Pasamanos. Tu compra #${p.compra_numero} (${prendas}) ya está confirmada. ¿En qué horario podés recibirla en ${direccion}? Va por ${envioMsj}.` +
+          (variable ? ' El costo del envío depende de la distancia y se lo pagás al motorista al recibir.' : '')
       : p.estado === 'en_camino'
-        ? `Hola! Tu compra #${p.compra_numero} ya salió por ${envio}.` +
-          (p.guia ? ` Seguimiento: ${p.guia}.` : '') +
-          (variable && p.costo_envio_informado_gs ? ` El envío cuesta ${gs(p.costo_envio_informado_gs)} y se lo pagás al motorista.` : '')
+        ? enSucursal && p.guia_estado === 'en_sucursal_destino'
+          ? `Hola! Tu compra #${p.compra_numero} ya está en la sucursal Multienvíos ${d.sucursal}${d.sucursal_direccion ? ` (${d.sucursal_direccion})` : ''}. Ya podés retirarla` +
+            (p.guia ? ` con la guía ${p.guia}.` : '.')
+          : `Hola! Tu compra #${p.compra_numero} ya salió por ${envioMsj}.` +
+            (p.guia ? ` ${multi ? 'Número de guía' : 'Seguimiento'}: ${p.guia}.` : '') +
+            (variable && p.costo_envio_informado_gs ? ` El envío cuesta ${gs(p.costo_envio_informado_gs)} y se lo pagás al motorista.` : '')
         : `Hola! Te escribo de logística de Pasamanos por tu compra #${p.compra_numero}.`;
   const wVendedor = linkWhatsapp(p.vendedor_whatsapp, msjVendedor);
   const wComprador = linkWhatsapp(p.comprador_telefono, msjComprador);
+
+  // Pedidos a Multienvíos por WhatsApp (todavía no tienen API)
+  const destino = enSucursal ? `sucursal ${d.sucursal ?? ''} (${d.ciudad ?? ''})` : [d.ciudad, d.departamento].filter(Boolean).join(', ');
+  const wRetiro = multi
+    ? linkWhatsapp(
+        MULTIENVIOS.whatsappRetiros,
+        [
+          'Hola! Somos Pasamanos (pasamanos.com.py). Queremos pedir un retiro a domicilio.',
+          `Nombre: ${p.vendedor_nombre ?? p.vendedor_alias}`,
+          `WhatsApp: ${p.vendedor_whatsapp ?? ''}`,
+          `Ciudad / zona: ${[p.vendedor_ciudad, p.vendedor_departamento].filter(Boolean).join(', ')}`,
+          'Dirección: ',
+          `Horario: ${p.horario_vendedor ?? ''}`,
+          `Destino: ${destino}`,
+          `Notas: ${p.items.length} ${p.items.length === 1 ? 'prenda' : 'prendas'}, compra #${p.compra_numero}`,
+        ].join('\n'),
+      )
+    : null;
+  const wEntrega =
+    multi && !enSucursal
+      ? linkWhatsapp(
+          MULTIENVIOS.whatsappEntregas,
+          [
+            'Hola! Somos Pasamanos (pasamanos.com.py). Queremos pedir una entrega a domicilio.',
+            `Guía: ${p.guia ?? ''}`,
+            `Recibe: ${p.comprador_nombre}`,
+            `WhatsApp: ${p.comprador_telefono}`,
+            `Ciudad / zona: ${[d.ciudad, d.departamento].filter(Boolean).join(', ')}`,
+            `Dirección: ${[d.calle, d.barrio].filter(Boolean).join(', ')}`,
+            d.referencia ? `Referencia: ${d.referencia}` : '',
+            p.horario_comprador ? `Horario: ${p.horario_comprador}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        )
+      : null;
 
   function correr(fn: () => Promise<{ error?: string }>) {
     setError('');
@@ -103,10 +150,13 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           )}
         </div>
         <div className={`rounded-2xl border-2 p-3 ${p.estado === 'coordinar_comprador' ? 'border-violeta' : 'border-carbon/10'}`}>
-          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase text-carbon-500"><User className="h-4 w-4" /> Comprador · entrega</p>
+          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase text-carbon-500">
+            <User className="h-4 w-4" /> Comprador · {enSucursal ? 'retira en sucursal' : 'entrega'}
+          </p>
           <p className="mt-1 font-bold">{p.comprador_nombre}</p>
           <p className="flex items-start gap-1 text-carbon-500"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {direccion || 'Sin dirección'}</p>
-          {d.referencia && <p className="text-carbon-500">Ref: {d.referencia}</p>}
+          {enSucursal && d.sucursal_direccion && <p className="text-carbon-500">{d.sucursal_direccion}</p>}
+          {!enSucursal && d.referencia && <p className="text-carbon-500">Ref: {d.referencia}</p>}
           {p.horario_comprador && <p className="mt-1 flex items-center gap-1"><Clock className="h-4 w-4 text-violeta" /> {p.horario_comprador}</p>}
           {wComprador && (
             <a href={wComprador} target="_blank" rel="noreferrer" className="btn-secundario mt-2 h-10 w-full text-sm">
@@ -118,7 +168,8 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
 
       <p className="mt-3 text-[12px] text-carbon-500">
         Pagado el {fechaHora(p.creado_en)} · envío {variable ? (p.costo_envio_informado_gs ? `${gs(p.costo_envio_informado_gs)} (lo paga el comprador al motorista)` : 'a cobrar por el motorista') : gs(p.envio_gs)}
-        {p.guia && ` · seguimiento: ${p.guia}`}
+        {p.guia && ` · ${multi ? 'guía' : 'seguimiento'}: ${p.guia}`}
+        {etapa && ` · ${etapa}`}
       </p>
 
       {enCurso && (
@@ -136,11 +187,11 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           )}
           {p.estado === 'coordinar_comprador' && (
             <Paso
-              titulo="2. Preguntale al comprador a qué hora puede recibir"
-              placeholder="Ej. hoy después de las 18 h"
+              titulo={enSucursal ? `2. Confirmá con el comprador que retira en la sucursal ${d.sucursal ?? ''}` : '2. Preguntale al comprador a qué hora puede recibir'}
+              placeholder={enSucursal ? 'Ej. confirmó, retira en la sucursal' : 'Ej. hoy después de las 18 h'}
               valor={texto}
               onChange={setTexto}
-              boton="Guardar horario"
+              boton={enSucursal ? 'Confirmado' : 'Guardar horario'}
               pendiente={pendiente}
               onClick={() => correr(() => horarioComprador(p.id, texto))}
             />
@@ -148,12 +199,20 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           {p.estado === 'generar_envio' && (
             <div className="space-y-2">
               <p className="text-sm font-bold text-violeta">
-                3. Generá el pedido en {envio}: retiro {p.horario_vendedor}, entrega {p.horario_comprador}
+                3. Generá el pedido en {envioMsj}: retiro {p.horario_vendedor}, {enSucursal ? `destino sucursal ${d.sucursal ?? ''}` : `entrega ${p.horario_comprador}`}
               </p>
+              {wRetiro && (
+                <div className="flex flex-wrap items-center gap-2 text-[12px] text-carbon-500">
+                  <a href={wRetiro} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-3 text-sm">
+                    <Truck className="h-4 w-4" /> Pedir retiro a Multienvíos
+                  </a>
+                  <span>Completá la dirección del vendedor. Lo pedido hasta las {MULTIENVIOS.horaCorteRetiro} se retira en el día.</span>
+                </div>
+              )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   className="campo h-11 flex-1"
-                  placeholder={variable ? 'Link de seguimiento o código del viaje' : 'Número de guía de la transportadora'}
+                  placeholder={variable ? 'Link de seguimiento o código del viaje' : multi ? 'Número de guía de Multienvíos' : 'Número de guía de la transportadora'}
                   value={texto}
                   onChange={(ev) => setTexto(ev.target.value)}
                 />
@@ -174,6 +233,35 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
                   {pendiente ? '…' : 'Envío generado'}
                 </button>
               </div>
+            </div>
+          )}
+          {p.estado === 'en_camino' && multi && (
+            <div className="mb-3 space-y-2">
+              <p className="text-sm font-bold text-violeta">¿En qué etapa está la guía?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {ETAPAS_GUIA.map((x) => (
+                  <button
+                    key={x.estado}
+                    type="button"
+                    disabled={pendiente}
+                    onClick={() => correr(() => etapaGuia(p.id, x.estado))}
+                    className={`rounded-full border-2 px-3 py-1 text-[12px] font-bold ${p.guia_estado === x.estado ? 'border-violeta bg-violeta text-white' : 'border-violeta/20 text-violeta'}`}
+                  >
+                    {x.nombre}
+                  </button>
+                ))}
+              </div>
+              {wEntrega && p.guia_estado === 'en_sucursal_destino' && (
+                <div className="flex flex-wrap items-center gap-2 text-[12px] text-carbon-500">
+                  <a href={wEntrega} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-3 text-sm">
+                    <Truck className="h-4 w-4" /> Pedir entrega a domicilio
+                  </a>
+                  <span>Lo pedido antes de las {MULTIENVIOS.horaCorteEntrega} entra al reparto del día.</span>
+                </div>
+              )}
+              {enSucursal && p.guia_estado === 'en_sucursal_destino' && (
+                <p className="text-[12px] text-carbon-500">Avisale al comprador que ya puede retirarlo (botón WhatsApp al comprador).</p>
+              )}
             </div>
           )}
           {p.estado === 'en_camino' && (

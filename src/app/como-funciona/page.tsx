@@ -6,7 +6,7 @@ export const metadata = { title: 'Cómo funciona' };
 const COMPRA = [
   { i: Search, t: 'Explorá', d: 'Buscá por categoría, talle, nuevo o usado, estado y precio.' },
   { i: ShoppingBag, t: 'Armá tu carrito', d: 'Una o varias prendas, de distintos vendedores.' },
-  { i: Truck, t: 'Elegí la entrega', d: 'Moto Bolt o Uber Envíos en tu departamento, o transportadora a todo el país (Gs. 20.000).' },
+  { i: Truck, t: 'Elegí la entrega', d: 'Moto Bolt o Uber Envíos en tu departamento, o Multienvíos, nuestro aliado de envíos, a todo el país: a tu casa o a retirar en sucursal.' },
   { i: CreditCard, t: 'Pagá por transferencia', d: 'A la cuenta de Pasamanos, y adjuntás el comprobante.' },
 ];
 const VENTA = [
