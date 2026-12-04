@@ -1,7 +1,7 @@
 import { requerirAdmin } from '@/lib/sesion';
 import { CODIGOS_PLAN } from '@/lib/catalogo';
 import { cargarPlanes, cargarTopeComision } from '@/lib/planes';
-import { guardarPlan, guardarTopeComision } from '../actions';
+import { guardarDiasPrueba, guardarPlan, guardarTopeComision } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,13 @@ const OPCIONES = [
 
 export default async function PlanesAdmin() {
   const { supabase } = await requerirAdmin();
-  const [planes, tope] = await Promise.all([cargarPlanes(supabase), cargarTopeComision(supabase)]);
+  const [planes, tope, { data: prueba }] = await Promise.all([
+    cargarPlanes(supabase),
+    cargarTopeComision(supabase),
+    supabase.from('ajustes').select('valor').eq('clave', 'dias_prueba').maybeSingle(),
+  ]);
+  const diasPrueba = Number(prueba?.valor ?? 15);
+  const planPrueba = CODIGOS_PLAN.map((c) => planes[c]).find((p) => p.prueba);
 
   return (
     <div className="space-y-6">
@@ -35,6 +41,21 @@ export default async function PlanesAdmin() {
         </form>
       </section>
 
+      <section className="tarjeta space-y-3 p-5">
+        <h2 className="text-lg font-extrabold text-violeta">Prueba gratis</h2>
+        <p className="text-sm text-carbon-500">
+          Cada tienda la puede usar una sola vez. Hoy activa el plan <b>{planPrueba?.nombre ?? 'ninguno (marcá uno abajo)'}</b>; se cambia con la casilla “Trae la prueba
+          gratis” de cada plan. 0 días = sin prueba.
+        </p>
+        <form action={guardarDiasPrueba} className="flex flex-wrap items-end gap-3">
+          <label>
+            <span className="etiqueta-campo">Días de prueba</span>
+            <input name="dias" className="campo w-32" inputMode="numeric" defaultValue={diasPrueba} />
+          </label>
+          <button className="btn-primario h-12 px-5">Guardar</button>
+        </form>
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-2">
         {CODIGOS_PLAN.map((codigo) => {
           const p = planes[codigo];
@@ -42,7 +63,7 @@ export default async function PlanesAdmin() {
             <form key={codigo} action={guardarPlan} className="tarjeta space-y-3 p-5 text-sm">
               <input type="hidden" name="codigo" value={codigo} />
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-violeta">{p.nombre}</h2>
+                <h2 className="text-lg font-extrabold text-violeta">{p.nombre}{!p.visible && <span className="ml-2 text-[12px] font-bold text-carbon-500">(oculto)</span>}</h2>
                 <span className="text-[12px] text-carbon-500">código: {codigo}</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -67,7 +88,21 @@ export default async function PlanesAdmin() {
                   <span className="etiqueta-campo">Máx. destacados</span>
                   <input name="max_destacados" className="campo" inputMode="numeric" defaultValue={p.max_destacados} />
                 </label>
+                <label className="col-span-2">
+                  <span className="etiqueta-campo">Frase corta (se ve al elegir plan)</span>
+                  <input name="descripcion" className="campo" maxLength={140} defaultValue={p.descripcion} />
+                </label>
               </div>
+              {codigo !== 'ninguno' && (
+                <div className="space-y-1.5 rounded-2xl bg-fondo p-3">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="visible" defaultChecked={p.visible} className="h-4 w-4 accent-violeta" /> Se ofrece al elegir suscripción
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="prueba" defaultChecked={p.prueba} className="h-4 w-4 accent-violeta" /> Trae la prueba gratis
+                  </label>
+                </div>
+              )}
               <div className="space-y-1.5">
                 {OPCIONES.map((o) => (
                   <label key={o.k} className="flex items-center gap-2">

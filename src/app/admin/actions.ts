@@ -102,9 +102,25 @@ export async function guardarPlan(form: FormData) {
     inventario: form.get('inventario') === 'on',
     punto_venta: form.get('punto_venta') === 'on',
     vence_publicacion: form.get('vence_publicacion') === 'on',
+    visible: codigo === 'ninguno' || form.get('visible') === 'on',
+    prueba: codigo !== 'ninguno' && form.get('prueba') === 'on',
+    descripcion: String(form.get('descripcion') ?? '').trim().slice(0, 140),
   };
   if (!cambios.nombre) throw new Error('El plan necesita un nombre');
+  // La prueba gratis es de un solo plan: si se marca acá, se saca de los demás
+  if (cambios.prueba) await supabase.from('planes').update({ prueba: false }).neq('codigo', codigo);
   const { error } = await supabase.from('planes').update(cambios).eq('codigo', codigo);
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/planes');
+  revalidatePath('/vender', 'layout');
+}
+
+/** Días de la prueba gratis (0 = sin prueba) */
+export async function guardarDiasPrueba(form: FormData) {
+  const supabase = crearClienteServidor();
+  const dias = Math.round(Number(String(form.get('dias') ?? '0').trim() || 0));
+  if (!(dias >= 0 && dias <= 90)) throw new Error('Los días de prueba tienen que estar entre 0 y 90');
+  const { error } = await supabase.from('ajustes').upsert({ clave: 'dias_prueba', valor: dias });
   if (error) throw new Error(error.message);
   revalidatePath('/admin/planes');
   revalidatePath('/vender', 'layout');

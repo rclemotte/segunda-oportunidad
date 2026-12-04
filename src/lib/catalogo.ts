@@ -227,15 +227,21 @@ export type Plan = {
   vence_publicacion: boolean;
   /** Punto de venta, caja y clientes (0012) */
   punto_venta: boolean;
+  /** Se ofrece al elegir suscripción (0014) */
+  visible: boolean;
+  /** Este plan trae la prueba gratis (0014) */
+  prueba: boolean;
+  /** Frase corta para la pantalla de planes (0014) */
+  descripcion: string;
   orden: number;
 };
 
-/** Valores por defecto (iguales a 0011_planes_negocios.sql), por si la tabla no responde */
+/** Valores por defecto (iguales a 0011 + 0014), por si la tabla no responde */
 export const PLANES_DEFECTO: Record<CodigoPlan, Plan> = {
-  ninguno: { codigo: 'ninguno', nombre: 'Free', precio_gs: 0, comision_pct: 20, max_productos: 20, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, punto_venta: false, orden: 0 },
-  emprende: { codigo: 'emprende', nombre: 'Emprende', precio_gs: 49000, comision_pct: 15, max_productos: 100, max_destacados: 3, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: false, punto_venta: true, orden: 1 },
-  pro: { codigo: 'pro', nombre: 'Pro', precio_gs: 129000, comision_pct: 10, max_productos: 500, max_destacados: 10, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, orden: 2 },
-  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, orden: 3 },
+  ninguno: { codigo: 'ninguno', nombre: 'Free', precio_gs: 0, comision_pct: 20, max_productos: 20, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, punto_venta: false, visible: true, prueba: false, descripcion: 'Para vender lo que ya no usás', orden: 0 },
+  emprende: { codigo: 'emprende', nombre: 'Normal', precio_gs: 150000, comision_pct: 15, max_productos: 100, max_destacados: 3, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
+  pro: { codigo: 'pro', nombre: 'Premium', precio_gs: 300000, comision_pct: 10, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, visible: true, prueba: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
+  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, visible: false, prueba: false, descripcion: '', orden: 3 },
 };
 
 /** Lista de beneficios de un plan, armada con sus números */

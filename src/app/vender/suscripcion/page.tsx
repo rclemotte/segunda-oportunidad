@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { PLANES_PAGOS, nombrePlan, type PlanPago } from '@/lib/catalogo';
+import { CODIGOS_PLAN, PLANES_PAGOS, nombrePlan, type PlanPago } from '@/lib/catalogo';
 import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -25,18 +25,23 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
   ]);
   const a = Object.fromEntries((ajustes ?? []).map((x) => [x.clave, Number(x.valor)]));
   const dias = a.dias_suscripcion ?? 30;
-  const diasPrueba = a.dias_prueba ?? 30;
+  const diasPrueba = a.dias_prueba ?? 15;
   const { codigo: plan, planes, tope } = info;
+  const planPrueba = diasPrueba > 0 ? CODIGOS_PLAN.map((c) => planes[c]).find((p) => p.prueba && p.codigo !== 'ninguno') : undefined;
+  // Se ofrecen los planes visibles, y el actual aunque esté oculto (para poder renovarlo)
+  const ofrecidos = CODIGOS_PLAN.filter((c) => planes[c].visible || c === plan);
+  const primeroPago = (ofrecidos.find((c) => c !== 'ninguno') ?? 'emprende') as PlanPago;
   const lista = (pagos ?? []) as Pago[];
   const enRevision = lista.find((p) => p.estado === 'en_revision');
-  // En prueba: usó la prueba, tiene plan Pro y no pagó nada aprobado desde entonces
+  // En prueba: usó la prueba, tiene un plan pago y no pagó nada aprobado desde entonces
   const enPrueba =
     !!vendedor.prueba_usada_en &&
-    plan === 'pro' &&
+    plan !== 'ninguno' &&
     !lista.some((p) => p.estado === 'aprobado' && p.creado_en >= vendedor.prueba_usada_en!);
-  const puedeProbar = !vendedor.prueba_usada_en && plan === 'ninguno';
+  const puedeProbar = !!planPrueba && !vendedor.prueba_usada_en && plan === 'ninguno';
   const ultimoRechazo = lista[0]?.estado === 'rechazado' ? lista[0] : null;
-  const pedido = PLANES_PAGOS.includes(searchParams.plan as PlanPago) ? (searchParams.plan as PlanPago) : null;
+  const pedido =
+    PLANES_PAGOS.includes(searchParams.plan as PlanPago) && ofrecidos.includes(searchParams.plan as PlanPago) ? (searchParams.plan as PlanPago) : null;
 
   const cuenta = {
     banco: process.env.TRANSFERENCIA_BANCO ?? '',
@@ -54,12 +59,12 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
         {plan === 'ninguno' ? (
           <Aviso tipo="info">
             Estás en el plan <b>Free</b>: {planes.ninguno.comision_pct}% de comisión y tus productos salen como “Vendedor de Pasamanos”.
-            Con un plan pago bajás la comisión, tenés tu tienda propia con link para compartir e inventario.
+            Con un plan pago bajás la comisión y tenés tu tienda propia con link para compartir e inventario; con {planes.pro.nombre} sumás punto de venta, caja y clientes.
           </Aviso>
         ) : enPrueba ? (
           <Aviso tipo="alerta">
-            Estás en tu <b>prueba gratis del plan {planes.pro.nombre}</b> hasta el <b>{fecha(vendedor.plan_vence_en)}</b>. Para seguir después, elegí un plan y
-            mandá la transferencia de abajo: si es {planes.pro.nombre}, los días se suman al final de la prueba.
+            Estás en tu <b>prueba gratis del plan {planes[plan].nombre}</b> hasta el <b>{fecha(vendedor.plan_vence_en)}</b>. Para seguir después, elegí un plan y
+            mandá la transferencia de abajo: si es {planes[plan].nombre}, los días se suman al final de la prueba.
           </Aviso>
         ) : (
           <Aviso tipo="ok">
@@ -72,7 +77,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
             <b>Promoción de lanzamiento:</b> la comisión máxima es {tope}% en todos los planes.
           </Aviso>
         )}
-        {searchParams.prueba && <Aviso tipo="ok">¡Listo! Tu prueba gratis ya está activa: ya tenés tu tienda propia e inventario.</Aviso>}
+        {searchParams.prueba && <Aviso tipo="ok">¡Listo! Tu prueba gratis del plan {planes[plan].nombre} ya está activa: ya tenés todas sus herramientas.</Aviso>}
         {searchParams.enviado && <Aviso tipo="ok">Recibimos tu comprobante. Te avisamos apenas validemos la transferencia.</Aviso>}
         {ultimoRechazo && (
           <Aviso tipo="error">
@@ -83,7 +88,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
 
       {puedeProbar && !enRevision && (
         <div className="mb-5">
-          <BotonPrueba dias={diasPrueba} plan={planes.pro.nombre} comision={planes.pro.comision_pct} />
+          <BotonPrueba dias={diasPrueba} plan={planPrueba!.nombre} comision={planPrueba!.comision_pct} posVenta={planPrueba!.punto_venta} />
           <p className="mt-4 text-center text-[12px] font-bold uppercase tracking-wide text-carbon-500">o suscribite directamente</p>
         </div>
       )}
@@ -96,10 +101,12 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
         <FormSuscripcion
           usuarioId={user.id}
           planes={planes}
+          ofrecidos={ofrecidos}
+          prueba={puedeProbar && planPrueba ? { codigo: planPrueba.codigo, dias: diasPrueba } : null}
           planActual={plan}
           dias={dias}
           cuenta={cuenta}
-          planInicial={pedido ?? (plan === 'ninguno' ? 'emprende' : plan)}
+          planInicial={pedido ?? (plan === 'ninguno' ? primeroPago : plan)}
         />
       )}
     </div>
