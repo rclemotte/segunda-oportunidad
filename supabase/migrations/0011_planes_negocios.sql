@@ -1,6 +1,9 @@
 -- Pasamanos · Fase 1 de "Pasamanos Negocios": planes nuevos, tienda propia e inventario
 -- Ejecutar en Supabase: SQL Editor > New query > pegar y "Run". Se puede correr más de una vez.
--- Requiere 0005 a 0009.
+-- Requiere 0005 a 0009 y, si existe en el repo, 0010_tipo_prenda_y_filtros.sql ANTES que esta
+-- (esta vista `catalogo` ya incluye la columna `tipo` de 0010; si 0010 todavía no se corrió,
+--  la columna se crea vacía acá y 0010 la completa después sin problema... salvo su vista:
+--  por eso, correr 0010 primero).
 --
 -- 1) Planes nuevos (reemplazan Tienda Gs. 300.000 y Premium Gs. 500.000):
 --      Free      Gs. 0        20% de comisión  (código interno 'ninguno')
@@ -695,10 +698,13 @@ begin
 end;
 $$;
 
+-- Columna de 0010_tipo_prenda_y_filtros.sql (por si todavía no se corrió)
+alter table public.prendas add column if not exists tipo text not null default '';
+
 -- ─────────────────────────────────────────────────────────────
 -- 4. Vistas públicas
 -- ─────────────────────────────────────────────────────────────
--- Catálogo: igual que 0008 + stock, destacada y slug de la tienda al final.
+-- Catálogo: igual que 0010 (con `tipo`) + stock, destacada y slug de la tienda al final.
 -- El vencimiento a 7 días depende del plan (planes.vence_publicacion).
 create or replace view public.catalogo
 with (security_invoker = true)
@@ -718,6 +724,7 @@ select
   pl.destaca as vendedor_premium,
   p.detalles,
   p.detalles_nota,
+  p.tipo,
   p.stock,
   (p.destacada and pl.max_destacados > 0) as destacada,
   case when pl.muestra_tienda then v.slug end as vendedor_slug

@@ -153,7 +153,7 @@ export type Plan = {
   orden: number;
 };
 
-/** Valores por defecto (iguales a 0010_planes_negocios.sql), por si la tabla no responde */
+/** Valores por defecto (iguales a 0011_planes_negocios.sql), por si la tabla no responde */
 export const PLANES_DEFECTO: Record<CodigoPlan, Plan> = {
   ninguno: { codigo: 'ninguno', nombre: 'Free', precio_gs: 0, comision_pct: 20, max_productos: 20, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, orden: 0 },
   emprende: { codigo: 'emprende', nombre: 'Emprende', precio_gs: 49000, comision_pct: 15, max_productos: 100, max_destacados: 3, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: false, orden: 1 },
