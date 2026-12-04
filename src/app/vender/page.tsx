@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgeCheck, Boxes, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, TrendingUp, Wallet } from 'lucide-react';
+import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
@@ -133,7 +133,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
               <p className="text-carbon-500">
                 {vendedor.prueba_usada_en
                   ? `Tus productos salen como “Vendedor de Pasamanos”. Con ${planes.emprende.nombre} tenés tienda propia y pagás ${planes.emprende.comision_pct}%.`
-                  : `Probá gratis el plan ${planes.pro.nombre}: tienda propia, inventario y ${planes.pro.comision_pct}% de comisión.`}
+                  : `Probá gratis el plan ${planes.pro.nombre}: tienda propia, inventario, punto de venta, caja y clientes, y ${planes.pro.comision_pct}% de comisión.`}
               </p>
             </>
           ) : (
@@ -151,10 +151,11 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       </Link>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Atajo href="/vender/caja" icono={<Calculator className="h-5 w-5" />} titulo="Punto de venta y caja" texto={datosPlan.punto_venta ? 'Ventas del local, Instagram o WhatsApp sin comisión' : 'Disponible desde el plan Emprende'} />
-        <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : 'Disponible desde el plan Emprende'} />
-        <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : 'Disponible desde el plan Emprende'} />
-        <Atajo href="/vender/tienda" icono={<Store className="h-5 w-5" />} titulo="Mi tienda online" texto={datosPlan.muestra_tienda ? `pasamanos.com.py/tienda/${vendedor.slug}` : 'Tu página propia, desde el plan Emprende'} />
+        <Atajo href="/vender/caja" icono={<Calculator className="h-5 w-5" />} titulo="Punto de venta y caja" texto={datosPlan.punto_venta ? 'Ventas del local, Instagram o WhatsApp sin comisión' : `Incluido en el plan ${planes.pro.nombre}`} />
+        <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : `Incluido en el plan ${planes.pro.nombre}`} />
+        <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : `Desde el plan ${planes.emprende.nombre}`} />
+        <Atajo href="/vender/tienda" icono={<Store className="h-5 w-5" />} titulo="Mi tienda online" texto={datosPlan.muestra_tienda ? `pasamanos.com.py/tienda/${vendedor.slug}` : `Tu página propia, desde el plan ${planes.emprende.nombre}`} />
+        <Atajo href="/mayoristas" icono={<Package className="h-5 w-5" />} titulo="Mayoristas: vendé sin stock" texto="Revendé productos de Pasamanos: nosotros entregamos y cobramos" />
         {datosPlan.tendencias && (
           <Atajo href="/vender/tendencias" icono={<TrendingUp className="h-5 w-5" />} titulo="Tendencias del mercado" texto="Qué se vende y a qué precio publican las otras tiendas" />
         )}

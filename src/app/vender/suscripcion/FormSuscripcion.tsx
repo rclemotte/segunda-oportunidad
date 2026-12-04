@@ -2,19 +2,37 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, FileCheck2, Landmark, Loader2, Upload } from 'lucide-react';
+import { Check, FileCheck2, Gift, Landmark, Loader2, Minus, Upload } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { CODIGOS_PLAN, beneficiosPlan, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
+import { beneficiosPlan, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
 import { Aviso } from '@/components/ui/Aviso';
 import { solicitarSuscripcion } from './actions';
+
+const COMPARAR: { nombre: string; valor: (p: Plan, diasPrueba: number) => string | boolean }[] = [
+  { nombre: 'Precio', valor: (p) => (p.precio_gs ? gs(p.precio_gs) : 'Gratis') },
+  { nombre: 'Comisión por venta en Pasamanos', valor: (p) => `${p.comision_pct}%` },
+  { nombre: 'Productos publicados', valor: (p) => (p.max_productos ? `Hasta ${p.max_productos}` : 'Ilimitados') },
+  { nombre: 'Productos destacados', valor: (p) => (p.max_destacados ? String(p.max_destacados) : false) },
+  { nombre: 'Tienda propia con tu link', valor: (p) => p.muestra_tienda },
+  { nombre: 'Inventario: stock, SKU, costo y margen', valor: (p) => p.inventario },
+  { nombre: 'Punto de venta (ventas del local sin comisión)', valor: (p) => p.punto_venta },
+  { nombre: 'Caja con arqueo', valor: (p) => p.punto_venta },
+  { nombre: 'Clientes: fichas e historial', valor: (p) => p.punto_venta },
+  { nombre: 'Salís primero y en "Tiendas de tu ciudad"', valor: (p) => p.destaca },
+  { nombre: 'Panel de tendencias del mercado', valor: (p) => p.tendencias },
+  { nombre: 'Publicaciones sin vencimiento', valor: (p) => !p.vence_publicacion },
+  { nombre: 'Prueba gratis', valor: (_p, d) => (d ? `${d} días` : false) },
+];
 
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
 
 export function FormSuscripcion({
   usuarioId,
   planes,
+  ofrecidos,
+  prueba,
   planActual,
   dias,
   cuenta,
@@ -22,6 +40,8 @@ export function FormSuscripcion({
 }: {
   usuarioId: string;
   planes: Record<CodigoPlan, Plan>;
+  ofrecidos: CodigoPlan[];
+  prueba: { codigo: CodigoPlan; dias: number } | null;
   planActual: CodigoPlan;
   dias: number;
   cuenta: Cuenta;
@@ -59,27 +79,34 @@ export function FormSuscripcion({
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {CODIGOS_PLAN.map((k) => {
+      <div className={`grid gap-3 sm:grid-cols-2 ${ofrecidos.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        {ofrecidos.map((k) => {
           const p = planes[k];
           const pago = k !== 'ninguno';
           const activo = plan === k;
+          const conPrueba = prueba?.codigo === k;
           return (
             <button
               key={k}
               type="button"
               disabled={!pago}
               onClick={() => pago && setPlan(k as PlanPago)}
-              className={`tarjeta relative p-5 text-left transition ${activo ? 'ring-2 ring-violeta' : pago ? 'hover:bg-lavanda/40' : 'cursor-default opacity-80'}`}
+              className={`tarjeta relative p-5 text-left transition ${activo ? 'ring-2 ring-violeta' : pago ? 'hover:bg-lavanda/40' : 'cursor-default opacity-80'} ${p.punto_venta ? 'bg-lavanda/30' : ''}`}
             >
-              {k === 'pro' && (
-                <span className="absolute -top-2.5 right-4 rounded-full bg-lima px-2.5 py-0.5 text-[11px] font-bold text-violeta">Más elegido</span>
+              {conPrueba ? (
+                <span className="absolute -top-2.5 right-4 flex items-center gap-1 rounded-full bg-lima px-2.5 py-0.5 text-[11px] font-bold text-violeta">
+                  <Gift className="h-3 w-3" /> {prueba!.dias} días gratis
+                </span>
+              ) : (
+                p.punto_venta && pago && <span className="absolute -top-2.5 right-4 rounded-full bg-lima px-2.5 py-0.5 text-[11px] font-bold text-violeta">Todo incluido</span>
               )}
               <p className="text-lg font-extrabold text-violeta">{p.nombre}</p>
               <p className="font-extrabold text-violeta">
                 {pago ? gs(p.precio_gs) : 'Gs. 0'} <span className="text-[12px] font-semibold text-carbon-500">/ {pago ? `${dias} días` : 'siempre'}</span>
               </p>
+              {p.descripcion && <p className="mt-1 text-[13px] text-carbon-500">{p.descripcion}</p>}
               {planActual === k && <p className="mt-1 text-[12px] font-bold text-ok">Tu plan actual</p>}
+              {conPrueba && <p className="mt-1 text-[12px] font-bold text-violeta">Probalo gratis {prueba!.dias} días, sin tarjeta y sin compromiso</p>}
               <ul className="mt-3 space-y-1.5 text-[13px]">
                 {beneficiosPlan(p).map((b) => (
                   <li key={b} className="flex items-start gap-2">
@@ -91,6 +118,35 @@ export function FormSuscripcion({
           );
         })}
       </div>
+
+      <section className="tarjeta overflow-x-auto p-2 sm:p-4">
+        <h2 className="px-2 pb-2 font-extrabold text-violeta">Compará los planes</h2>
+        <table className="w-full min-w-[480px] text-[13px]">
+          <thead>
+            <tr className="border-b border-carbon/10 text-left">
+              <th className="p-2" />
+              {ofrecidos.map((k) => (
+                <th key={k} className="p-2 text-center font-extrabold text-violeta">{planes[k].nombre}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-carbon/5">
+            {COMPARAR.filter((f) => prueba || f.nombre !== 'Prueba gratis').map((f) => (
+              <tr key={f.nombre}>
+                <td className="p-2 text-carbon-500">{f.nombre}</td>
+                {ofrecidos.map((k) => {
+                  const v = f.valor(planes[k], prueba?.codigo === k ? prueba.dias : 0);
+                  return (
+                    <td key={k} className="p-2 text-center">
+                      {v === true ? <Check className="mx-auto h-4 w-4 text-ok" /> : v === false ? <Minus className="mx-auto h-4 w-4 text-carbon-500/50" /> : <b>{v}</b>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
 
       <section className="tarjeta space-y-4 p-5">
         <h2 className="flex items-center gap-2 font-extrabold text-violeta">

@@ -67,7 +67,7 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   else if (grupos.length > 1) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
   else if (f.orden === 'mayor') consulta = consulta.order('precio_gs', { ascending: false });
-  // Por defecto: primero los productos destacados, después las tiendas Pro/Business, después lo más reciente
+  // Por defecto: primero los productos destacados, después las tiendas de planes pagos, después lo más reciente
   else
     consulta = consulta
       .order('destacada', { ascending: false })
@@ -110,7 +110,7 @@ export async function consultarMarcas(categoria?: string, limite = 40): Promise<
     .slice(0, limite);
 }
 
-/** Tiendas con página propia (Pro y Business primero). Con `ciudad`, solo las de esa ciudad. */
+/** Tiendas con página propia (las que destacan primero). Con `ciudad`, solo las de esa ciudad. */
 export async function consultarTiendas(f: { ciudad?: string; soloPremium?: boolean; limite?: number } = {}): Promise<Tienda[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
