@@ -56,6 +56,13 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     planDelVendedor(supabase, vendedor),
   ]);
 
+  const { count: ofertasPendientes } = await supabase
+    .from('ofertas')
+    .select('id', { count: 'exact', head: true })
+    .eq('vendedor_id', user.id)
+    .eq('estado', 'pendiente')
+    .gt('vence_en', new Date().toISOString());
+
   const lista = (ventas ?? []) as Venta[];
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
   const porDespachar = lista.filter((v) => v.estado === 'coordinar_vendedor' || v.estado === 'preparar_envio');
@@ -89,6 +96,14 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <div className="mt-4 space-y-3">
         {searchParams.guardado && <Aviso tipo="ok">Guardamos tus datos.</Aviso>}
+        {!!ofertasPendientes && (
+          <Link href="/vender/ofertas" className="block">
+            <Aviso tipo="alerta">
+              <b>{ofertasPendientes === 1 ? 'Tenés 1 oferta de precio' : `Tenés ${ofertasPendientes} ofertas de precio`} esperando respuesta.</b>{' '}
+              <span className="underline">Aceptar o rechazar</span>
+            </Aviso>
+          </Link>
+        )}
         {!vendedor.departamento && (
           <Aviso tipo="alerta">
             <Link href="/vender/datos" className="underline">Completá tu departamento</Link> para que los compradores de tu zona puedan elegir Moto Bolt o Uber Envíos.

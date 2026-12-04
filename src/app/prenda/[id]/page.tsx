@@ -7,6 +7,8 @@ import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nom
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
+import { PanelOferta } from './PanelOferta';
+import type { Oferta } from '@/lib/ofertas';
 import { BotonFavorito } from '@/components/BotonFavorito';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
@@ -37,6 +39,36 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   } = await supabase.auth.getUser();
   const esMia = user?.id === prenda.vendedor_id;
   const sugerencias = await consultarSugerencias(prenda);
+
+  // Ofertas: las del comprador por esta prenda, o cuántas pendientes tiene el vendedor
+  let ofertas: Oferta[] = [];
+  let pendientesVendedor = 0;
+  if (user && !esMia) {
+    const { data } = await supabase
+      .from('ofertas')
+      .select('*')
+      .eq('prenda_id', prenda.id)
+      .eq('comprador_id', user.id)
+      .order('creado_en', { ascending: false });
+    ofertas = (data ?? []) as Oferta[];
+  } else if (esMia) {
+    const { count } = await supabase
+      .from('ofertas')
+      .select('id', { count: 'exact', head: true })
+      .eq('prenda_id', prenda.id)
+      .eq('estado', 'pendiente')
+      .gt('vence_en', new Date().toISOString());
+    pendientesVendedor = count ?? 0;
+  }
+  const itemCarrito = {
+    id: prenda.id,
+    titulo: prenda.titulo,
+    precio_gs: prenda.precio_gs,
+    talle: prenda.talle,
+    foto: prenda.fotos[0] ?? '',
+    vendedor_id: prenda.vendedor_id,
+    vendedor_alias: prenda.vendedor_alias ?? NOMBRE_TIENDA_OCULTO,
+  };
 
   return (
     <div className="contenedor pt-4 md:pt-8">
@@ -134,16 +166,18 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             </p>
           </div>
 
+          {!esMia && prenda.estado === 'activa' && (
+            <PanelOferta prenda={itemCarrito} ultima={ofertas[0] ?? null} hechas={ofertas.length} logueado={!!user} />
+          )}
+          {esMia && pendientesVendedor > 0 && (
+            <Link href="/vender/ofertas" className="flex items-center justify-between rounded-2xl bg-lima px-4 py-3 text-sm font-bold text-violeta">
+              {pendientesVendedor === 1 ? 'Tenés 1 oferta por esta prenda' : `Tenés ${pendientesVendedor} ofertas por esta prenda`}
+              <span>Responder →</span>
+            </Link>
+          )}
+
           <BotonComprar
-            prenda={{
-              id: prenda.id,
-              titulo: prenda.titulo,
-              precio_gs: prenda.precio_gs,
-              talle: prenda.talle,
-              foto: prenda.fotos[0] ?? '',
-              vendedor_id: prenda.vendedor_id,
-              vendedor_alias: prenda.vendedor_alias ?? NOMBRE_TIENDA_OCULTO,
-            }}
+            prenda={itemCarrito}
             disponible={prenda.estado === 'activa'}
             esMia={esMia}
             estado={prenda.estado}
