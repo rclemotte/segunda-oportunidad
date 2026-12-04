@@ -305,7 +305,7 @@ export function FormPrenda({
         )}
         {!inventario && (
           <p className="text-[12px] text-carbon-500">
-            Con un plan pago la comisión baja hasta 7% y podés cargar stock de varias unidades.{' '}
+            Con Habitual o Profesional la comisión baja, tus publicaciones duran 15 días y podés cargar stock de varias unidades.{' '}
             <a href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</a>
           </p>
         )}

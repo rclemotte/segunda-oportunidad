@@ -33,9 +33,9 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
         <Titulo titulo="Clientes" volver="/vender" />
         <Vacio
           icono={Lock}
-          titulo="Tus clientes, en el plan Premium"
+          titulo="Tus clientes, en el plan Profesional"
           texto="Guardá a quienes te compran en el local, por Instagram o WhatsApp, con notas e historial de compras."
-          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Premium' }}
+          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Profesional' }}
         />
       </div>
     );

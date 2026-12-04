@@ -22,7 +22,8 @@ const COMPARAR: { nombre: string; valor: (p: Plan, diasPrueba: number) => string
   { nombre: 'Clientes: fichas e historial', valor: (p) => p.punto_venta },
   { nombre: 'Salís primero y en "Tiendas de tu ciudad"', valor: (p) => p.destaca },
   { nombre: 'Panel de tendencias del mercado', valor: (p) => p.tendencias },
-  { nombre: 'Publicaciones sin vencimiento', valor: (p) => !p.vence_publicacion },
+  { nombre: 'Cada publicación dura', valor: (p) => (p.vence_publicacion ? `${p.dias_publicacion} días` : 'Sin vencimiento') },
+  { nombre: 'Mayoristas: revendé sin stock', valor: (p) => p.revende },
   { nombre: 'Prueba gratis', valor: (_p, d) => (d ? `${d} días` : false) },
 ];
 

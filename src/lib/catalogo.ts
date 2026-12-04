@@ -245,7 +245,7 @@ export const DEPARTAMENTOS = [
 ];
 
 // Planes. Precios, comisión y límites reales salen de la tabla `planes` (editable en Admin → Planes).
-// 'ninguno' es el código interno del plan Free.
+// Códigos internos: 'ninguno' = Ocasional (gratis), 'emprende' = Habitual, 'pro' = Profesional.
 export const CODIGOS_PLAN = ['ninguno', 'emprende', 'pro', 'business'] as const;
 export type CodigoPlan = (typeof CODIGOS_PLAN)[number];
 export type PlanPago = Exclude<CodigoPlan, 'ninguno'>;
@@ -264,6 +264,10 @@ export type Plan = {
   tendencias: boolean;
   inventario: boolean;
   vence_publicacion: boolean;
+  /** Días que se ve cada publicación antes de republicarla (0019) */
+  dias_publicacion: number;
+  /** Puede revender productos de Mayoristas (0019) */
+  revende: boolean;
   /** Punto de venta, caja y clientes (0012) */
   punto_venta: boolean;
   /** Se ofrece al elegir suscripción (0014) */
@@ -275,12 +279,12 @@ export type Plan = {
   orden: number;
 };
 
-/** Valores por defecto (iguales a 0011 + 0014), por si la tabla no responde */
+/** Valores por defecto (iguales a 0011 + 0014 + 0019), por si la tabla no responde */
 export const PLANES_DEFECTO: Record<CodigoPlan, Plan> = {
-  ninguno: { codigo: 'ninguno', nombre: 'Free', precio_gs: 0, comision_pct: 20, max_productos: 20, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, punto_venta: false, visible: true, prueba: false, descripcion: 'Para vender lo que ya no usás', orden: 0 },
-  emprende: { codigo: 'emprende', nombre: 'Normal', precio_gs: 150000, comision_pct: 15, max_productos: 100, max_destacados: 3, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
-  pro: { codigo: 'pro', nombre: 'Premium', precio_gs: 300000, comision_pct: 10, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, visible: true, prueba: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
-  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, visible: false, prueba: false, descripcion: '', orden: 3 },
+  ninguno: { codigo: 'ninguno', nombre: 'Ocasional', precio_gs: 0, comision_pct: 20, max_productos: 30, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, dias_publicacion: 7, revende: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Para vender de vez en cuando lo que ya no usás', orden: 0 },
+  emprende: { codigo: 'emprende', nombre: 'Habitual', precio_gs: 150000, comision_pct: 15, max_productos: 100, max_destacados: 1, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: true, dias_publicacion: 15, revende: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
+  pro: { codigo: 'pro', nombre: 'Profesional', precio_gs: 300000, comision_pct: 10, max_productos: null, max_destacados: 3, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: true, dias_publicacion: 15, revende: true, punto_venta: true, visible: true, prueba: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
+  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, dias_publicacion: 15, revende: true, punto_venta: true, visible: false, prueba: false, descripcion: '', orden: 3 },
 };
 
 /** Lista de beneficios de un plan, armada con sus números */
@@ -295,13 +299,14 @@ export function beneficiosPlan(p: Plan): string[] {
   if (p.max_destacados > 0) b.push(`${p.max_destacados} productos destacados`);
   if (p.destaca) b.push('Tus productos salen primero y aparecés en "Tiendas de tu ciudad"');
   if (p.tendencias) b.push('Panel de tendencias y precios del mercado');
-  if (p.vence_publicacion) b.push('Las publicaciones vencen a los 7 días');
+  if (p.revende) b.push('Mayoristas: revendé sin comprar stock');
+  if (p.vence_publicacion) b.push(`Cada publicación dura ${p.dias_publicacion} días y la renovás con un toque`);
   else b.push('Tus publicaciones no vencen');
   return b;
 }
 
 export function nombrePlan(codigo: string | null | undefined) {
-  return PLANES_DEFECTO[(codigo as CodigoPlan) ?? 'ninguno']?.nombre ?? 'Free';
+  return PLANES_DEFECTO[(codigo as CodigoPlan) ?? 'ninguno']?.nombre ?? 'Ocasional';
 }
 
 export const NOMBRE_TIENDA_OCULTO = 'Vendedor de Pasamanos';

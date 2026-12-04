@@ -5,7 +5,15 @@ import { PLANES_DEFECTO, planVigente, type CodigoPlan, type Plan } from '@/lib/c
 export async function cargarPlanes(supabase: SupabaseClient): Promise<Record<CodigoPlan, Plan>> {
   const { data } = await supabase.from('planes').select('*').order('orden');
   const planes = { ...PLANES_DEFECTO };
-  for (const p of (data ?? []) as Plan[]) planes[p.codigo] = { ...p, comision_pct: Number(p.comision_pct) };
+  for (const p of (data ?? []) as Plan[])
+    planes[p.codigo] = {
+      ...PLANES_DEFECTO[p.codigo],
+      ...p,
+      comision_pct: Number(p.comision_pct),
+      // Columnas de 0019: si todavía no se corrió, quedan las de fábrica
+      dias_publicacion: Number(p.dias_publicacion ?? PLANES_DEFECTO[p.codigo]?.dias_publicacion ?? 7),
+      revende: p.revende ?? PLANES_DEFECTO[p.codigo]?.revende ?? false,
+    };
   return planes;
 }
 

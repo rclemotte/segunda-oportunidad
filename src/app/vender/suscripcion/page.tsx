@@ -58,7 +58,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
       <div className="mb-5 space-y-3">
         {plan === 'ninguno' ? (
           <Aviso tipo="info">
-            Estás en el plan <b>Free</b>: {planes.ninguno.comision_pct}% de comisión y tus productos salen como “Vendedor de Pasamanos”.
+            Estás en el plan <b>{planes.ninguno.nombre}</b>: {planes.ninguno.comision_pct}% de comisión y tus productos salen como “Vendedor de Pasamanos”.
             Con un plan pago bajás la comisión y tenés tu tienda propia con link para compartir e inventario; con {planes.pro.nombre} sumás punto de venta, caja y clientes.
           </Aviso>
         ) : enPrueba ? (

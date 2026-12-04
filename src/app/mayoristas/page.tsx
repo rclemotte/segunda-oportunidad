@@ -5,6 +5,7 @@ import { gs } from '@/lib/format';
 import { CATEGORIAS, nombreCategoria } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import type { ProductoMayorista } from '@/lib/mayoristas';
+import { planDelVendedor } from '@/lib/planes';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 
@@ -44,7 +45,7 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
   }
 
   const [{ data: vendedor }, { data }] = await Promise.all([
-    supabase.from('vendedores').select('perfil_id').eq('perfil_id', user.id).maybeSingle(),
+    supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
     (() => {
       let q = supabase.from('productos_mayoristas').select('*').eq('activo', true).gt('stock', 0);
       if (searchParams.categoria) q = q.eq('categoria', searchParams.categoria);
@@ -52,6 +53,7 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
     })(),
   ]);
   const productos = (data ?? []) as ProductoMayorista[];
+  const { plan } = await planDelVendedor(supabase, vendedor);
 
   return (
     <div className="contenedor max-w-6xl pt-4 md:pt-8">
@@ -64,6 +66,12 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
         <div className="tarjeta mb-6 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <p>Para revender necesitás tu cuenta de vendedor (te pedimos cédula y la cuenta donde te pagamos las ganancias).</p>
           <Link href="/vender" className="btn-lima h-10 px-4">Registrarme</Link>
+        </div>
+      )}
+      {vendedor && !plan.revende && (
+        <div className="tarjeta mb-6 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+          <p>Revender productos de Mayoristas es parte del plan Profesional. Estás en el plan {plan.nombre}.</p>
+          <Link href="/vender/suscripcion" className="btn-lima h-10 px-4">Ver planes</Link>
         </div>
       )}
 

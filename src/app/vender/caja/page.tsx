@@ -23,9 +23,9 @@ export default async function Caja() {
         <Titulo titulo="Punto de venta" volver="/vender" />
         <Vacio
           icono={Lock}
-          titulo="El punto de venta es parte del plan Premium"
+          titulo="El punto de venta es parte del plan Profesional"
           texto="Registrá lo que vendés en tu local, por Instagram o WhatsApp: descuenta stock, lleva la caja y tus clientes, y no paga comisión."
-          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Premium' }}
+          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Profesional' }}
         />
       </div>
     );

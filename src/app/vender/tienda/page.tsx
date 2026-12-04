@@ -32,7 +32,7 @@ export default async function MiTienda() {
           </Aviso>
         ) : (
           <Aviso tipo="info">
-            Con el plan Free tus productos salen como “Vendedor de Pasamanos” y la tienda no se ve. Desde el plan Normal tenés tu
+            Con el plan Ocasional tus productos salen como “Vendedor de Pasamanos” y la tienda no se ve. Desde el plan Habitual tenés tu
             página propia con este link. <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
           </Aviso>
         )}

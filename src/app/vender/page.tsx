@@ -144,7 +144,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <div className="min-w-0 flex-1 text-sm">
           {plan === 'ninguno' ? (
             <>
-              <p className="font-bold text-violeta">Plan Free · {comision}% de comisión</p>
+              <p className="font-bold text-violeta">Plan Ocasional · {comision}% de comisión</p>
               <p className="text-carbon-500">
                 {vendedor.prueba_usada_en
                   ? `Tus productos salen como “Vendedor de Pasamanos”. Con ${planes.emprende.nombre} tenés tienda propia y pagás ${planes.emprende.comision_pct}%.`
@@ -170,7 +170,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : `Desde el plan ${planes.emprende.nombre}`} />
         <Atajo href="/vender/tienda" icono={<Store className="h-5 w-5" />} titulo="Mi tienda online" texto={datosPlan.muestra_tienda ? `pasamanos.com.py/tienda/${vendedor.slug}` : `Tu página propia, desde el plan ${planes.emprende.nombre}`} />
-        <Atajo href="/mayoristas" icono={<Package className="h-5 w-5" />} titulo="Mayoristas: vendé sin stock" texto="Revendé productos de Pasamanos: nosotros entregamos y cobramos" />
+        <Atajo href="/mayoristas" icono={<Package className="h-5 w-5" />} titulo="Mayoristas: vendé sin stock" texto={datosPlan.revende ? 'Revendé productos de Pasamanos: nosotros entregamos y cobramos' : `Revendé sin stock con el plan ${planes.pro.nombre}`} />
         {datosPlan.tendencias && (
           <Atajo href="/vender/tendencias" icono={<TrendingUp className="h-5 w-5" />} titulo="Tendencias del mercado" texto="Qué se vende y a qué precio publican las otras tiendas" />
         )}
