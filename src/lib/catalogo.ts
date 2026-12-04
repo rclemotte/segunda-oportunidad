@@ -92,8 +92,32 @@ export const COLORES = [
   { valor: 'estampado', nombre: 'Estampado', hex: 'linear-gradient(135deg,#f472b6,#facc15,#7dd3fc)', raices: ['estamp', 'rayad', 'cuadr', 'floral', 'flores', 'print', 'multicolor', 'animal'] },
 ] as const;
 
+/**
+ * Origen de la prenda: Pasamanos no es solo segunda mano. Se guarda en prendas.origen
+ * (0018_origen_y_talles.sql); las prendas anteriores quedaron como 'segunda_mano'.
+ */
+export const ORIGENES_PRENDA = [
+  { valor: 'nuevo', nombre: 'Nuevo', ayuda: 'Producto nuevo de temporada.' },
+  { valor: 'outlet', nombre: 'Outlet', ayuda: 'Nuevo, de outlet o con pequeñas fallas de fábrica.' },
+  { valor: 'liquidacion', nombre: 'Liquidación', ayuda: 'Nuevo, de liquidación o excedente de stock.' },
+  { valor: 'temporada_pasada', nombre: 'Temporada pasada', ayuda: 'Nuevo, de colecciones o temporadas anteriores.' },
+  { valor: 'segunda_mano', nombre: 'Segunda mano', ayuda: 'Ya tuvo dueño: usado o casi sin uso.' },
+] as const;
+
+export const ORIGEN_DEFECTO = 'segunda_mano';
+
+export function nombreOrigen(valor: string | null | undefined) {
+  return ORIGENES_PRENDA.find((o) => o.valor === valor)?.nombre ?? 'Segunda mano';
+}
+
+/** Orígenes que son mercadería nueva (sin uso) */
+export function esOrigenNuevo(valor: string | null | undefined) {
+  return !!valor && valor !== 'segunda_mano';
+}
+
 export const ESTADOS_PRENDA = [
   { valor: 'nuevo_etiqueta', nombre: 'Nuevo con etiqueta', ayuda: 'Nunca se usó y conserva la etiqueta original.' },
+  { valor: 'nuevo_sin_etiqueta', nombre: 'Nuevo sin etiqueta', ayuda: 'Nunca se usó, pero ya no tiene la etiqueta.' },
   { valor: 'como_nuevo', nombre: 'Como nuevo', ayuda: 'Se usó muy poco y no tiene señales de uso.' },
   { valor: 'muy_bueno', nombre: 'Muy bueno', ayuda: 'Usado y bien cuidado. Mínimas señales de uso.' },
   { valor: 'bueno', nombre: 'Bueno', ayuda: 'Se nota el uso, pero está entero y en buenas condiciones.' },
@@ -138,9 +162,24 @@ export function nombreEstadoPrenda(valor: string) {
 }
 
 export const TALLES_ROPA = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Único'];
-// Calzados: numeración US (championes), del 4 al 14 con medios números. Se guarda como "US 8.5".
-export const TALLES_CALZADO = Array.from({ length: 21 }, (_, i) => `US ${4 + i / 2}`);
+/**
+ * Calzados: el vendedor elige la numeración que trae la etiqueta. Se guarda con el
+ * prefijo del sistema, ej. "US 8.5", "EUR 42", "BR 40", "CM 26.5".
+ */
+export const SISTEMAS_CALZADO = [
+  { codigo: 'US', nombre: 'US', ayuda: 'Numeración de Estados Unidos (championes)', talles: Array.from({ length: 21 }, (_, i) => `US ${4 + i / 2}`) },
+  { codigo: 'EUR', nombre: 'EUR', ayuda: 'Numeración europea', talles: Array.from({ length: 16 }, (_, i) => `EUR ${33 + i}`) },
+  { codigo: 'BR', nombre: 'BR', ayuda: 'Numeración brasileña', talles: Array.from({ length: 15 }, (_, i) => `BR ${31 + i}`) },
+  { codigo: 'CM', nombre: 'CM', ayuda: 'Largo del pie en centímetros', talles: Array.from({ length: 21 }, (_, i) => `CM ${21 + i / 2}`) },
+] as const;
+export const TALLES_CALZADO: string[] = SISTEMAS_CALZADO.flatMap((s) => [...s.talles]);
 export const TALLES_NINOS = ['2', '4', '6', '8', '10', '12', '14', '16'];
+
+/** Sistema de un talle de calzado ("EUR 42" → "EUR"); null si no es de calzado */
+export function sistemaDeTalle(talle: string | null | undefined): string | null {
+  const s = SISTEMAS_CALZADO.find((x) => talle?.startsWith(`${x.codigo} `));
+  return s?.codigo ?? null;
+}
 
 export function tallesPara(categoria: string) {
   if (categoria === 'calzados') return TALLES_CALZADO;

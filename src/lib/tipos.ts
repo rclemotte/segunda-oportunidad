@@ -8,6 +8,8 @@ export type Prenda = {
   marca: string;
   color: string;
   estado_prenda: string;
+  /** nuevo, outlet, liquidacion, temporada_pasada o segunda_mano (0018) */
+  origen?: string;
   precio_gs: number;
   precio_original_gs: number | null;
   fotos: string[];

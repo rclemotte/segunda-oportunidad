@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Pasamanos',
     short_name: 'Pasamanos',
-    description: 'Moda y accesorios de segunda mano en Paraguay. Todo merece otra oportunidad.',
+    description: 'Ropa, calzados y accesorios nuevos, de outlet y de segunda mano en Paraguay.',
     start_url: '/',
     display: 'standalone',
     background_color: '#F8F5FC',

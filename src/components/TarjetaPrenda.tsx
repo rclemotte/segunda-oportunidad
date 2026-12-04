@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Prenda } from '@/lib/tipos';
 import { gs } from '@/lib/format';
-import { nombreEstadoPrenda } from '@/lib/catalogo';
+import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { BotonFavorito } from './BotonFavorito';
 
@@ -31,7 +31,7 @@ export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
       <div className="px-1 pt-2">
         <p className="truncate text-[14px] font-bold text-carbon">{prenda.titulo}</p>
         <p className="truncate text-[12px] text-carbon-500">
-          Talle {prenda.talle} · {nombreEstadoPrenda(prenda.estado_prenda)}
+          Talle {prenda.talle} · {esOrigenNuevo(prenda.origen) ? nombreOrigen(prenda.origen) : nombreEstadoPrenda(prenda.estado_prenda)}
         </p>
         <p className="mt-0.5 flex items-baseline gap-1.5">
           <span className="text-[15px] font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>

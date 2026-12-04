@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck, Shirt, Truck, Wallet } from 'lucide-react';
-import { CATEGORIAS } from '@/lib/catalogo';
+import { CATEGORIAS, ORIGENES_PRENDA } from '@/lib/catalogo';
 import { consultarCatalogo, consultarTiendas } from '@/lib/consultas';
 import { ciudadDelComprador } from '@/lib/ciudad';
 import { GrillaTiendas } from '@/components/TarjetaTienda';
@@ -28,10 +28,10 @@ export default async function Inicio() {
       <section className="relative overflow-hidden rounded-[28px] bg-violeta px-6 py-8 text-white md:px-12 md:py-14">
         <div className="relative z-10 max-w-lg">
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight md:text-5xl">
-            Tu estilo también tiene una <span className="text-lima">segunda oportunidad.</span>
+            Moda nueva, outlet y de segunda mano, <span className="text-lima">en un solo lugar.</span>
           </h1>
           <p className="mt-3 text-sm text-white/75 md:text-base">
-            Ropa, calzados y accesorios de segunda mano en Paraguay, con pago protegido hasta que recibís tu prenda.
+            Ropa, calzados y accesorios nuevos, de outlet, liquidación y segunda mano en Paraguay, con pago protegido hasta que recibís tu compra.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/buscar" className="btn-lima h-11">
@@ -59,6 +59,15 @@ export default async function Inicio() {
         </div>
       </section>
 
+      {/* Nuevo, outlet, segunda mano */}
+      <section className="sin-scroll -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+        {ORIGENES_PRENDA.map((o) => (
+          <Link key={o.valor} href={`/buscar?origen=${o.valor}`} className="chip shrink-0 bg-white font-bold text-violeta">
+            {o.nombre}
+          </Link>
+        ))}
+      </section>
+
       {/* Recién publicados */}
       <section>
         <div className="mb-3 flex items-end justify-between">
@@ -71,7 +80,7 @@ export default async function Inicio() {
           <Vacio
             icono={Shirt}
             titulo="Todavía no hay prendas publicadas"
-            texto="Sé la primera persona en darle otra oportunidad a tu ropa."
+            texto="Sé la primera persona en publicar: ropa nueva, de outlet o que ya no usás."
             accion={{ href: '/vender/publicar', label: 'Publicar una prenda' }}
           />
         )}

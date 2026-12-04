@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SearchX, X } from 'lucide-react';
-import { CATEGORIAS, COLORES, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
+import { CATEGORIAS, COLORES, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
 import { consultarCatalogo, consultarMarcas } from '@/lib/consultas';
 import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
@@ -32,6 +32,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       talle: sp.talle,
       color: sp.color,
       estado: sp.estado,
+      origen: sp.origen,
       sinDetalles: sp.sin_detalles === '1',
       precioMin: sp.min ? Number(sp.min) : undefined,
       precioMax: sp.max ? Number(sp.max) : undefined,
@@ -49,6 +50,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   if (sp.marca) pastillas.push({ texto: sp.marca, quitar: { marca: undefined } });
   if (sp.talle) pastillas.push({ texto: `Talle ${sp.talle}`, quitar: { talle: undefined } });
   if (sp.color) pastillas.push({ texto: COLORES.find((c) => c.valor === sp.color)?.nombre ?? sp.color, quitar: { color: undefined } });
+  if (sp.origen) pastillas.push({ texto: nombreOrigen(sp.origen), quitar: { origen: undefined } });
   if (sp.estado) pastillas.push({ texto: nombreEstadoPrenda(sp.estado), quitar: { estado: undefined } });
   if (sp.sin_detalles === '1') pastillas.push({ texto: 'Sin detalles', quitar: { sin_detalles: undefined } });
   if (sp.min || sp.max) {

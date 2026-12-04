@@ -8,13 +8,14 @@ export type ParamsBusqueda = {
   talle?: string;
   color?: string;
   estado?: string;
+  origen?: string;
   sin_detalles?: string;
   min?: string;
   max?: string;
   orden?: string;
 };
 
-export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'sin_detalles', 'min', 'max', 'orden'];
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'];
 
 export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
   const p = new URLSearchParams();

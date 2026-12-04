@@ -8,10 +8,10 @@ export function Pie() {
         <div>
           <Logo claro />
           <p className="mt-3 max-w-xs text-sm text-white/70">
-            Moda y accesorios de segunda mano en Paraguay. Pagás a la plataforma y el vendedor cobra cuando recibís tu
-            prenda.
+            Ropa, calzados y accesorios nuevos, de outlet y de segunda mano en Paraguay. Pagás a la plataforma y el
+            vendedor cobra cuando recibís tu compra.
           </p>
-          <p className="mt-3 text-sm font-bold text-lima">Todo merece otra oportunidad.</p>
+          <p className="mt-3 text-sm font-bold text-lima">Comprar. Vender. Encontrar nuevas oportunidades.</p>
         </div>
         <div className="text-sm">
           <p className="mb-2 font-bold">Comprar</p>
