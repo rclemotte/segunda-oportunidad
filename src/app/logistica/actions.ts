@@ -30,3 +30,8 @@ export async function aprobarEntrega(pedidoId: string) {
 export async function guardarNota(pedidoId: string, nota: string) {
   return rpc('anotar_pedido', { p_pedido: pedidoId, p_nota: nota });
 }
+
+/** Etapa de la guía de Multienvíos (admitida, en tránsito, en sucursal de destino, entregada) */
+export async function etapaGuia(pedidoId: string, etapa: string) {
+  return rpc('actualizar_guia', { p_pedido: pedidoId, p_estado: etapa });
+}

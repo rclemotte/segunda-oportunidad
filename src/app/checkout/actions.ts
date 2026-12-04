@@ -8,7 +8,13 @@ export type DatosCompra = {
   metodoEnvio: string;
   nombre: string;
   telefono: string;
-  direccion: { departamento: string; ciudad: string; barrio: string; calle: string; referencia: string };
+  direccion: { departamento: string; ciudad: string; barrio: string; calle: string; referencia: string;
+    sucursal_id?: string;
+    recibe_nombre?: string;
+    recibe_ci?: string;
+    recibe_telefono?: string;
+    ubicacion?: string;
+  };
   comprobantePath: string;
 };
 
