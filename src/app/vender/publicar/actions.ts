@@ -2,13 +2,14 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { DETALLES_PRENDA, ESTADOS_PRENDA, SIN_DETALLES } from '@/lib/catalogo';
+import { DETALLES_PRENDA, ESTADOS_PRENDA, SIN_DETALLES, tiposPara } from '@/lib/catalogo';
 
 export type DatosPrenda = {
   id?: string;
   titulo: string;
   descripcion: string;
   categoria: string;
+  tipo: string;
   talle: string;
   marca: string;
   color: string;
@@ -38,6 +39,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (d.titulo.trim().length < 3) return { ok: false, error: 'Escribí un título.' };
   if (!d.fotos.length) return { ok: false, error: 'Subí al menos una foto.' };
   if (d.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { ok: false, error: 'Foto no válida.' };
+  if (!tiposPara(d.categoria).some((t) => t.valor === d.tipo)) return { ok: false, error: 'Elegí qué tipo de prenda es.' };
   if (!ESTADOS_PRENDA.some((e) => e.valor === d.estadoPrenda)) return { ok: false, error: 'Elegí el estado de la prenda.' };
   const detalles = Array.from(new Set(d.detalles)).filter((x) => x === SIN_DETALLES || DETALLES_PRENDA.some((e) => e.valor === x));
   if (!detalles.length) return { ok: false, error: 'Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".' };
@@ -54,6 +56,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     titulo: d.titulo.trim(),
     descripcion: d.descripcion.trim(),
     categoria: d.categoria,
+    tipo: d.tipo,
     talle: d.talle,
     marca: d.marca.trim(),
     color: d.color.trim(),

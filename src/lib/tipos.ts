@@ -24,6 +24,8 @@ export type Prenda = {
   /** Detalles declarados por el vendedor ('sin_detalles' o una lista). Vacío en prendas viejas. */
   detalles?: string[];
   detalles_nota?: string;
+  /** Tipo de prenda (TIPOS_PRENDA). '' en prendas que no se pudieron clasificar. */
+  tipo?: string;
   /** Unidades disponibles (1 en una prenda usada) */
   stock?: number;
   /** Destacado por la tienda (planes pagos) */

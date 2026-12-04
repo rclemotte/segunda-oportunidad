@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
-import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreTipo } from '@/lib/catalogo';
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
@@ -76,7 +76,26 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
           <dl className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
             <Fila k="Categoría" v={nombreCategoria(prenda.categoria)} />
-            {prenda.marca && <Fila k="Marca" v={prenda.marca} />}
+            {prenda.tipo && (
+              <Fila
+                k="Tipo"
+                v={
+                  <Link href={`/buscar?categoria=${prenda.categoria}&tipo=${prenda.tipo}`} className="underline decoration-violeta/30 underline-offset-2">
+                    {nombreTipo(prenda.tipo)}
+                  </Link>
+                }
+              />
+            )}
+            {prenda.marca && (
+              <Fila
+                k="Marca"
+                v={
+                  <Link href={`/buscar?marca=${encodeURIComponent(prenda.marca)}`} className="underline decoration-violeta/30 underline-offset-2">
+                    {prenda.marca}
+                  </Link>
+                }
+              />
+            )}
             {prenda.color && <Fila k="Color" v={prenda.color} />}
             <Fila
               k="Vendido por"

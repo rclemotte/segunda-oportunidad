@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { CATEGORIAS, ESTADOS_PRENDA, SIN_DETALLES, detallesPara, tallesPara } from '@/lib/catalogo';
+import { CATEGORIAS, ESTADOS_PRENDA, SIN_DETALLES, detallesPara, tallesPara, tiposPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
@@ -31,6 +31,7 @@ export function FormPrenda({
   const [fotos, setFotos] = useState<Foto[]>((inicial?.fotos ?? []).map((path) => ({ path })));
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
   const [categoria, setCategoria] = useState(inicial?.categoria ?? 'mujer');
+  const [tipo, setTipo] = useState(inicial?.tipo ?? '');
   const [talle, setTalle] = useState(inicial?.talle ?? '');
   const [estado, setEstado] = useState(inicial?.estadoPrenda ?? '');
   const [detalles, setDetalles] = useState<string[]>(inicial?.detalles ?? []);
@@ -67,6 +68,7 @@ export function FormPrenda({
   function cambiarCategoria(slug: string) {
     setCategoria(slug);
     if (!tallesPara(slug).includes(talle)) setTalle('');
+    if (!tiposPara(slug).some((t) => t.valor === tipo)) setTipo('');
     // Saca los detalles que no aplican a la nueva categoría (p. ej. "suela gastada" fuera de calzados)
     const validos = new Set<string>([SIN_DETALLES, ...detallesPara(slug).map((d) => d.valor)]);
     setDetalles((d) => d.filter((x) => validos.has(x)));
@@ -95,6 +97,7 @@ export function FormPrenda({
     setError('');
     if (!fotos.length) return setError('Subí al menos una foto.');
     if (!titulo.trim()) return setError('Escribí un título.');
+    if (!tipo) return setError('Elegí qué tipo de prenda es.');
     if (!talle) return setError('Elegí el talle.');
     if (!estado) return setError('Elegí el estado de la prenda.');
     if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
@@ -106,6 +109,7 @@ export function FormPrenda({
       titulo,
       descripcion,
       categoria,
+      tipo,
       talle,
       marca,
       color,
@@ -169,6 +173,16 @@ export function FormPrenda({
             <Chip key={c.slug} activo={categoria === c.slug} onClick={() => cambiarCategoria(c.slug)}>{c.nombre}</Chip>
           ))}
         </Grupo>
+        <label className="block">
+          <span className="etiqueta-campo">¿Qué es?</span>
+          <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <option value="" disabled>Elegí el tipo de prenda</option>
+            {tiposPara(categoria).map((t) => (
+              <option key={t.valor} value={t.valor}>{t.nombre}</option>
+            ))}
+          </select>
+          <span className="mt-1 block text-[12px] text-carbon-500">Así te encuentran los que filtran por remeras, jeans, championes…</span>
+        </label>
         <Grupo titulo="Talle">
           {talles.map((t) => (
             <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{t}</Chip>

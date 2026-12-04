@@ -17,6 +17,81 @@ export function nombreCategoria(slug: string) {
   return CATEGORIAS.find((c) => c.slug === slug)?.nombre ?? slug;
 }
 
+/**
+ * Tipo de prenda (qué es). Se guarda en prendas.tipo; '' = sin tipo (prendas viejas).
+ * `grupo` define en qué categorías se ofrece cada uno.
+ */
+export const TIPOS_PRENDA = [
+  { valor: 'remera', nombre: 'Remeras', grupo: 'ropa' },
+  { valor: 'camisa', nombre: 'Camisas', grupo: 'ropa' },
+  { valor: 'blusa', nombre: 'Blusas', grupo: 'ropa' },
+  { valor: 'top', nombre: 'Tops y bodies', grupo: 'ropa' },
+  { valor: 'buzo', nombre: 'Buzos', grupo: 'ropa' },
+  { valor: 'sweater', nombre: 'Sweaters y tejidos', grupo: 'ropa' },
+  { valor: 'campera', nombre: 'Camperas y abrigos', grupo: 'ropa' },
+  { valor: 'saco', nombre: 'Sacos y blazers', grupo: 'ropa' },
+  { valor: 'pantalon', nombre: 'Pantalones', grupo: 'ropa' },
+  { valor: 'jean', nombre: 'Jeans', grupo: 'ropa' },
+  { valor: 'short', nombre: 'Shorts y bermudas', grupo: 'ropa' },
+  { valor: 'pollera', nombre: 'Polleras', grupo: 'ropa' },
+  { valor: 'vestido', nombre: 'Vestidos', grupo: 'ropa' },
+  { valor: 'enterito', nombre: 'Enteritos y monos', grupo: 'ropa' },
+  { valor: 'calza', nombre: 'Calzas', grupo: 'ropa' },
+  { valor: 'conjunto', nombre: 'Conjuntos', grupo: 'ropa' },
+  { valor: 'pijama', nombre: 'Pijamas', grupo: 'ropa' },
+  { valor: 'ropa_interior', nombre: 'Ropa interior', grupo: 'ropa' },
+  { valor: 'malla', nombre: 'Mallas y bikinis', grupo: 'ropa' },
+  { valor: 'championes', nombre: 'Championes', grupo: 'calzado' },
+  { valor: 'zapatos', nombre: 'Zapatos', grupo: 'calzado' },
+  { valor: 'sandalias', nombre: 'Sandalias', grupo: 'calzado' },
+  { valor: 'botas', nombre: 'Botas y borcegos', grupo: 'calzado' },
+  { valor: 'ojotas', nombre: 'Ojotas', grupo: 'calzado' },
+  { valor: 'tacos', nombre: 'Tacos', grupo: 'calzado' },
+  { valor: 'cartera', nombre: 'Carteras y bolsos', grupo: 'accesorio' },
+  { valor: 'mochila', nombre: 'Mochilas', grupo: 'accesorio' },
+  { valor: 'cinturon', nombre: 'Cintos', grupo: 'accesorio' },
+  { valor: 'gorra', nombre: 'Gorras y sombreros', grupo: 'accesorio' },
+  { valor: 'lentes', nombre: 'Lentes', grupo: 'accesorio' },
+  { valor: 'bijouterie', nombre: 'Bijouterie', grupo: 'accesorio' },
+  { valor: 'reloj', nombre: 'Relojes', grupo: 'accesorio' },
+  { valor: 'bufanda', nombre: 'Bufandas y pañuelos', grupo: 'accesorio' },
+  { valor: 'otro', nombre: 'Otro', grupo: 'todos' },
+] as const;
+
+/** Tipos más buscados: los que se muestran como atajo cuando no hay categoría elegida. */
+export const TIPOS_DESTACADOS = ['remera', 'jean', 'vestido', 'buzo', 'campera', 'pantalon', 'short', 'pollera', 'championes', 'zapatos', 'sandalias', 'cartera'];
+
+/** Tipos que tienen sentido en una categoría. Sin categoría (o Premium/Ofertas), todos. */
+export function tiposPara(categoria: string) {
+  const grupo = categoria === 'calzados' ? 'calzado' : categoria === 'accesorios' ? 'accesorio' : ['', 'premium', 'ofertas'].includes(categoria) ? null : 'ropa';
+  return TIPOS_PRENDA.filter((t) => !grupo || t.grupo === grupo || t.grupo === 'todos');
+}
+
+export function nombreTipo(valor: string) {
+  return TIPOS_PRENDA.find((t) => t.valor === valor)?.nombre ?? valor;
+}
+
+/**
+ * Colores para filtrar. El color se escribe a mano al publicar, así que se busca
+ * por raíces de palabra (negro/negra, rojo/roja…).
+ */
+export const COLORES = [
+  { valor: 'negro', nombre: 'Negro', hex: '#1f1f1f', raices: ['negr'] },
+  { valor: 'blanco', nombre: 'Blanco', hex: '#ffffff', raices: ['blanc'] },
+  { valor: 'gris', nombre: 'Gris', hex: '#9ca3af', raices: ['gris', 'plata', 'plomo'] },
+  { valor: 'beige', nombre: 'Beige', hex: '#e8d9bf', raices: ['beige', 'crema', 'nude', 'arena', 'hueso'] },
+  { valor: 'marron', nombre: 'Marrón', hex: '#7b4a2a', raices: ['marr', 'cafe', 'café', 'chocolate', 'camel', 'suela'] },
+  { valor: 'azul', nombre: 'Azul', hex: '#1d4ed8', raices: ['azul', 'navy', 'marino'] },
+  { valor: 'celeste', nombre: 'Celeste', hex: '#7dd3fc', raices: ['celest', 'turques'] },
+  { valor: 'verde', nombre: 'Verde', hex: '#16a34a', raices: ['verde', 'oliva', 'militar'] },
+  { valor: 'amarillo', nombre: 'Amarillo', hex: '#facc15', raices: ['amarill', 'mostaza', 'dorad'] },
+  { valor: 'naranja', nombre: 'Naranja', hex: '#f97316', raices: ['naranj', 'coral'] },
+  { valor: 'rojo', nombre: 'Rojo', hex: '#dc2626', raices: ['roj', 'bordo', 'bordó', 'vino'] },
+  { valor: 'rosa', nombre: 'Rosa', hex: '#f472b6', raices: ['rosa', 'fucsia', 'magenta'] },
+  { valor: 'violeta', nombre: 'Violeta', hex: '#7c3aed', raices: ['violet', 'lila', 'morad', 'lavanda'] },
+  { valor: 'estampado', nombre: 'Estampado', hex: 'linear-gradient(135deg,#f472b6,#facc15,#7dd3fc)', raices: ['estamp', 'rayad', 'cuadr', 'floral', 'flores', 'print', 'multicolor', 'animal'] },
+] as const;
+
 export const ESTADOS_PRENDA = [
   { valor: 'nuevo_etiqueta', nombre: 'Nuevo con etiqueta', ayuda: 'Nunca se usó y conserva la etiqueta original.' },
   { valor: 'como_nuevo', nombre: 'Como nuevo', ayuda: 'Se usó muy poco y no tiene señales de uso.' },
