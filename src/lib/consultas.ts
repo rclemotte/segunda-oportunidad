@@ -1,11 +1,19 @@
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Prenda, Tienda } from '@/lib/tipos';
+import { COLORES } from '@/lib/catalogo';
 
 export type FiltrosCatalogo = {
   q?: string;
   categoria?: string;
   talle?: string;
+  /** Tipo de prenda (remera, jean, championes…), ver TIPOS_PRENDA */
+  tipo?: string;
+  /** Marca exacta, sin distinguir mayúsculas */
+  marca?: string;
+  /** Uno de COLORES[].valor */
+  color?: string;
   estado?: string;
+  precioMin?: number;
   precioMax?: number;
   /** Solo prendas cuyo vendedor declaró que no tienen detalles */
   sinDetalles?: boolean;
@@ -43,11 +51,20 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.talle) consulta = consulta.eq('talle', f.talle);
   if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
   if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
+  if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
+  if (f.marca) consulta = consulta.ilike('marca', escaparLike(f.marca.trim()));
+  if (f.precioMin) consulta = consulta.gte('precio_gs', f.precioMin);
   if (f.precioMax) consulta = consulta.lte('precio_gs', f.precioMax);
+  // Texto libre y color se combinan en un solo `or` (PostgREST no admite dos)
+  const grupos: string[] = [];
   if (f.q) {
-    const t = f.q.replace(/[%,()]/g, ' ').trim();
-    if (t) consulta = consulta.or(`titulo.ilike.%${t}%,marca.ilike.%${t}%,descripcion.ilike.%${t}%,color.ilike.%${t}%`);
+    const t = f.q.replace(/[%,()*\\]/g, ' ').trim();
+    if (t) grupos.push(`titulo.ilike.%${t}%,marca.ilike.%${t}%,descripcion.ilike.%${t}%,color.ilike.%${t}%`);
   }
+  const color = COLORES.find((c) => c.valor === f.color);
+  if (color) grupos.push(color.raices.map((r) => `color.ilike.%${r}%`).join(','));
+  if (grupos.length === 1) consulta = consulta.or(grupos[0]);
+  else if (grupos.length > 1) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
   else if (f.orden === 'mayor') consulta = consulta.order('precio_gs', { ascending: false });
   // Por defecto: primero las tiendas Premium, después lo publicado más recientemente
@@ -58,6 +75,35 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
     return [];
   }
   return (data ?? []) as Prenda[];
+}
+
+/** Escapa % y _ para que ilike compare el texto tal cual */
+function escaparLike(t: string) {
+  return t.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/** Marcas con prendas activas (las más publicadas primero). Con `categoria`, solo las de esa categoría. */
+export async function consultarMarcas(categoria?: string, limite = 40): Promise<{ marca: string; cantidad: number }[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const supabase = crearClienteServidor();
+  let consulta = supabase.from('marcas_catalogo').select('marca, cantidad');
+  if (categoria) consulta = consulta.eq('categoria', categoria);
+  const { data, error } = await consulta.limit(1000);
+  if (error) {
+    console.error('marcas', error.message);
+    return [];
+  }
+  // Sin categoría vienen repetidas por categoría: se suman
+  const total = new Map<string, { marca: string; cantidad: number }>();
+  for (const m of (data ?? []) as { marca: string; cantidad: number }[]) {
+    const k = m.marca.toLowerCase();
+    const prev = total.get(k);
+    if (prev) prev.cantidad += m.cantidad;
+    else total.set(k, { marca: m.marca, cantidad: m.cantidad });
+  }
+  return Array.from(total.values())
+    .sort((a, b) => b.cantidad - a.cantidad || a.marca.localeCompare(b.marca, 'es'))
+    .slice(0, limite);
 }
 
 /** Tiendas suscriptas (Premium primero). Con `ciudad`, solo las de esa ciudad. */
