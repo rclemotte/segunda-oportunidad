@@ -29,7 +29,7 @@ export async function vendedoresConMetricas(supabase: SupabaseClient, desde: str
       return q as unknown as PromiseLike<{ data: PedidoVenta[] | null; error: { message: string } | null }>;
     }),
     todasLasFilas<PrendaResumen>((a, b) => {
-      let q = supabase.from('prendas').select('vendedor_id, estado, publicada_en').order('id').range(a, b);
+      let q = supabase.from('catalogo').select('vendedor_id, estado, publicada_en').order('id').range(a, b);
       if (vendedorId) q = q.eq('vendedor_id', vendedorId);
       return q;
     }),

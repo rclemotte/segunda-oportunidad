@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
-import { COLORES, ESTADOS_PRENDA } from '@/lib/catalogo';
+import { COLORES, ESTADOS_PRENDA, ORIGENES_PRENDA, SISTEMAS_CALZADO, sistemaDeTalle } from '@/lib/catalogo';
 import { parseGs } from '@/lib/format';
 import { armarUrl, type ParamsBusqueda } from './filtros';
 
@@ -29,6 +29,10 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [f, setF] = useState<ParamsBusqueda>(actual);
   const [buscaMarca, setBuscaMarca] = useState('');
+  // Calzados: los talles van por numeración (US, EUR, BR, CM)
+  const esCalzado = talles.some((t) => sistemaDeTalle(t));
+  const [sistema, setSistema] = useState(sistemaDeTalle(actual.talle) ?? 'US');
+  const tallesVisibles = esCalzado ? talles.filter((t) => sistemaDeTalle(t) === sistema) : talles;
 
   // Bloquea el scroll de la página mientras está abierto
   useEffect(() => {
@@ -134,8 +138,28 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
               </div>
 
               <Seccion titulo="Talle">
-                {talles.map((t) => (
+                {esCalzado && (
+                  <div className="mb-1 flex w-full gap-1">
+                    {SISTEMAS_CALZADO.map((x) => (
+                      <button
+                        key={x.codigo}
+                        type="button"
+                        onClick={() => setSistema(x.codigo)}
+                        className={`rounded-full px-3 py-1 text-[13px] font-bold ${sistema === x.codigo ? 'bg-violeta text-white' : 'bg-lavanda text-violeta'}`}
+                      >
+                        {x.nombre}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {tallesVisibles.map((t) => (
                   <Chip key={t} activo={f.talle === t} onClick={() => alternar('talle', t)}>{t}</Chip>
+                ))}
+              </Seccion>
+
+              <Seccion titulo="Nuevo o usado">
+                {ORIGENES_PRENDA.map((o) => (
+                  <Chip key={o.valor} activo={f.origen === o.valor} onClick={() => alternar('origen', o.valor)}>{o.nombre}</Chip>
                 ))}
               </Seccion>
 

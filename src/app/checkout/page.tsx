@@ -1,4 +1,5 @@
 import { requerirSesion } from '@/lib/sesion';
+import { requerirContrato } from '@/lib/contrato';
 import { FormCheckout } from './FormCheckout';
 
 export const dynamic = 'force-dynamic';
@@ -6,6 +7,7 @@ export const metadata = { title: 'Entrega y pago' };
 
 export default async function Checkout() {
   const { supabase, user, perfil } = await requerirSesion('/checkout');
+  await requerirContrato(supabase, '/checkout');
   const { data: tarifas } = await supabase.from('tarifas_envio').select('*').eq('activo', true).order('orden');
 
   const cuenta = {

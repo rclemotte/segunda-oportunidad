@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
-import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreTipo } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreOrigen, nombreTipo } from '@/lib/catalogo';
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
@@ -83,7 +83,10 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <Etiqueta tono="lima">{nombreEstadoPrenda(prenda.estado_prenda)}</Etiqueta>
+            <span className="flex flex-wrap gap-1.5">
+              <Etiqueta tono="violeta">{nombreOrigen(prenda.origen)}</Etiqueta>
+              <Etiqueta tono="lima">{nombreEstadoPrenda(prenda.estado_prenda)}</Etiqueta>
+            </span>
             <span className="text-[12px] text-carbon-500">{haceCuanto(prenda.publicada_en ?? prenda.creado_en)}</span>
           </div>
           <div>
@@ -91,7 +94,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             <p className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
               {prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
-                <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_original_gs)} nuevo</span>
+                <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_original_gs)}{prenda.origen && prenda.origen !== 'segunda_mano' ? '' : ' nuevo'}</span>
               )}
             </p>
           </div>

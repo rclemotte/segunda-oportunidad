@@ -92,8 +92,32 @@ export const COLORES = [
   { valor: 'estampado', nombre: 'Estampado', hex: 'linear-gradient(135deg,#f472b6,#facc15,#7dd3fc)', raices: ['estamp', 'rayad', 'cuadr', 'floral', 'flores', 'print', 'multicolor', 'animal'] },
 ] as const;
 
+/**
+ * Origen de la prenda: Pasamanos no es solo segunda mano. Se guarda en prendas.origen
+ * (0018_origen_y_talles.sql); las prendas anteriores quedaron como 'segunda_mano'.
+ */
+export const ORIGENES_PRENDA = [
+  { valor: 'nuevo', nombre: 'Nuevo', ayuda: 'Producto nuevo de temporada.' },
+  { valor: 'outlet', nombre: 'Outlet', ayuda: 'Nuevo, de outlet o con pequeñas fallas de fábrica.' },
+  { valor: 'liquidacion', nombre: 'Liquidación', ayuda: 'Nuevo, de liquidación o excedente de stock.' },
+  { valor: 'temporada_pasada', nombre: 'Temporada pasada', ayuda: 'Nuevo, de colecciones o temporadas anteriores.' },
+  { valor: 'segunda_mano', nombre: 'Segunda mano', ayuda: 'Ya tuvo dueño: usado o casi sin uso.' },
+] as const;
+
+export const ORIGEN_DEFECTO = 'segunda_mano';
+
+export function nombreOrigen(valor: string | null | undefined) {
+  return ORIGENES_PRENDA.find((o) => o.valor === valor)?.nombre ?? 'Segunda mano';
+}
+
+/** Orígenes que son mercadería nueva (sin uso) */
+export function esOrigenNuevo(valor: string | null | undefined) {
+  return !!valor && valor !== 'segunda_mano';
+}
+
 export const ESTADOS_PRENDA = [
   { valor: 'nuevo_etiqueta', nombre: 'Nuevo con etiqueta', ayuda: 'Nunca se usó y conserva la etiqueta original.' },
+  { valor: 'nuevo_sin_etiqueta', nombre: 'Nuevo sin etiqueta', ayuda: 'Nunca se usó, pero ya no tiene la etiqueta.' },
   { valor: 'como_nuevo', nombre: 'Como nuevo', ayuda: 'Se usó muy poco y no tiene señales de uso.' },
   { valor: 'muy_bueno', nombre: 'Muy bueno', ayuda: 'Usado y bien cuidado. Mínimas señales de uso.' },
   { valor: 'bueno', nombre: 'Bueno', ayuda: 'Se nota el uso, pero está entero y en buenas condiciones.' },
@@ -138,9 +162,24 @@ export function nombreEstadoPrenda(valor: string) {
 }
 
 export const TALLES_ROPA = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Único'];
-// Calzados: numeración US (championes), del 4 al 14 con medios números. Se guarda como "US 8.5".
-export const TALLES_CALZADO = Array.from({ length: 21 }, (_, i) => `US ${4 + i / 2}`);
+/**
+ * Calzados: el vendedor elige la numeración que trae la etiqueta. Se guarda con el
+ * prefijo del sistema, ej. "US 8.5", "EUR 42", "BR 40", "CM 26.5".
+ */
+export const SISTEMAS_CALZADO = [
+  { codigo: 'US', nombre: 'US', ayuda: 'Numeración de Estados Unidos (championes)', talles: Array.from({ length: 21 }, (_, i) => `US ${4 + i / 2}`) },
+  { codigo: 'EUR', nombre: 'EUR', ayuda: 'Numeración europea', talles: Array.from({ length: 16 }, (_, i) => `EUR ${33 + i}`) },
+  { codigo: 'BR', nombre: 'BR', ayuda: 'Numeración brasileña', talles: Array.from({ length: 15 }, (_, i) => `BR ${31 + i}`) },
+  { codigo: 'CM', nombre: 'CM', ayuda: 'Largo del pie en centímetros', talles: Array.from({ length: 21 }, (_, i) => `CM ${21 + i / 2}`) },
+] as const;
+export const TALLES_CALZADO: string[] = SISTEMAS_CALZADO.flatMap((s) => [...s.talles]);
 export const TALLES_NINOS = ['2', '4', '6', '8', '10', '12', '14', '16'];
+
+/** Sistema de un talle de calzado ("EUR 42" → "EUR"); null si no es de calzado */
+export function sistemaDeTalle(talle: string | null | undefined): string | null {
+  const s = SISTEMAS_CALZADO.find((x) => talle?.startsWith(`${x.codigo} `));
+  return s?.codigo ?? null;
+}
 
 export function tallesPara(categoria: string) {
   if (categoria === 'calzados') return TALLES_CALZADO;
@@ -206,7 +245,7 @@ export const DEPARTAMENTOS = [
 ];
 
 // Planes. Precios, comisión y límites reales salen de la tabla `planes` (editable en Admin → Planes).
-// 'ninguno' es el código interno del plan Free.
+// Códigos internos: 'ninguno' = Ocasional (gratis), 'emprende' = Habitual, 'pro' = Profesional.
 export const CODIGOS_PLAN = ['ninguno', 'emprende', 'pro', 'business'] as const;
 export type CodigoPlan = (typeof CODIGOS_PLAN)[number];
 export type PlanPago = Exclude<CodigoPlan, 'ninguno'>;
@@ -225,6 +264,10 @@ export type Plan = {
   tendencias: boolean;
   inventario: boolean;
   vence_publicacion: boolean;
+  /** Días que se ve cada publicación antes de republicarla (0019) */
+  dias_publicacion: number;
+  /** Puede revender productos de Mayoristas (0019) */
+  revende: boolean;
   /** Punto de venta, caja y clientes (0012) */
   punto_venta: boolean;
   /** Se ofrece al elegir suscripción (0014) */
@@ -236,12 +279,12 @@ export type Plan = {
   orden: number;
 };
 
-/** Valores por defecto (iguales a 0011 + 0014), por si la tabla no responde */
+/** Valores por defecto (iguales a 0011 + 0014 + 0019), por si la tabla no responde */
 export const PLANES_DEFECTO: Record<CodigoPlan, Plan> = {
-  ninguno: { codigo: 'ninguno', nombre: 'Free', precio_gs: 0, comision_pct: 20, max_productos: 20, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, punto_venta: false, visible: true, prueba: false, descripcion: 'Para vender lo que ya no usás', orden: 0 },
-  emprende: { codigo: 'emprende', nombre: 'Normal', precio_gs: 150000, comision_pct: 15, max_productos: 100, max_destacados: 3, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
-  pro: { codigo: 'pro', nombre: 'Premium', precio_gs: 300000, comision_pct: 10, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, visible: true, prueba: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
-  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, punto_venta: true, visible: false, prueba: false, descripcion: '', orden: 3 },
+  ninguno: { codigo: 'ninguno', nombre: 'Ocasional', precio_gs: 0, comision_pct: 20, max_productos: 30, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, dias_publicacion: 7, revende: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Para vender de vez en cuando lo que ya no usás', orden: 0 },
+  emprende: { codigo: 'emprende', nombre: 'Habitual', precio_gs: 150000, comision_pct: 15, max_productos: 100, max_destacados: 1, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: true, dias_publicacion: 15, revende: false, punto_venta: false, visible: true, prueba: false, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
+  pro: { codigo: 'pro', nombre: 'Profesional', precio_gs: 300000, comision_pct: 10, max_productos: null, max_destacados: 3, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: true, dias_publicacion: 15, revende: true, punto_venta: true, visible: true, prueba: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
+  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, dias_publicacion: 15, revende: true, punto_venta: true, visible: false, prueba: false, descripcion: '', orden: 3 },
 };
 
 /** Lista de beneficios de un plan, armada con sus números */
@@ -256,13 +299,14 @@ export function beneficiosPlan(p: Plan): string[] {
   if (p.max_destacados > 0) b.push(`${p.max_destacados} productos destacados`);
   if (p.destaca) b.push('Tus productos salen primero y aparecés en "Tiendas de tu ciudad"');
   if (p.tendencias) b.push('Panel de tendencias y precios del mercado');
-  if (p.vence_publicacion) b.push('Las publicaciones vencen a los 7 días');
+  if (p.revende) b.push('Mayoristas: revendé sin comprar stock');
+  if (p.vence_publicacion) b.push(`Cada publicación dura ${p.dias_publicacion} días y la renovás con un toque`);
   else b.push('Tus publicaciones no vencen');
   return b;
 }
 
 export function nombrePlan(codigo: string | null | undefined) {
-  return PLANES_DEFECTO[(codigo as CodigoPlan) ?? 'ninguno']?.nombre ?? 'Free';
+  return PLANES_DEFECTO[(codigo as CodigoPlan) ?? 'ninguno']?.nombre ?? 'Ocasional';
 }
 
 export const NOMBRE_TIENDA_OCULTO = 'Vendedor de Pasamanos';

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
+import { requerirContrato } from '@/lib/contrato';
 import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -11,6 +12,7 @@ export const metadata = { title: 'Publicar prenda' };
 
 export default async function Publicar({ searchParams }: { searchParams: { bienvenida?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/publicar');
+  await requerirContrato(supabase, '/vender/publicar');
   const { data: vendedor } = await supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
   const [{ plan, comision }, { count: publicados }] = await Promise.all([

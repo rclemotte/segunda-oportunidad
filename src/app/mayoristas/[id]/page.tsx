@@ -2,10 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
+import { requerirContrato } from '@/lib/contrato';
 import { gs } from '@/lib/format';
 import { DEPARTAMENTOS, nombreCategoria } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import type { ProductoMayorista } from '@/lib/mayoristas';
+import { planDelVendedor } from '@/lib/planes';
 import { Titulo } from '@/components/ui/Titulo';
 import { Galeria } from '@/app/prenda/[id]/Galeria';
 import { FormPedido } from './FormPedido';
@@ -15,13 +17,15 @@ export const metadata = { title: 'Producto mayorista' };
 
 export default async function ProductoMayoristaPagina({ params }: { params: { id: string } }) {
   const { supabase, user } = await requerirSesion(`/mayoristas/${params.id}`);
+  await requerirContrato(supabase, `/mayoristas/${params.id}`);
   const [{ data }, { data: vendedor }, { data: envio }] = await Promise.all([
     supabase.from('productos_mayoristas').select('*').eq('id', params.id).maybeSingle(),
-    supabase.from('vendedores').select('perfil_id').eq('perfil_id', user.id).maybeSingle(),
+    supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
     supabase.from('ajustes').select('valor').eq('clave', 'mayoristas_envio_gs').maybeSingle(),
   ]);
   if (!data) notFound();
   const p = data as ProductoMayorista;
+  const { plan } = await planDelVendedor(supabase, vendedor);
 
   return (
     <div className="contenedor max-w-5xl pt-4 md:pt-8">
@@ -50,7 +54,12 @@ export default async function ProductoMayoristaPagina({ params }: { params: { id
             <div className="flex justify-between py-2.5"><dt className="text-carbon-500">Tu ganancia al precio sugerido</dt><dd className="font-extrabold text-ok">{gs(p.precio_sugerido_gs - p.precio_mayorista_gs)}</dd></div>
           </dl>
           {p.descripcion && <p className="whitespace-pre-line text-[15px]">{p.descripcion}</p>}
-          {vendedor ? (
+          {vendedor && !plan.revende ? (
+            <div className="tarjeta p-4 text-sm">
+              Revender es parte del plan Profesional (estás en {plan.nombre}).{' '}
+              <Link href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</Link>
+            </div>
+          ) : vendedor ? (
             p.activo && p.stock > 0 ? (
               <FormPedido producto={p} envioGs={Number(envio?.valor ?? 5000)} departamentos={DEPARTAMENTOS} />
             ) : (

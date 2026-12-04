@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { DETALLES_PRENDA, ESTADOS_PRENDA, SIN_DETALLES, tiposPara } from '@/lib/catalogo';
+import { DETALLES_PRENDA, ESTADOS_PRENDA, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, tiposPara } from '@/lib/catalogo';
 
 export type DatosPrenda = {
   id?: string;
@@ -13,12 +13,17 @@ export type DatosPrenda = {
   talle: string;
   marca: string;
   color: string;
+  /** nuevo, outlet, liquidacion, temporada_pasada o segunda_mano */
+  origen: string;
   estadoPrenda: string;
   detalles: string[];
   detallesNota: string;
   precioGs: number;
   precioOriginalGs: number | null;
   fotos: string[];
+  /** Alguna foto quedó dudosa en la revisión automática: la publicación espera al admin */
+  revisarFotos?: boolean;
+  motivoRevision?: string;
   /** Unidades disponibles (1 para una prenda usada) */
   stock: number;
   /** Solo se guardan con planes que incluyen inventario */
@@ -29,7 +34,7 @@ export type DatosPrenda = {
 // Evita que se saque la venta de la plataforma: sin teléfonos, emails ni links
 const CONTACTO = /(\+?595|09\d{2})[\s.-]?\d{3}[\s.-]?\d{3}|[\w.-]+@[\w-]+\.\w+|https?:\/\/|wa\.me|instagram\.com/i;
 
-export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: string; enRevision: boolean } | { ok: false; error: string }> {
   const supabase = crearClienteServidor();
   const {
     data: { user },
@@ -40,7 +45,12 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (!d.fotos.length) return { ok: false, error: 'Subí al menos una foto.' };
   if (d.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { ok: false, error: 'Foto no válida.' };
   if (!tiposPara(d.categoria).some((t) => t.valor === d.tipo)) return { ok: false, error: 'Elegí qué tipo de prenda es.' };
+  if (!d.talle?.trim()) return { ok: false, error: 'Elegí el talle.' };
+  if (!ORIGENES_PRENDA.some((o) => o.valor === d.origen)) return { ok: false, error: 'Contanos si es nuevo, outlet, liquidación o de segunda mano.' };
   if (!ESTADOS_PRENDA.some((e) => e.valor === d.estadoPrenda)) return { ok: false, error: 'Elegí el estado de la prenda.' };
+  if (esOrigenNuevo(d.origen) && !d.estadoPrenda.startsWith('nuevo_')) {
+    return { ok: false, error: 'Si es nuevo, outlet o liquidación, el estado tiene que ser "Nuevo con etiqueta" o "Nuevo sin etiqueta".' };
+  }
   const detalles = Array.from(new Set(d.detalles)).filter((x) => x === SIN_DETALLES || DETALLES_PRENDA.some((e) => e.valor === x));
   if (!detalles.length) return { ok: false, error: 'Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".' };
   if (detalles.includes(SIN_DETALLES) && detalles.length > 1) return { ok: false, error: '"Sin detalles" no se combina con otros detalles.' };
@@ -60,6 +70,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     talle: d.talle,
     marca: d.marca.trim(),
     color: d.color.trim(),
+    origen: d.origen,
     estado_prenda: d.estadoPrenda,
     detalles,
     detalles_nota: detalles.includes(SIN_DETALLES) ? '' : d.detallesNota.trim().slice(0, 200),
@@ -67,6 +78,9 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     precio_original_gs: d.precioOriginalGs ? Math.round(d.precioOriginalGs) : null,
     fotos: d.fotos.slice(0, 6),
     stock,
+    // Revisión de fotos (0020). Si ya estaba en revisión y no cambiaron las fotos, la base la mantiene.
+    moderacion: d.revisarFotos ? 'revisar' : 'ok',
+    moderacion_motivo: d.revisarFotos ? (d.motivoRevision || 'Foto dudosa').slice(0, 200) : '',
   };
 
   // Editar con stock 0 una publicación activa la pausa (la base no deja una activa sin stock)
@@ -77,8 +91,8 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   }
 
   const r = d.id
-    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', user.id).select('id').single()
-    : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id').single();
+    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', user.id).select('id, moderacion').single()
+    : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id, moderacion').single();
   if (r.error) return { ok: false, error: r.error.message };
 
   // SKU y costo (privados): solo si el formulario los mandó (planes con inventario)
@@ -96,7 +110,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   revalidatePath('/');
   revalidatePath('/vender/prendas');
   revalidatePath('/vender/inventario');
-  return { ok: true, id: r.data.id };
+  return { ok: true, id: r.data.id, enRevision: r.data.moderacion === 'revisar' };
 }
 
 export async function cambiarEstadoPrenda(id: string, estado: 'activa' | 'pausada' | 'retirada') {
@@ -107,7 +121,7 @@ export async function cambiarEstadoPrenda(id: string, estado: 'activa' | 'pausad
   return { error: error?.message };
 }
 
-/** Vuelve a contar los 7 días de la publicación y la sube al principio del catálogo */
+/** Vuelve a contar los días de la publicación (7 o 15 según el plan) y la sube al principio del catálogo */
 export async function republicarPrenda(id: string) {
   const supabase = crearClienteServidor();
   const {

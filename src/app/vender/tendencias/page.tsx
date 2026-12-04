@@ -46,9 +46,9 @@ export default async function Tendencias({ searchParams }: { searchParams: { dia
         <Titulo titulo="Tendencias del mercado" volver="/vender" />
         <Vacio
           icono={Lock}
-          titulo="Disponible con el plan Premium"
+          titulo="Disponible con el plan Profesional"
           texto="Mirá qué categorías, talles y marcas se venden más, y a qué precio publican y venden las otras tiendas."
-          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Premium' }}
+          accion={{ href: '/vender/suscripcion?plan=pro', label: 'Ver plan Profesional' }}
         />
       </div>
     );

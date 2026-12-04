@@ -13,8 +13,8 @@ import { Pie } from '@/components/Pie';
 import { obtenerSesion } from '@/lib/sesion';
 
 export const metadata: Metadata = {
-  title: { default: 'Pasamanos · Ropa de segunda mano en Paraguay', template: '%s · Pasamanos' },
-  description: 'Comprá y vendé ropa, calzados y accesorios de segunda mano con pago protegido. Todo merece otra oportunidad.',
+  title: { default: 'Pasamanos · Ropa nueva, outlet y de segunda mano en Paraguay', template: '%s · Pasamanos' },
+  description: 'Comprá y vendé ropa, calzados y accesorios nuevos, de outlet y de segunda mano, con pago protegido. Comprar. Vender. Encontrar nuevas oportunidades.',
   applicationName: 'Pasamanos',
   appleWebApp: { capable: true, title: 'Pasamanos', statusBarStyle: 'default' },
   icons: {

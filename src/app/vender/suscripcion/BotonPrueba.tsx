@@ -16,7 +16,7 @@ export function BotonPrueba({ dias, plan, comision, posVenta }: { dias: number; 
         <Gift className="h-5 w-5" /> Probá gratis el plan {plan} por {dias} días
       </h2>
       <p className="text-sm text-carbon-500">
-        Activá el plan {plan} sin pagar nada: tienda propia con tu link, inventario{posVenta ? ', punto de venta, caja y clientes' : ''}, productos destacados y {comision}% de comisión. Al terminar la prueba, si no confirmás la suscripción, vuelve al plan Free. La prueba se usa una sola vez.
+        Activá el plan {plan} sin pagar nada: tienda propia con tu link, inventario{posVenta ? ', punto de venta, caja y clientes' : ''}, productos destacados y {comision}% de comisión. Al terminar la prueba, si no confirmás la suscripción, vuelve al plan Ocasional. La prueba se usa una sola vez.
       </p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button

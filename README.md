@@ -1,6 +1,6 @@
 # Pasamanos
 
-Marketplace web de ropa, calzado y accesorios de segunda mano en Paraguay. *Todo merece otra oportunidad.*
+Marketplace web de ropa, calzado y accesorios nuevos, de outlet, liquidación y segunda mano en Paraguay. *Comprar. Vender. Encontrar nuevas oportunidades.*
 
 > Antes se llamaba *Segunda Oportunidad*: el repo, el proyecto de Supabase/Vercel y el dominio `segundaoportunidad.com.py` conservan ese nombre por ahora.
 
@@ -26,7 +26,7 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
    3. `supabase/migrations/0003_storage.sql`
    4. `supabase/migrations/0004_permisos.sql` (da acceso a la app a las tablas; sin esto nada carga)
    5. `supabase/migrations/0005_vencimiento_publicaciones.sql` (las publicaciones vencen a los 7 días y se republican)
-   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`, `0012_punto_de_venta.sql`, `0013_mayoristas.sql`, `0014_planes_normal_premium.sql`…)
+   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`, `0012_punto_de_venta.sql`, `0013_mayoristas.sql`, `0014_planes_normal_premium.sql`, `0016_ofertas.sql`, `0018_origen_y_talles.sql`, `0019_planes_ocasional_habitual_profesional.sql`, `0020_revision_fotos.sql`, `0021_contrato_adhesion.sql`…)
 
    Cada uno tiene que terminar con *Success. No rows returned*.
 4. **Authentication → Sign In / Providers → Email**: dejá activado *Email*. Para las primeras pruebas podés desactivar **Confirm email** (así no hace falta confirmar por correo); activalo antes de abrir al público.
@@ -75,7 +75,7 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
 
 ### 4. Ajustes que se cambian sin tocar código (SQL Editor o Table Editor)
 
-- **Planes** (Free Gs. 0 / 20%, Emprende Gs. 49.000 / 15%, Pro Gs. 129.000 / 10%, Business Gs. 299.000 / 7%): en la app, **Admin → Planes** (tabla `planes`). Ahí se cambian precio, comisión, cantidad de productos y destacados, y qué incluye cada plan. La comisión de cada venta sale del plan del vendedor.
+- **Planes** (Ocasional Gs. 0 / 20% · 30 productos · vencen a los 7 días; Habitual Gs. 150.000 / 15% · 100 productos · 1 destacado · 15 días; Profesional Gs. 300.000 / 10% · sin límite · 3 destacados · 15 días · Mayoristas): en la app, **Admin → Planes** (tabla `planes`). Ahí se cambian precio, comisión, cantidad de productos y destacados, días de cada publicación, quién puede revender y qué incluye cada plan. La comisión de cada venta sale del plan del vendedor.
 - **Promoción de comisión** (por ejemplo 10% los primeros 90 días): Admin → Planes → tope de comisión (`ajustes.comision_tope_pct`, 0 = sin tope).
 - **Prueba gratis**: 30 días del plan Pro, una vez por tienda (`ajustes.dias_prueba`). Para comercios piloto: Admin → Suscripciones → "Dar Pro" con 60 días.
 - **Punto de venta, caja y clientes** (Vender → Punto de venta): ventas del local, Instagram o WhatsApp que cobra el vendedor. Descuentan stock y no pagan comisión. Qué planes lo tienen: Admin → Planes (`planes.punto_venta`).
@@ -138,3 +138,9 @@ tailwind.config.ts       tokens de marca (violeta #3A0D66, lima #D9FF00, carbón
 - Reclamos con fotos, calificaciones, cierre automático de pedidos sin reclamo a las 48 h.
 - Carrito y favoritos sincronizados entre dispositivos (hoy se guardan en el navegador).
 - Verificación del celular por código.
+
+### Contrato de adhesión
+
+- El texto está en `src/legal/contrato-v1.0.md`. Los datos entre corchetes (`[Completar]`, `[Razón social o titular legal]`) se ven resaltados en la página hasta que se completen.
+- Se ve en `/contrato`. Para comprar, ofertar, publicar, registrarse como vendedor, revender o pedir un plan hay que aceptarlo (casilla). Se guarda cuenta, versión, huella SHA-256 del texto, fecha y hora, IP, navegador y sesión (tabla `aceptaciones_contrato`). Cada usuario lo ve y descarga en **Mi cuenta → Contrato**.
+- Versión nueva: copiar el `.md` con el número nuevo, cambiar `CONTRATO_VERSION` en `src/legal/contrato.ts` y correr `insert into public.contratos (version) values ('1.1');`. Todos tienen que volver a aceptarla.

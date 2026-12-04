@@ -51,7 +51,7 @@ export default async function Inventario({ searchParams }: { searchParams: { fil
         <Vacio
           icono={Lock}
           titulo="El inventario es parte de los planes pagos"
-          texto="Cargá varias unidades por producto, con SKU y costo, y mirá cuánto vale tu stock y cuánto ganás por venta. Desde el plan Normal."
+          texto="Cargá varias unidades por producto, con SKU y costo, y mirá cuánto vale tu stock y cuánto ganás por venta. Desde el plan Habitual."
           accion={{ href: '/vender/suscripcion', label: 'Ver planes' }}
         />
       </div>

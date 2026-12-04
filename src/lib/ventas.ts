@@ -1,6 +1,5 @@
 // Métricas de ventas por vendedor para el panel de admin.
 // Se calculan en el servidor a partir de pedidos, prendas y movimientos (sin migración).
-import { limiteVigencia } from './publicacion';
 
 /** Un pedido cuenta como venta cuando el admin aprobó el pago y no se canceló. */
 export const ESTADOS_NO_VENTA = ['pago_en_revision', 'cancelado'];
@@ -57,7 +56,7 @@ export type MetricasVendedor = {
   cancelados: number;
   ultimaVenta: string | null;
   activas: number; // publicadas y vigentes (se ven en el catálogo)
-  vencidas: number; // activas pero pasaron los 7 días
+  vencidas: number; // activas pero pasaron los días de su plan
   pausadas: number;
   totalPrendas: number;
   vendidasHistorico: number; // prendas vendidas desde siempre
@@ -101,15 +100,14 @@ export function calcularMetricas(pedidos: PedidoVenta[], prendas: PrendaResumen[
     if (!x.ultimaVenta || p.creado_en > x.ultimaVenta) x.ultimaVenta = p.creado_en;
   }
 
-  const limite = limiteVigencia();
   for (const pr of prendas) {
     const x = de(pr.vendedor_id);
     if (pr.estado === 'retirada') continue;
     x.totalPrendas++;
-    if (pr.estado === 'activa') {
-      if (pr.publicada_en < limite) x.vencidas++;
-      else x.activas++;
-    } else if (pr.estado === 'pausada') x.pausadas++;
+    // `estado` viene de la vista catalogo: 'vencida' ya tiene en cuenta los días del plan
+    if (pr.estado === 'vencida') x.vencidas++;
+    else if (pr.estado === 'activa') x.activas++;
+    else if (pr.estado === 'pausada') x.pausadas++;
     else if (pr.estado === 'vendida') x.vendidasHistorico++;
   }
 

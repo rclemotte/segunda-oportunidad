@@ -11,7 +11,8 @@ const OPCIONES = [
   { k: 'punto_venta', label: 'Punto de venta, caja y clientes' },
   { k: 'destaca', label: 'Sale primero y en "Tiendas de tu ciudad"' },
   { k: 'tendencias', label: 'Panel de tendencias' },
-  { k: 'vence_publicacion', label: 'Las publicaciones vencen a los 7 días' },
+  { k: 'revende', label: 'Puede revender en Mayoristas' },
+  { k: 'vence_publicacion', label: 'Las publicaciones vencen (a los días de arriba)' },
 ] as const;
 
 export default async function PlanesAdmin() {
@@ -87,6 +88,10 @@ export default async function PlanesAdmin() {
                 <label>
                   <span className="etiqueta-campo">Máx. destacados</span>
                   <input name="max_destacados" className="campo" inputMode="numeric" defaultValue={p.max_destacados} />
+                </label>
+                <label>
+                  <span className="etiqueta-campo">Días de cada publicación</span>
+                  <input name="dias_publicacion" className="campo" inputMode="numeric" defaultValue={p.dias_publicacion} />
                 </label>
                 <label className="col-span-2">
                   <span className="etiqueta-campo">Frase corta (se ve al elegir plan)</span>

@@ -1,17 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { CATEGORIAS, ESTADOS_PRENDA, SIN_DETALLES, detallesPara, tallesPara, tiposPara } from '@/lib/catalogo';
+import { precargarModeracion, revisarFoto } from '@/lib/moderacion';
+import { CATEGORIAS, ESTADOS_PRENDA, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { guardarPrenda, type DatosPrenda } from './actions';
 
-type Foto = { path: string; subiendo?: boolean; local?: string };
+/** `dudosa`: no parece ropa · `revisar`: posible contenido inapropiado. Las dos dejan la publicación en revisión. */
+type Foto = { path: string; subiendo?: boolean; local?: string; dudosa?: boolean; revisar?: boolean; motivo?: string };
+
+// Fotos livianas para la web: lado mayor 1280 px, JPEG al 75% (suele quedar en 150–300 KB)
+const LADO_FOTO = 1280;
+const CALIDAD_FOTO = 0.75;
 
 export function FormPrenda({
   usuarioId,
@@ -33,6 +39,8 @@ export function FormPrenda({
   const [categoria, setCategoria] = useState(inicial?.categoria ?? 'mujer');
   const [tipo, setTipo] = useState(inicial?.tipo ?? '');
   const [talle, setTalle] = useState(inicial?.talle ?? '');
+  const [sistema, setSistema] = useState(sistemaDeTalle(inicial?.talle) ?? 'US');
+  const [origen, setOrigen] = useState(inicial?.origen ?? '');
   const [estado, setEstado] = useState(inicial?.estadoPrenda ?? '');
   const [detalles, setDetalles] = useState<string[]>(inicial?.detalles ?? []);
   const [detallesNota, setDetallesNota] = useState(inicial?.detallesNota ?? '');
@@ -47,11 +55,17 @@ export function FormPrenda({
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
+  // Baja los modelos de revisión de fotos mientras el vendedor completa el formulario
+  useEffect(() => precargarModeracion(), []);
+
   const precioNum = parseGs(precio);
   const recibe = Math.max(0, precioNum - Math.round((precioNum * comisionPct) / 100));
   const costoNum = parseGs(costo);
   const stockNum = Math.max(0, parseInt(stock, 10) || 0);
-  const talles = tallesPara(categoria);
+  const talles = categoria === 'calzados' ? [...(SISTEMAS_CALZADO.find((x) => x.codigo === sistema)?.talles ?? [])] : tallesPara(categoria);
+  const nuevo = esOrigenNuevo(origen);
+  const estados = nuevo ? ESTADOS_PRENDA.filter((e) => e.valor.startsWith('nuevo_')) : ESTADOS_PRENDA;
+  const ayudaOrigen = ORIGENES_PRENDA.find((o) => o.valor === origen)?.ayuda;
   const subiendo = fotos.some((f) => f.subiendo);
   const opcionesDetalle = detallesPara(categoria);
   const sinDetalles = detalles.includes(SIN_DETALLES);
@@ -63,6 +77,12 @@ export function FormPrenda({
       const sinMarca = d.filter((x) => x !== SIN_DETALLES);
       return sinMarca.includes(valor) ? sinMarca.filter((x) => x !== valor) : [...sinMarca, valor];
     });
+  }
+
+  function cambiarOrigen(valor: string) {
+    setOrigen(valor);
+    // Lo nuevo (outlet, liquidación…) solo puede estar "nuevo con/sin etiqueta"
+    if (esOrigenNuevo(valor) && !estado.startsWith('nuevo_')) setEstado('nuevo_etiqueta');
   }
 
   function cambiarCategoria(slug: string) {
@@ -83,10 +103,18 @@ export function FormPrenda({
     await Promise.all(
       archivos.map(async (a, i) => {
         const destino = nuevas[i].path;
-        const blob = await comprimirImagen(a);
+        const blob = await comprimirImagen(a, LADO_FOTO, CALIDAD_FOTO);
+        const r = await revisarFoto(blob);
+        if (r.bloquear) {
+          setFotos((f) => f.filter((x) => x.path !== destino));
+          setError(`${r.motivo} En Pasamanos solo se publican fotos de ropa, calzado y accesorios, sin desnudos ni contenido sexual.`);
+          return;
+        }
         const { error } = await supabase.storage.from('prendas').upload(destino, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
         setFotos((f) =>
-          error ? f.filter((x) => x.path !== destino) : f.map((x) => (x.path === destino ? { ...x, subiendo: false } : x)),
+          error
+            ? f.filter((x) => x.path !== destino)
+            : f.map((x) => (x.path === destino ? { ...x, subiendo: false, dudosa: r.noPrenda, revisar: r.revisar, motivo: r.motivo } : x)),
         );
         if (error) setError('No pudimos subir una foto: ' + error.message);
       }),
@@ -99,10 +127,18 @@ export function FormPrenda({
     if (!titulo.trim()) return setError('Escribí un título.');
     if (!tipo) return setError('Elegí qué tipo de prenda es.');
     if (!talle) return setError('Elegí el talle.');
+    if (!origen) return setError('Contanos si es nuevo, outlet, liquidación o de segunda mano.');
     if (!estado) return setError('Elegí el estado de la prenda.');
     if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
     if (precioNum < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
     if (!inicial?.id && stockNum < 1) return setError('Cargá al menos una unidad en stock.');
+    const dudosas = fotos.filter((f) => f.dudosa || f.revisar);
+    if (
+      fotos.some((f) => f.dudosa) &&
+      !window.confirm('Alguna foto no parece ropa, calzado o accesorio. Si es tu producto, la publicamos después de revisarla (suele ser en el día). ¿Seguir?')
+    ) {
+      return;
+    }
     setGuardando(true);
     const r = await guardarPrenda({
       id: inicial?.id,
@@ -113,12 +149,15 @@ export function FormPrenda({
       talle,
       marca,
       color,
+      origen,
       estadoPrenda: estado,
       detalles,
       detallesNota,
       precioGs: precioNum,
       precioOriginalGs: parseGs(precioOriginal) || null,
       fotos: fotos.map((f) => f.path),
+      revisarFotos: dudosas.length > 0,
+      motivoRevision: dudosas.map((f) => f.motivo).filter(Boolean)[0] ?? '',
       stock: inventario ? stockNum : inicial?.stock ?? 1,
       ...(inventario ? { sku, costoGs: costoNum || null } : {}),
     });
@@ -127,7 +166,7 @@ export function FormPrenda({
       setGuardando(false);
       return;
     }
-    router.push(`/prenda/${r.id}`);
+    router.push(r.enRevision ? '/vender/prendas?revision=1' : `/prenda/${r.id}`);
     router.refresh();
   }
 
@@ -140,6 +179,11 @@ export function FormPrenda({
             <div key={f.path} className="relative aspect-[4/5] overflow-hidden rounded-xl bg-lavanda">
               <img src={f.local ?? urlFoto(f.path)} alt="" className={`h-full w-full object-cover ${f.subiendo ? 'opacity-50' : ''}`} />
               {f.subiendo && <Loader2 className="absolute inset-0 m-auto h-6 w-6 animate-spin text-violeta" />}
+              {(f.dudosa || f.revisar) && (
+                <span className="absolute inset-x-1 top-8 flex items-center gap-1 rounded-lg bg-alerta-bg px-1.5 py-1 text-[10px] font-bold leading-tight text-alerta">
+                  <AlertTriangle className="h-3 w-3 shrink-0" /> {f.dudosa ? '¿Es el producto?' : 'Se revisa'}
+                </span>
+              )}
               {i === 0 && <span className="absolute bottom-1 left-1 rounded-full bg-violeta px-2 py-0.5 text-[10px] font-bold text-white">Portada</span>}
               <button type="button" onClick={() => setFotos(fotos.filter((x) => x.path !== f.path))} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-white/90" aria-label="Quitar foto">
                 <X className="h-3.5 w-3.5" />
@@ -159,7 +203,7 @@ export function FormPrenda({
             </label>
           )}
         </div>
-        <p className="mt-2 text-[12px] text-carbon-500">Con luz natural, de frente, dorso, etiqueta y algún detalle o defecto.</p>
+        <p className="mt-2 text-[12px] text-carbon-500">Con luz natural, de frente, dorso, etiqueta y algún detalle o defecto. Solo fotos del producto: no se publican desnudos ni imágenes que no sean ropa, calzado o accesorios.</p>
       </section>
 
       <section className="tarjeta space-y-4 p-5">
@@ -183,13 +227,39 @@ export function FormPrenda({
           </select>
           <span className="mt-1 block text-[12px] text-carbon-500">Así te encuentran los que filtran por remeras, jeans, championes…</span>
         </label>
+        {categoria === 'calzados' && (
+          <div>
+            <p className="etiqueta-campo">Numeración</p>
+            <div className="inline-flex rounded-full bg-lavanda p-1">
+              {SISTEMAS_CALZADO.map((x) => (
+                <button
+                  key={x.codigo}
+                  type="button"
+                  title={x.ayuda}
+                  onClick={() => setSistema(x.codigo)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-bold ${sistema === x.codigo ? 'bg-violeta text-white' : 'text-violeta'}`}
+                >
+                  {x.nombre}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[12px] text-carbon-500">Elegí la que figura en la etiqueta o la caja.</p>
+          </div>
+        )}
         <Grupo titulo="Talle">
           {talles.map((t) => (
-            <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{t}</Chip>
+            <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{categoria === 'calzados' ? t.replace(/^\S+ /, '') : t}</Chip>
+          ))}
+          {talle && !talles.includes(talle) && <Chip activo onClick={() => setTalle('')}>{talle}</Chip>}
+        </Grupo>
+        <Grupo titulo="¿Es nuevo o usado?">
+          {ORIGENES_PRENDA.map((o) => (
+            <Chip key={o.valor} activo={origen === o.valor} onClick={() => cambiarOrigen(o.valor)}>{o.nombre}</Chip>
           ))}
         </Grupo>
+        {ayudaOrigen && <p className="-mt-2 text-[12px] text-carbon-500">{ayudaOrigen}</p>}
         <Grupo titulo="Estado">
-          {ESTADOS_PRENDA.map((e) => (
+          {estados.map((e) => (
             <Chip key={e.valor} activo={estado === e.valor} onClick={() => setEstado(e.valor)}>{e.nombre}</Chip>
           ))}
         </Grupo>
@@ -235,7 +305,7 @@ export function FormPrenda({
         </div>
         <label className="block">
           <span className="etiqueta-campo">Descripción (opcional)</span>
-          <textarea className="campo h-24 py-3" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={1000} placeholder="Medidas, detalles, por qué la vendés…" />
+          <textarea className="campo h-24 py-3" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={1000} placeholder={nuevo ? 'Medidas, materiales, colores disponibles…' : 'Medidas, detalles, por qué la vendés…'} />
         </label>
       </section>
 
@@ -249,7 +319,7 @@ export function FormPrenda({
             </div>
           </label>
           <label className="block">
-            <span className="etiqueta-campo">Precio original nuevo (opcional)</span>
+            <span className="etiqueta-campo">{nuevo ? 'Precio antes (opcional)' : 'Precio original nuevo (opcional)'}</span>
             <input className="campo" inputMode="numeric" value={parseGs(precioOriginal) ? parseGs(precioOriginal).toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecioOriginal(e.target.value)} placeholder="Para mostrar el ahorro" />
           </label>
         </div>
@@ -266,7 +336,7 @@ export function FormPrenda({
         )}
         {!inventario && (
           <p className="text-[12px] text-carbon-500">
-            Con un plan pago la comisión baja hasta 7% y podés cargar stock de varias unidades.{' '}
+            Con Habitual o Profesional la comisión baja, tus publicaciones duran 15 días y podés cargar stock de varias unidades.{' '}
             <a href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</a>
           </p>
         )}
@@ -303,7 +373,7 @@ export function FormPrenda({
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button className="btn-primario w-full" onClick={publicar} disabled={guardando || subiendo}>
         {(guardando || subiendo) && <Loader2 className="h-5 w-5 animate-spin" />}
-        {subiendo ? 'Subiendo fotos…' : inicial?.id ? 'Guardar cambios' : 'Publicar prenda'}
+        {subiendo ? 'Revisando y subiendo fotos…' : inicial?.id ? 'Guardar cambios' : 'Publicar prenda'}
       </button>
     </div>
   );
