@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
+import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
 import { CODIGOS_PLAN, PLANES_PAGOS, nombrePlan, type PlanPago } from '@/lib/catalogo';
 import { planDelVendedor } from '@/lib/planes';
@@ -15,6 +16,7 @@ type Pago = { id: string; plan: PlanPago; monto_gs: number; estado: string; moti
 
 export default async function Suscripcion({ searchParams }: { searchParams: { enviado?: string; plan?: string; prueba?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/suscripcion');
+  await requerirContrato(supabase, '/vender/suscripcion');
   const { data: vendedor } = await supabase.from('vendedores').select('plan, plan_vence_en, prueba_usada_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
 

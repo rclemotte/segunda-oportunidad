@@ -57,6 +57,18 @@ export function FormAcceso({ modo, next, linkVencido = false }: { modo: 'ingresa
                 </Link>
               </div>
             )}
+            {modo === 'registro' && (
+              <label className="flex items-start gap-2.5 text-[13px]">
+                <input type="checkbox" name="acepto" required className="mt-0.5 h-4 w-4 shrink-0 accent-violeta" />
+                <span>
+                  Leí y acepto el{' '}
+                  <Link href="/contrato" target="_blank" className="font-bold text-violeta underline">
+                    contrato de adhesión y términos de uso
+                  </Link>{' '}
+                  de Pasamanos.
+                </span>
+              </label>
+            )}
             {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
             <Boton texto={modo === 'ingresar' ? 'Ingresar' : 'Crear cuenta'} />
           </form>

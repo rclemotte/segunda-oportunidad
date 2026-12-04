@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
+import { requerirContrato } from '@/lib/contrato';
 import { gs } from '@/lib/format';
 import { DEPARTAMENTOS, nombreCategoria } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
@@ -16,6 +17,7 @@ export const metadata = { title: 'Producto mayorista' };
 
 export default async function ProductoMayoristaPagina({ params }: { params: { id: string } }) {
   const { supabase, user } = await requerirSesion(`/mayoristas/${params.id}`);
+  await requerirContrato(supabase, `/mayoristas/${params.id}`);
   const [{ data }, { data: vendedor }, { data: envio }] = await Promise.all([
     supabase.from('productos_mayoristas').select('*').eq('id', params.id).maybeSingle(),
     supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),

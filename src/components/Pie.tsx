@@ -26,7 +26,7 @@ export function Pie() {
           <ul className="space-y-1.5 text-white/70">
             <li><Link href="/vender">Panel del vendedor</Link></li>
             <li><Link href="/vender/publicar">Publicar una prenda</Link></li>
-            <li><Link href="/terminos">Términos y privacidad</Link></li>
+            <li><Link href="/contrato">Contrato y términos</Link></li>
           </ul>
         </div>
       </div>

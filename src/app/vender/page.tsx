@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
+import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
 import { planDelVendedor } from '@/lib/planes';
@@ -29,6 +30,7 @@ type Venta = {
 
 export default async function Vender({ searchParams }: { searchParams: { guardado?: string } }) {
   const { supabase, user } = await requerirSesion('/vender');
+  await requerirContrato(supabase, '/vender');
   const { data: vendedor } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
 
   if (!vendedor) {
