@@ -21,6 +21,9 @@ export type DatosPrenda = {
   precioGs: number;
   precioOriginalGs: number | null;
   fotos: string[];
+  /** Alguna foto quedó dudosa en la revisión automática: la publicación espera al admin */
+  revisarFotos?: boolean;
+  motivoRevision?: string;
   /** Unidades disponibles (1 para una prenda usada) */
   stock: number;
   /** Solo se guardan con planes que incluyen inventario */
@@ -31,7 +34,7 @@ export type DatosPrenda = {
 // Evita que se saque la venta de la plataforma: sin teléfonos, emails ni links
 const CONTACTO = /(\+?595|09\d{2})[\s.-]?\d{3}[\s.-]?\d{3}|[\w.-]+@[\w-]+\.\w+|https?:\/\/|wa\.me|instagram\.com/i;
 
-export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: string; enRevision: boolean } | { ok: false; error: string }> {
   const supabase = crearClienteServidor();
   const {
     data: { user },
@@ -75,6 +78,9 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     precio_original_gs: d.precioOriginalGs ? Math.round(d.precioOriginalGs) : null,
     fotos: d.fotos.slice(0, 6),
     stock,
+    // Revisión de fotos (0020). Si ya estaba en revisión y no cambiaron las fotos, la base la mantiene.
+    moderacion: d.revisarFotos ? 'revisar' : 'ok',
+    moderacion_motivo: d.revisarFotos ? (d.motivoRevision || 'Foto dudosa').slice(0, 200) : '',
   };
 
   // Editar con stock 0 una publicación activa la pausa (la base no deja una activa sin stock)
@@ -85,8 +91,8 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   }
 
   const r = d.id
-    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', user.id).select('id').single()
-    : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id').single();
+    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', user.id).select('id, moderacion').single()
+    : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id, moderacion').single();
   if (r.error) return { ok: false, error: r.error.message };
 
   // SKU y costo (privados): solo si el formulario los mandó (planes con inventario)
@@ -104,7 +110,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   revalidatePath('/');
   revalidatePath('/vender/prendas');
   revalidatePath('/vender/inventario');
-  return { ok: true, id: r.data.id };
+  return { ok: true, id: r.data.id, enRevision: r.data.moderacion === 'revisar' };
 }
 
 export async function cambiarEstadoPrenda(id: string, estado: 'activa' | 'pausada' | 'retirada') {

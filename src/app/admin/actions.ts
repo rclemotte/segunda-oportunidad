@@ -57,7 +57,16 @@ export async function verificarCuenta(vendedorId: string) {
 
 export async function retirarPrenda(prendaId: string) {
   const supabase = crearClienteServidor();
-  const { error } = await supabase.from('prendas').update({ estado: 'retirada' }).eq('id', prendaId).eq('estado', 'activa');
+  const { error } = await supabase.from('prendas').update({ estado: 'retirada' }).eq('id', prendaId).in('estado', ['activa', 'pausada']);
+  revalidatePath('/admin/prendas');
+  revalidatePath('/');
+  return { error: error?.message };
+}
+
+/** Admin → Prendas → A revisar: las fotos están bien, la publicación pasa a verse */
+export async function aprobarFotosPrenda(prendaId: string) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.from('prendas').update({ moderacion: 'ok', moderacion_motivo: '' }).eq('id', prendaId);
   revalidatePath('/admin/prendas');
   revalidatePath('/');
   return { error: error?.message };
