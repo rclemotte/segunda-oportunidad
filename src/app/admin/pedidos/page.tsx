@@ -13,6 +13,7 @@ type Pedido = {
   id: string;
   estado: string;
   subtotal_gs: number;
+  descuento_gs?: number;
   envio_gs: number;
   comision_gs: number;
   metodo_envio: string;
@@ -79,7 +80,7 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               </div>
               <div>
                 <p className="text-[12px] font-bold uppercase text-carbon-500">Montos</p>
-                <p>Prendas {gs(p.subtotal_gs)} · envío {gs(p.envio_gs)}</p>
+                <p>Prendas {gs(p.subtotal_gs)}{(p.descuento_gs ?? 0) > 0 && ` (con −${gs(p.descuento_gs!)} de descuento por cantidad)`} · envío {gs(p.envio_gs)}</p>
                 <p>Comisión {gs(p.comision_gs)} · al vendedor <b>{gs(p.subtotal_gs - p.comision_gs)}</b></p>
                 <p className="text-carbon-500">{fecha(p.creado_en)}{p.guia && ` · guía ${p.guia}`}</p>
               </div>

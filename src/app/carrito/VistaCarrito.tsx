@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Lock, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowRight, Lock, ShoppingBag, Tag, Trash2, Truck } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { gs } from '@/lib/format';
@@ -12,6 +12,8 @@ import { estaVencida } from '@/lib/publicacion';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { calcularGrupos, siguienteEscalon, textoEscalones, tieneDescuento } from '@/lib/descuentos';
+import { useDescuentos } from '@/lib/useDescuentos';
 
 export function VistaCarrito() {
   const { carrito, quitar, listo } = useTienda();
@@ -41,7 +43,10 @@ export function VistaCarrito() {
     return [...m.values()];
   }, [carrito]);
 
-  const subtotal = carrito.filter((i) => !noDisponibles.includes(i.id)).reduce((s, i) => s + i.precio_gs, 0);
+  const { escalones } = useDescuentos(grupos.map((g) => g.id));
+  const disponibles = carrito.filter((i) => !noDisponibles.includes(i.id));
+  const calculo = calcularGrupos(disponibles, escalones);
+  const porTienda = Object.fromEntries(calculo.grupos.map((g) => [g.vendedor_id, g]));
 
   if (!listo) return null;
 
@@ -65,6 +70,11 @@ export function VistaCarrito() {
         {grupos.map((g) => (
           <div key={g.id} className="tarjeta p-4">
             <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-carbon-500">Vende {g.alias}</p>
+            {tieneDescuento(escalones[g.id]) && (
+              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-lima px-3 py-1 text-[12px] font-bold text-violeta">
+                <Tag className="h-3.5 w-3.5" /> Llevá más y pagá menos: {textoEscalones(escalones[g.id])}
+              </p>
+            )}
             <ul className="divide-y divide-carbon/5">
               {g.items.map((i) => {
                 const fuera = noDisponibles.includes(i.id);
@@ -89,22 +99,34 @@ export function VistaCarrito() {
                 );
               })}
             </ul>
+            <PieTienda
+              descuento={porTienda[g.id]?.descuento ?? 0}
+              pct={porTienda[g.id]?.pct ?? 0}
+              siguiente={siguienteEscalon(escalones[g.id], porTienda[g.id]?.cantidad ?? 0)}
+              cantidad={porTienda[g.id]?.cantidad ?? 0}
+            />
           </div>
         ))}
       </div>
 
       <div className="tarjeta mt-4 space-y-2 p-5">
         <div className="flex justify-between text-sm">
-          <span className="text-carbon-500">Subtotal ({carrito.length - noDisponibles.length} prendas)</span>
-          <span className="font-semibold">{gs(subtotal)}</span>
+          <span className="text-carbon-500">Subtotal ({disponibles.length} prendas)</span>
+          <span className="font-semibold">{gs(calculo.bruto)}</span>
         </div>
+        {calculo.descuento > 0 && (
+          <div className="flex justify-between text-sm">
+            <span className="text-carbon-500">Descuento por cantidad</span>
+            <span className="font-semibold text-ok">−{gs(calculo.descuento)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-sm">
           <span className="text-carbon-500">Envío</span>
           <span className="text-carbon-500">Se elige en el paso siguiente</span>
         </div>
         <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta">
           <span>Total</span>
-          <span>{gs(subtotal)}</span>
+          <span>{gs(calculo.neto)}</span>
         </div>
         {noDisponibles.length > 0 ? (
           <button className="btn-primario mt-2 w-full" onClick={() => noDisponibles.forEach(quitar)}>
@@ -120,5 +142,33 @@ export function VistaCarrito() {
         </p>
       </div>
     </>
+  );
+}
+
+function PieTienda({ descuento, pct, siguiente, cantidad }: { descuento: number; pct: number; siguiente: { faltan: number; pct: number } | null; cantidad: number }) {
+  if (!cantidad) return null;
+  return (
+    <div className="mt-1 space-y-1.5 border-t border-carbon/5 pt-3 text-[13px]">
+      {descuento > 0 && (
+        <p className="flex justify-between font-bold text-ok">
+          <span>Descuento de la tienda ({pct}%)</span>
+          <span>−{gs(descuento)}</span>
+        </p>
+      )}
+      {siguiente && (
+        <p className="flex items-center gap-1.5 font-semibold text-violeta">
+          <Tag className="h-4 w-4 shrink-0" /> Sumá {siguiente.faltan} {siguiente.faltan === 1 ? 'prenda más' : 'prendas más'} de esta tienda y ahorrás {siguiente.pct}%
+        </p>
+      )}
+      {cantidad > 1 ? (
+        <p className="flex items-center gap-1.5 text-carbon-500">
+          <Truck className="h-4 w-4 shrink-0" /> Un solo envío para las {cantidad} prendas de esta tienda
+        </p>
+      ) : (
+        <p className="flex items-center gap-1.5 text-carbon-500">
+          <Truck className="h-4 w-4 shrink-0" /> Si sumás más prendas de esta tienda, pagás un solo envío
+        </p>
+      )}
+    </div>
   );
 }

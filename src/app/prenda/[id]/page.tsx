@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck, Tag } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreTipo } from '@/lib/catalogo';
@@ -14,6 +14,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { consultarSugerencias } from '@/lib/consultas';
+import { textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,9 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   } = await supabase.auth.getUser();
   const esMia = user?.id === prenda.vendedor_id;
   const sugerencias = await consultarSugerencias(prenda);
+  // Descuento por cantidad de la tienda (0017); si la migración no corrió, no se muestra
+  const { data: desc } = await supabase.rpc('descuentos_cantidad', { p_vendedores: [prenda.vendedor_id] });
+  const escalones = ((desc ?? []) as Escalones[]).map((d) => ({ pct_2: Number(d.pct_2) || 0, pct_3: Number(d.pct_3) || 0 }))[0];
 
   // Ofertas: las del comprador por esta prenda, o cuántas pendientes tiene el vendedor
   let ofertas: Oferta[] = [];
@@ -94,6 +98,11 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
                 <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_original_gs)} nuevo</span>
               )}
             </p>
+            {!esMia && tieneDescuento(escalones) && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-lima px-3 py-1 text-[12px] font-bold text-violeta">
+                <Tag className="h-3.5 w-3.5" /> Llevá más de esta tienda: {textoEscalones(escalones!)}
+              </p>
+            )}
           </div>
 
           <div>
