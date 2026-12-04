@@ -1,0 +1,28 @@
+// Parámetros de la URL de Explorar (/buscar). Compartido entre la página y el panel de filtros.
+
+export type ParamsBusqueda = {
+  q?: string;
+  categoria?: string;
+  tipo?: string;
+  marca?: string;
+  talle?: string;
+  color?: string;
+  estado?: string;
+  sin_detalles?: string;
+  min?: string;
+  max?: string;
+  orden?: string;
+};
+
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'sin_detalles', 'min', 'max', 'orden'];
+
+export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
+  const p = new URLSearchParams();
+  const todo = { ...actual, ...cambio };
+  CLAVES.forEach((k) => {
+    const v = todo[k];
+    if (v) p.set(k, v);
+  });
+  const s = p.toString();
+  return s ? `/buscar?${s}` : '/buscar';
+}

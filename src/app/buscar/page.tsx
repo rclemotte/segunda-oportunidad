@@ -1,37 +1,62 @@
 import Link from 'next/link';
-import { SearchX } from 'lucide-react';
-import { CATEGORIAS, ESTADOS_PRENDA, nombreCategoria, tallesPara } from '@/lib/catalogo';
-import { consultarCatalogo } from '@/lib/consultas';
+import { SearchX, X } from 'lucide-react';
+import { CATEGORIAS, COLORES, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
+import { consultarCatalogo, consultarMarcas } from '@/lib/consultas';
+import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { Vacio } from '@/components/ui/Vacio';
 import { BuscadorMovil } from './BuscadorMovil';
+import { PanelFiltros } from './PanelFiltros';
+import { armarUrl, type ParamsBusqueda } from './filtros';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Explorar' };
 
-type SP = { q?: string; categoria?: string; talle?: string; estado?: string; sin_detalles?: string; max?: string; orden?: string };
-
-function armarUrl(actual: SP, cambio: Partial<SP>) {
-  const p = new URLSearchParams();
-  const todo = { ...actual, ...cambio };
-  Object.entries(todo).forEach(([k, v]) => v && p.set(k, v));
-  const s = p.toString();
-  return s ? `/buscar?${s}` : '/buscar';
-}
-
-export default async function Buscar({ searchParams }: { searchParams: SP }) {
+export default async function Buscar({ searchParams }: { searchParams: ParamsBusqueda }) {
   const sp = searchParams;
-  const prendas = await consultarCatalogo({
-    q: sp.q,
-    categoria: sp.categoria,
-    talle: sp.talle,
-    estado: sp.estado,
-    sinDetalles: sp.sin_detalles === '1',
-    precioMax: sp.max ? Number(sp.max) : undefined,
-    orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
-  });
-  const talles = tallesPara(sp.categoria ?? '');
-  const titulo = sp.q ? `“${sp.q}”` : sp.categoria ? nombreCategoria(sp.categoria) : 'Explorar';
+  const categoria = sp.categoria ?? '';
+  const tipos = tiposPara(categoria);
+  // Un tipo que no corresponde a la categoría elegida se ignora (p. ej. "jean" en Calzados)
+  const tipo = sp.tipo && tipos.some((t) => t.valor === sp.tipo) ? sp.tipo : undefined;
+  const actual: ParamsBusqueda = { ...sp, tipo };
+  // Sin categoría la lista completa es muy larga: atajos con los más buscados (y el elegido, si no está)
+  const mezclado = ['', 'premium', 'ofertas'].includes(categoria);
+  const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
+
+  const [prendas, marcas] = await Promise.all([
+    consultarCatalogo({
+      q: sp.q,
+      categoria: sp.categoria,
+      tipo,
+      marca: sp.marca,
+      talle: sp.talle,
+      color: sp.color,
+      estado: sp.estado,
+      sinDetalles: sp.sin_detalles === '1',
+      precioMin: sp.min ? Number(sp.min) : undefined,
+      precioMax: sp.max ? Number(sp.max) : undefined,
+      orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
+    }),
+    consultarMarcas(sp.categoria),
+  ]);
+
+  const titulo = sp.q
+    ? `“${sp.q}”`
+    : [tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
+
+  // Filtros aplicados desde el panel, para mostrarlos como pastillas que se pueden quitar
+  const pastillas: { texto: string; quitar: Partial<ParamsBusqueda> }[] = [];
+  if (sp.marca) pastillas.push({ texto: sp.marca, quitar: { marca: undefined } });
+  if (sp.talle) pastillas.push({ texto: `Talle ${sp.talle}`, quitar: { talle: undefined } });
+  if (sp.color) pastillas.push({ texto: COLORES.find((c) => c.valor === sp.color)?.nombre ?? sp.color, quitar: { color: undefined } });
+  if (sp.estado) pastillas.push({ texto: nombreEstadoPrenda(sp.estado), quitar: { estado: undefined } });
+  if (sp.sin_detalles === '1') pastillas.push({ texto: 'Sin detalles', quitar: { sin_detalles: undefined } });
+  if (sp.min || sp.max) {
+    const texto = sp.min && sp.max ? `${gs(Number(sp.min))} a ${gs(Number(sp.max))}` : sp.min ? `Desde ${gs(Number(sp.min))}` : `Hasta ${gs(Number(sp.max))}`;
+    pastillas.push({ texto, quitar: { min: undefined, max: undefined } });
+  }
+  if (sp.orden === 'menor' || sp.orden === 'mayor') pastillas.push({ texto: sp.orden === 'menor' ? 'Menor precio' : 'Mayor precio', quitar: { orden: undefined } });
+  const activosPanel = pastillas.length;
 
   return (
     <div className="contenedor pt-4 md:pt-8">
@@ -41,45 +66,56 @@ export default async function Buscar({ searchParams }: { searchParams: SP }) {
 
       <div className="space-y-2.5">
         <FilaChips>
-          <Chip href={armarUrl(sp, { categoria: undefined, talle: undefined })} activo={!sp.categoria}>Todo</Chip>
+          <Chip href={armarUrl(actual, { categoria: undefined, talle: undefined, tipo: undefined, marca: undefined })} activo={!sp.categoria}>Todo</Chip>
           {CATEGORIAS.map((c) => (
-            <Chip key={c.slug} href={armarUrl(sp, { categoria: c.slug, talle: undefined })} activo={sp.categoria === c.slug}>
+            <Chip
+              key={c.slug}
+              href={armarUrl(actual, {
+                categoria: c.slug,
+                // Talle y tipo dependen de la categoría: se conservan solo si siguen valiendo
+                talle: sp.talle && tallesPara(c.slug).includes(sp.talle) ? sp.talle : undefined,
+                tipo: tipo && tiposPara(c.slug).some((t) => t.valor === tipo) ? tipo : undefined,
+              })}
+              activo={sp.categoria === c.slug}
+            >
               {c.nombre}
             </Chip>
           ))}
         </FilaChips>
         <FilaChips>
-          <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">Talle</span>
-          {talles.map((t) => (
-            <Chip key={t} href={armarUrl(sp, { talle: sp.talle === t ? undefined : t })} activo={sp.talle === t}>{t}</Chip>
-          ))}
-        </FilaChips>
-        <FilaChips>
-          <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">Estado</span>
-          {ESTADOS_PRENDA.map((e) => (
-            <Chip key={e.valor} href={armarUrl(sp, { estado: sp.estado === e.valor ? undefined : e.valor })} activo={sp.estado === e.valor}>
-              {e.nombre}
-            </Chip>
-          ))}
-          <Chip href={armarUrl(sp, { sin_detalles: sp.sin_detalles === '1' ? undefined : '1' })} activo={sp.sin_detalles === '1'}>
-            Sin detalles
-          </Chip>
-          <span className="ml-2 shrink-0 self-center text-[12px] font-bold text-carbon-500">Precio</span>
-          {[50000, 100000, 200000].map((m) => (
-            <Chip key={m} href={armarUrl(sp, { max: sp.max === String(m) ? undefined : String(m) })} activo={sp.max === String(m)}>
-              Hasta {m / 1000} mil
+          <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">¿Qué buscás?</span>
+          <Chip href={armarUrl(actual, { tipo: undefined })} activo={!tipo}>Todo</Chip>
+          {tiposVisibles.map((t) => (
+            <Chip key={t.valor} href={armarUrl(actual, { tipo: tipo === t.valor ? undefined : t.valor })} activo={tipo === t.valor}>
+              {t.nombre}
             </Chip>
           ))}
         </FilaChips>
         <FilaChips>
-          <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">Ordenar</span>
-          <Chip href={armarUrl(sp, { orden: undefined })} activo={!sp.orden}>Más nuevos</Chip>
-          <Chip href={armarUrl(sp, { orden: 'menor' })} activo={sp.orden === 'menor'}>Menor precio</Chip>
-          <Chip href={armarUrl(sp, { orden: 'mayor' })} activo={sp.orden === 'mayor'}>Mayor precio</Chip>
+          <PanelFiltros actual={actual} talles={tallesPara(categoria)} marcas={marcas} activos={activosPanel} />
+          {pastillas.map((p) => (
+            <Link key={p.texto} href={armarUrl(actual, p.quitar)} scroll={false} className="chip shrink-0 gap-1 border-violeta/30 bg-lavanda/50 text-violeta">
+              {p.texto}
+              <X className="h-3.5 w-3.5" />
+            </Link>
+          ))}
+          {pastillas.length > 1 && (
+            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, tipo })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
+              Borrar filtros
+            </Link>
+          )}
+          {!pastillas.length &&
+            marcas.slice(0, 8).map((m) => (
+              <Chip key={m.marca} href={armarUrl(actual, { marca: m.marca })}>
+                {m.marca}
+              </Chip>
+            ))}
         </FilaChips>
       </div>
 
-      <p className="mb-3 mt-5 text-sm text-carbon-500">{prendas.length} prendas</p>
+      <p className="mb-3 mt-5 text-sm text-carbon-500">
+        {prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}
+      </p>
       {prendas.length ? (
         <GrillaPrendas prendas={prendas} />
       ) : (
