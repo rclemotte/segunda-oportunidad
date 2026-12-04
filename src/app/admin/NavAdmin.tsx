@@ -8,6 +8,7 @@ const TABS = [
   { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/logistica', label: 'Logística ↗' },
   { href: '/admin/vendedores', label: 'Vendedores' },
+  { href: '/admin/ventas', label: 'Ventas por vendedor' },
   { href: '/admin/suscripciones', label: 'Suscripciones' },
   { href: '/admin/liquidaciones', label: 'Liquidaciones' },
   { href: '/admin/prendas', label: 'Prendas' },
@@ -18,7 +19,7 @@ export function NavAdmin() {
   return (
     <nav className="sin-scroll -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
       {TABS.map((t) => (
-        <Link key={t.href} href={t.href} className={`chip shrink-0 ${ruta === t.href ? 'chip-activo' : ''}`}>
+        <Link key={t.href} href={t.href} className={`chip shrink-0 ${(t.href === '/admin' ? ruta === t.href : ruta.startsWith(t.href)) ? 'chip-activo' : ''}`}>
           {t.label}
         </Link>
       ))}
