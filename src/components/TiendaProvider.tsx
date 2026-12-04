@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ItemCarrito } from '@/lib/tipos';
+import { usePathname } from 'next/navigation';
+import { crearClienteNavegador } from '@/lib/supabase/client';
 
 type Tienda = {
   carrito: ItemCarrito[];
@@ -55,6 +57,29 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (listo) guardar('so-favoritos', favoritos);
   }, [favoritos, listo]);
+
+  // Precio vigente de cada prenda del carrito para este usuario:
+  // si el vendedor aceptó su oferta, el de la oferta; si venció o cambió, el publicado.
+  const ids = carrito.map((i) => i.id).join(',');
+  const ruta = usePathname();
+  const revisar = ruta === '/carrito' || ruta === '/checkout';
+  useEffect(() => {
+    if (!listo || !ids) return;
+    let vigente = true;
+    const supabase = crearClienteNavegador();
+    supabase.rpc('precios_vigentes', { p_prendas: ids.split(',') }).then(({ data, error }) => {
+      if (!vigente || error || !data) return;
+      const precios = new Map((data as { id: string; precio_gs: number }[]).map((p) => [p.id, Number(p.precio_gs)]));
+      setCarrito((c) =>
+        c.some((i) => precios.has(i.id) && precios.get(i.id) !== i.precio_gs)
+          ? c.map((i) => (precios.has(i.id) ? { ...i, precio_gs: precios.get(i.id)! } : i))
+          : c,
+      );
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [ids, listo, revisar]);
 
   const agregar = useCallback((item: ItemCarrito) => {
     setCarrito((c) => (c.some((i) => i.id === item.id) ? c : [...c, item]));

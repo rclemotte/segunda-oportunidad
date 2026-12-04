@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, LogOut, Package, ShieldCheck, Store, Truck } from 'lucide-react';
+import { BadgePercent, ChevronRight, LogOut, Package, ShieldCheck, Store, Truck } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_PAGO } from '@/lib/catalogo';
@@ -40,6 +40,16 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           <span className="flex-1">
             <span className="block font-bold text-violeta">{vendedor ? `Mi tienda · ${vendedor.alias}` : 'Quiero vender'}</span>
             <span className="block text-[12px] text-carbon-500">{vendedor ? 'Ventas, saldo y prendas' : 'Registrate como vendedor en 2 minutos'}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-carbon-300" />
+        </Link>
+        <Link href="/cuenta/ofertas" className="tarjeta flex items-center gap-3 p-4">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lavanda text-violeta">
+            <BadgePercent className="h-5 w-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold text-violeta">Mis ofertas</span>
+            <span className="block text-[12px] text-carbon-500">Los precios que propusiste y sus respuestas</span>
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>

@@ -39,6 +39,9 @@ export default async function MisPrendas() {
         subtitulo={`${publicados}${plan.max_productos ? ` de ${plan.max_productos}` : ''} publicadas · plan ${plan.nombre}`}
         volver="/vender"
       />
+      <Link href="/vender/ofertas" className="mb-3 inline-flex text-[13px] font-bold text-violeta underline">
+        Ver ofertas de precio recibidas →
+      </Link>
       {vence ? (
         <p className="mb-4 text-[13px] text-carbon-500">
           Cada publicación se ve 7 días. Cuando falten 2 días o menos podés republicarla: vuelve a contar 7 días y sube al principio. Si vence, deja de verse hasta que la republiques.{' '}
