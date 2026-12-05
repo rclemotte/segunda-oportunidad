@@ -181,7 +181,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <ChevronRight className="h-5 w-5 text-violeta" />
       </Link>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Atajo href="/vender/caja" icono={<Calculator className="h-5 w-5" />} titulo="Punto de venta y caja" texto={datosPlan.punto_venta ? 'Ventas del local, Instagram o WhatsApp sin comisión' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : `Desde el plan ${planes.emprende.nombre}`} />
