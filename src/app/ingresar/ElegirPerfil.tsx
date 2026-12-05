@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight, Check, Gift, ShoppingBag, Store } from 'lucide-react';
 import { gs } from '@/lib/format';
+import { ComoVender } from './ComoVender';
 
 export type OpcionPlan = {
   codigo: string;
@@ -119,6 +120,8 @@ export function ElegirPerfil({
           )}
         </p>
       )}
+
+      {elegido && <ComoVender comisionPct={elegido.comision_pct} nombrePlan={elegido.nombre} />}
     </div>
   );
 }
