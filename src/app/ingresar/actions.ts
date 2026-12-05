@@ -48,7 +48,7 @@ export async function registrarse(_: unknown, fd: FormData) {
     password,
     options: {
       // plan_elegido queda en la cuenta por si confirma el email en otro dispositivo o entra por /ingresar
-      data: plan ? { nombre, plan_elegido: plan } : { nombre },
+      data: plan ? { nombre, plan_elegido: plan, uso: fd.get('uso') === 'ambos' ? 'ambos' : 'vender' } : { nombre, uso: 'comprar' },
       emailRedirectTo: `${origen}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });

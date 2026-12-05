@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { Logo } from '@/components/Logo';
 import { ingresar, registrarse } from './actions';
-import { ElegirPerfil, type OpcionesPerfil } from './ElegirPerfil';
+import { ElegirPerfil, type OpcionesPerfil, type Uso } from './ElegirPerfil';
 
 type Estado = { error?: string; ok?: string } | undefined;
 
@@ -29,7 +29,10 @@ export function FormAcceso({
   // Registro en dos pasos: 1) datos de la cuenta · 2) ¿comprar o vender? (y con qué plan)
   const conPasos = modo === 'registro' && !!opciones;
   const [paso, setPaso] = useState<1 | 2>(1);
-  const [perfil, setPerfil] = useState('comprador');
+  // Uso: solo comprar, solo vender o las dos cosas. Vender (o ambas) pide elegir plan.
+  const [uso, setUso] = useState<Uso>('comprar');
+  const [plan, setPlan] = useState(opciones?.planes[0]?.codigo ?? 'ninguno');
+  const perfil = uso === 'comprar' ? 'comprador' : plan;
 
   function siguiente() {
     if (form.current?.reportValidity()) setPaso(2);
@@ -47,7 +50,7 @@ export function FormAcceso({
               <ArrowLeft className="h-4 w-4" /> Volver a mis datos
             </button>
             <h1 className="text-2xl font-extrabold text-violeta">¿Cómo vas a usar Pasamanos?</h1>
-            <p className="mb-5 text-sm text-carbon-500">Si solo querés comprar, seguí directo. Si querés vender, elegí tu plan (lo podés cambiar cuando quieras).</p>
+            <p className="mb-5 text-sm text-carbon-500">Con la misma cuenta podés hacer las dos cosas. Si vas a vender, elegí tu plan (lo podés cambiar cuando quieras).</p>
           </>
         ) : (
           <>
@@ -77,6 +80,7 @@ export function FormAcceso({
           >
             <input type="hidden" name="next" value={next} />
             <input type="hidden" name="perfil" value={conPasos ? perfil : 'comprador'} />
+            <input type="hidden" name="uso" value={conPasos ? uso : 'comprar'} />
             {/* Paso 1: se oculta (sin desmontar) para que los datos viajen con el formulario */}
             <div className={`space-y-3 ${enPaso2 ? 'hidden' : ''}`}>
             {linkVencido && !estado?.error && (
@@ -123,7 +127,7 @@ export function FormAcceso({
               </label>
             )}
             </div>
-            {enPaso2 && <ElegirPerfil opciones={opciones!} valor={perfil} onCambiar={setPerfil} />}
+            {enPaso2 && <ElegirPerfil opciones={opciones!} uso={uso} onUso={setUso} plan={plan} onPlan={setPlan} />}
             {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
             {conPasos && paso === 1 ? (
               <button type="button" onClick={siguiente} className="btn-primario w-full">
