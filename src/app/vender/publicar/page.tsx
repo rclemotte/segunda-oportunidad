@@ -6,6 +6,7 @@ import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormPrenda } from './FormPrenda';
+import { GuiaPublicar } from './GuiaPublicar';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Publicar prenda' };
@@ -15,9 +16,10 @@ export default async function Publicar({ searchParams }: { searchParams: { bienv
   await requerirContrato(supabase, '/vender/publicar');
   const { data: vendedor } = await supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
-  const [{ plan, comision }, { count: publicados }] = await Promise.all([
+  const [{ plan, comision }, { count: publicados }, { count: historicas }] = await Promise.all([
     planDelVendedor(supabase, vendedor),
     supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).in('estado', ['activa', 'pausada', 'reservada']),
+    supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id),
   ]);
   const lleno = plan.max_productos !== null && (publicados ?? 0) >= plan.max_productos;
 
@@ -29,6 +31,8 @@ export default async function Publicar({ searchParams }: { searchParams: { bienv
           <Aviso tipo="ok">¡Listo, ya sos vendedor! Publicá tu primera prenda.</Aviso>
         </div>
       )}
+      {/* Manual de cómo publicar: abierto en las primeras publicaciones, después queda plegado */}
+      <GuiaPublicar abierta={!!searchParams.bienvenida || (historicas ?? 0) < 3} diasPublicacion={plan.dias_publicacion} venceDias={plan.vence_publicacion} />
       {lleno ? (
         <Aviso tipo="alerta">
           Tu plan {plan.nombre} permite hasta {plan.max_productos} productos publicados y ya llegaste. Retirá alguno o{' '}
