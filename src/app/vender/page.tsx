@@ -3,8 +3,8 @@ import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Gri
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
-import { planDelVendedor } from '@/lib/planes';
+import { CODIGOS_PLAN, ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio, type CodigoPlan } from '@/lib/catalogo';
+import { cargarPlanes, planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -28,16 +28,30 @@ type Venta = {
   pedido_items: { id: string; titulo: string; talle: string; foto: string | null }[];
 };
 
-export default async function Vender({ searchParams }: { searchParams: { guardado?: string } }) {
-  const { supabase, user } = await requerirSesion('/vender');
-  await requerirContrato(supabase, '/vender');
+export default async function Vender({ searchParams }: { searchParams: { guardado?: string; plan?: string } }) {
+  // Plan elegido al registrarse: viene en el link o quedó guardado en la cuenta
+  const pedido = searchParams.plan ?? null;
+  const { supabase, user } = await requerirSesion(pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
+  await requerirContrato(supabase, pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
   const { data: vendedor } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
 
   if (!vendedor) {
+    const codigo = [pedido, user.user_metadata?.plan_elegido].find((c): c is CodigoPlan => (CODIGOS_PLAN as readonly string[]).includes(c ?? ''));
+    const elegido = codigo ? (await cargarPlanes(supabase))[codigo] : null;
     return (
       <div className="contenedor max-w-2xl pt-4 md:pt-8">
         <Titulo titulo="Quiero vender" subtitulo="Tres pasos y ya podés publicar" volver="/cuenta" />
-        <FormVendedor usuarioId={user.id} inicial={{}} />
+        {elegido && (
+          <div className="mb-4">
+            <Aviso tipo="info">
+              Elegiste el plan <b>{elegido.nombre}</b> ({elegido.comision_pct}% de comisión
+              {elegido.precio_gs > 0 ? `, ${gs(elegido.precio_gs)}` : ', gratis'}). Completá tus datos de vendedor
+              {elegido.precio_gs > 0 ? ' y en el paso siguiente activás el plan.' : ' y ya podés publicar.'}{' '}
+              <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
+            </Aviso>
+          </div>
+        )}
+        <FormVendedor usuarioId={user.id} inicial={{}} planElegido={elegido && elegido.precio_gs > 0 ? elegido.codigo : null} />
       </div>
     );
   }

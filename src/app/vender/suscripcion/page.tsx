@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
@@ -14,7 +15,7 @@ export const metadata = { title: 'Planes' };
 
 type Pago = { id: string; plan: PlanPago; monto_gs: number; estado: string; motivo_rechazo: string | null; creado_en: string };
 
-export default async function Suscripcion({ searchParams }: { searchParams: { enviado?: string; plan?: string; prueba?: string } }) {
+export default async function Suscripcion({ searchParams }: { searchParams: { enviado?: string; plan?: string; prueba?: string; nuevo?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/suscripcion');
   await requerirContrato(supabase, '/vender/suscripcion');
   const { data: vendedor } = await supabase.from('vendedores').select('plan, plan_vence_en, prueba_usada_en').eq('perfil_id', user.id).maybeSingle();
@@ -77,6 +78,14 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
         {tope > 0 && (
           <Aviso tipo="ok">
             <b>Promoción de lanzamiento:</b> la comisión máxima es {tope}% en todos los planes.
+          </Aviso>
+        )}
+        {searchParams.nuevo && pedido && plan === 'ninguno' && (
+          <Aviso tipo="ok">
+            ¡Listo, ya sos vendedor! Ahora activá el plan <b>{planes[pedido].nombre}</b>
+            {puedeProbar && planPrueba?.codigo === pedido ? ' empezando la prueba gratis, o' : ''} mandando la transferencia de abajo. Mientras tanto
+            ya podés publicar con el plan {planes.ninguno.nombre}:{' '}
+            <Link href="/vender/publicar?bienvenida=1" className="font-bold underline">publicar mi primera prenda</Link>.
           </Aviso>
         )}
         {searchParams.prueba && <Aviso tipo="ok">¡Listo! Tu prueba gratis del plan {planes[plan].nombre} ya está activa: ya tenés todas sus herramientas.</Aviso>}

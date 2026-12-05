@@ -55,6 +55,7 @@ export const TIPOS_PRENDA = [
   { valor: 'bijouterie', nombre: 'Bijouterie', grupo: 'accesorio' },
   { valor: 'reloj', nombre: 'Relojes', grupo: 'accesorio' },
   { valor: 'bufanda', nombre: 'Bufandas y pañuelos', grupo: 'accesorio' },
+  { valor: 'perfume', nombre: 'Perfumes', grupo: 'accesorio' },
   { valor: 'otro', nombre: 'Otro', grupo: 'todos' },
 ] as const;
 

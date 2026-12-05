@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BadgePercent, ChevronRight, FileText, LogOut, Package, ShieldCheck, Store, Truck } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_PAGO } from '@/lib/catalogo';
+import { ESTADOS_PAGO, nombrePlan } from '@/lib/catalogo';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { Aviso } from '@/components/ui/Aviso';
@@ -39,7 +39,13 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           </span>
           <span className="flex-1">
             <span className="block font-bold text-violeta">{vendedor ? `Mi tienda · ${vendedor.alias}` : 'Quiero vender'}</span>
-            <span className="block text-[12px] text-carbon-500">{vendedor ? 'Ventas, saldo y prendas' : 'Registrate como vendedor en 2 minutos'}</span>
+            <span className="block text-[12px] text-carbon-500">
+              {vendedor
+                ? 'Ventas, saldo y prendas'
+                : user.user_metadata?.plan_elegido
+                  ? `Terminá tu registro de vendedor (plan ${nombrePlan(user.user_metadata.plan_elegido)})`
+                  : 'Registrate como vendedor en 2 minutos'}
+            </span>
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>

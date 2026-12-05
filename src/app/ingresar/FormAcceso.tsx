@@ -1,31 +1,84 @@
 'use client';
 
 import Link from 'next/link';
+import { useRef, useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
-import { Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { Logo } from '@/components/Logo';
 import { ingresar, registrarse } from './actions';
+import { ElegirPerfil, type OpcionesPerfil } from './ElegirPerfil';
 
 type Estado = { error?: string; ok?: string } | undefined;
 
-export function FormAcceso({ modo, next, linkVencido = false }: { modo: 'ingresar' | 'registro'; next: string; linkVencido?: boolean }) {
+export function FormAcceso({
+  modo,
+  next,
+  linkVencido = false,
+  opciones,
+}: {
+  modo: 'ingresar' | 'registro';
+  next: string;
+  linkVencido?: boolean;
+  /** Registro: planes para el paso 2 (comprador o vendedor con plan) */
+  opciones?: OpcionesPerfil;
+}) {
   const accion = modo === 'ingresar' ? ingresar : registrarse;
   const [estado, enviar] = useFormState<Estado, FormData>(accion as (s: Estado, fd: FormData) => Promise<Estado>, undefined);
+  const form = useRef<HTMLFormElement>(null);
+  // Registro en dos pasos: 1) datos de la cuenta · 2) ¿comprar o vender? (y con qué plan)
+  const conPasos = modo === 'registro' && !!opciones;
+  const [paso, setPaso] = useState<1 | 2>(1);
+  const [perfil, setPerfil] = useState('comprador');
+
+  function siguiente() {
+    if (form.current?.reportValidity()) setPaso(2);
+  }
+
+  const enPaso2 = conPasos && paso === 2;
 
   return (
-    <div className="contenedor flex max-w-md flex-col items-center pt-8 md:pt-14">
+    <div className={`contenedor flex flex-col items-center pt-8 md:pt-14 ${enPaso2 ? 'max-w-3xl' : 'max-w-md'}`}>
       <Logo />
       <div className="tarjeta mt-6 w-full p-6">
-        <h1 className="text-2xl font-extrabold text-violeta">{modo === 'ingresar' ? 'Ingresá' : 'Creá tu cuenta'}</h1>
-        <p className="mb-5 text-sm text-carbon-500">
-          {modo === 'ingresar' ? 'Para comprar, vender y seguir tus pedidos.' : 'Con una sola cuenta podés comprar y vender.'}
-        </p>
+        {enPaso2 ? (
+          <>
+            <button type="button" onClick={() => setPaso(1)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-bold text-violeta">
+              <ArrowLeft className="h-4 w-4" /> Volver a mis datos
+            </button>
+            <h1 className="text-2xl font-extrabold text-violeta">¿Cómo vas a usar Pasamanos?</h1>
+            <p className="mb-5 text-sm text-carbon-500">Si solo querés comprar, seguí directo. Si querés vender, elegí tu plan (lo podés cambiar cuando quieras).</p>
+          </>
+        ) : (
+          <>
+            <h1 className="text-2xl font-extrabold text-violeta">{modo === 'ingresar' ? 'Ingresá' : 'Creá tu cuenta'}</h1>
+            <p className="mb-5 text-sm text-carbon-500">
+              {modo === 'ingresar' ? 'Para comprar, vender y seguir tus pedidos.' : 'Con una sola cuenta podés comprar y vender.'}
+            </p>
+          </>
+        )}
+        {conPasos && !estado?.ok && (
+          <p className="-mt-3 mb-4 text-[12px] font-bold uppercase tracking-wide text-carbon-300">Paso {paso} de 2</p>
+        )}
         {estado?.ok ? (
           <Aviso tipo="ok">{estado.ok}</Aviso>
         ) : (
-          <form action={enviar} className="space-y-3">
+          <form
+            ref={form}
+            action={enviar}
+            className="space-y-3"
+            onSubmit={(e) => {
+              // Enter en el paso 1 = Siguiente, no crear la cuenta todavía
+              if (conPasos && paso === 1) {
+                e.preventDefault();
+                siguiente();
+              }
+            }}
+          >
             <input type="hidden" name="next" value={next} />
+            <input type="hidden" name="perfil" value={conPasos ? perfil : 'comprador'} />
+            {/* Paso 1: se oculta (sin desmontar) para que los datos viajen con el formulario */}
+            <div className={`space-y-3 ${enPaso2 ? 'hidden' : ''}`}>
             {linkVencido && !estado?.error && (
               <Aviso tipo="alerta">El link ya no es válido o venció. Ingresá o pedí uno nuevo.</Aviso>
             )}
@@ -69,8 +122,18 @@ export function FormAcceso({ modo, next, linkVencido = false }: { modo: 'ingresa
                 </span>
               </label>
             )}
+            </div>
+            {enPaso2 && <ElegirPerfil opciones={opciones!} valor={perfil} onCambiar={setPerfil} />}
             {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
-            <Boton texto={modo === 'ingresar' ? 'Ingresar' : 'Crear cuenta'} />
+            {conPasos && paso === 1 ? (
+              <button type="button" onClick={siguiente} className="btn-primario w-full">
+                Siguiente
+              </button>
+            ) : (
+              <Boton
+                texto={modo === 'ingresar' ? 'Ingresar' : !conPasos || perfil === 'comprador' ? 'Crear cuenta' : `Crear cuenta y seguir con ${opciones!.planes.find((p) => p.codigo === perfil)?.nombre ?? 'el plan'}`}
+              />
+            )}
           </form>
         )}
       </div>

@@ -13,7 +13,18 @@ type Inicial = Partial<Omit<DatosVendedor, 'ciFrentePath' | 'ciDorsoPath'>> & { 
 
 const BANCOS = ['Banco Itaú', 'Banco Continental', 'Banco Basa', 'Ueno', 'Banco GNB', 'Banco Familiar', 'Banco Atlas', 'Sudameris', 'Visión Banco', 'Banco Río', 'Interfisa', 'Tigo Money', 'Billetera Personal', 'Otro'];
 
-export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: string; inicial: Inicial; edicion?: boolean }) {
+export function FormVendedor({
+  usuarioId,
+  inicial,
+  edicion,
+  planElegido,
+}: {
+  usuarioId: string;
+  inicial: Inicial;
+  edicion?: boolean;
+  /** Plan pago que eligió al registrarse: al terminar va a activarlo (transferencia o prueba gratis) */
+  planElegido?: string | null;
+}) {
   const router = useRouter();
   const [paso, setPaso] = useState(1);
   const [d, setD] = useState({
@@ -65,7 +76,9 @@ export function FormVendedor({ usuarioId, inicial, edicion }: { usuarioId: strin
       const [ciFrentePath, ciDorsoPath] = await Promise.all([subir(frente, 'frente'), subir(dorso, 'dorso')]);
       const r = await guardarVendedor({ ...d, ciFrentePath, ciDorsoPath });
       if (r.error) throw new Error(r.error);
-      router.push(edicion ? '/vender?guardado=1' : '/vender/publicar?bienvenida=1');
+      router.push(
+        edicion ? '/vender?guardado=1' : planElegido ? `/vender/suscripcion?plan=${planElegido}&nuevo=1` : '/vender/publicar?bienvenida=1',
+      );
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Algo salió mal');
