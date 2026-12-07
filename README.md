@@ -57,10 +57,9 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
 4. Volvé a Supabase → **Authentication → URL Configuration**:
    - **Site URL**: la URL de Vercel.
    - **Redirect URLs**: agregá `https://TU-URL.vercel.app/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
-5. (Recomendado) **Authentication → Emails → Templates → Reset Password**: cambiá el link del botón por
-   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
-   para que el link de "¿Olvidaste tu contraseña?" funcione aunque el usuario lo abra en otro celular o navegador.
-   Lo mismo sirve para **Confirm signup** con `type=email`.
+5. (Recomendado) **Authentication → Emails**: pegá las plantillas con la marca de `supabase/templates/`
+   (ver su [LEEME](supabase/templates/LEEME.md)). Sus links usan `token_hash`, así funcionan aunque el usuario
+   abra el email en otro celular o navegador.
 
 ### 3. Crear el primer administrador
 
