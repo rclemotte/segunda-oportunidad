@@ -43,9 +43,24 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'Tu sesión expiró.' };
 
+  // El dueño edita lo suyo; el admin puede editar la publicación de cualquier vendedor
+  let duenoId = user.id;
+  let comoAdmin = false;
+  if (d.id) {
+    const { data: actual } = await supabase.from('prendas').select('vendedor_id, fotos').eq('id', d.id).maybeSingle();
+    if (!actual) return { ok: false, error: 'No encontramos la publicación.' };
+    if (actual.vendedor_id !== user.id) {
+      const { data: perfil } = await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle();
+      if (perfil?.rol !== 'admin') return { ok: false, error: 'No podés editar esta publicación.' };
+      comoAdmin = true;
+      duenoId = actual.vendedor_id;
+    }
+  }
+
   if (d.titulo.trim().length < 3) return { ok: false, error: 'Escribí un título.' };
   if (!d.fotos.length) return { ok: false, error: 'Subí al menos una foto.' };
-  if (d.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { ok: false, error: 'Foto no válida.' };
+  // Fotos válidas: las subidas por quien guarda y, si edita el admin, las que ya tenía el vendedor
+  if (d.fotos.some((f) => !f.startsWith(`${user.id}/`) && !f.startsWith(`${duenoId}/`))) return { ok: false, error: 'Foto no válida.' };
   if (!tiposPara(d.categoria).some((t) => t.valor === d.tipo)) return { ok: false, error: 'Elegí qué tipo de prenda es.' };
   const genero = d.categoria === 'calzados' ? d.genero ?? '' : '';
   if (d.categoria === 'calzados' && !GENEROS_CALZADO.some((g) => g.valor === genero)) {
@@ -87,8 +102,13 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     fotos: d.fotos.slice(0, 6),
     stock,
     // Revisión de fotos (0020). Si ya estaba en revisión y no cambiaron las fotos, la base la mantiene.
-    moderacion: d.revisarFotos ? 'revisar' : 'ok',
-    moderacion_motivo: d.revisarFotos ? (d.motivoRevision || 'Foto dudosa').slice(0, 200) : '',
+    // Si edita el admin, no se toca: una publicación en revisión se aprueba con el botón "Aprobar".
+    ...(comoAdmin && !d.revisarFotos
+      ? {}
+      : {
+          moderacion: d.revisarFotos ? 'revisar' : 'ok',
+          moderacion_motivo: d.revisarFotos ? (d.motivoRevision || 'Foto dudosa').slice(0, 200) : '',
+        }),
   };
 
   // Editar con stock 0 una publicación activa la pausa (la base no deja una activa sin stock)
@@ -99,12 +119,12 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   }
 
   const r = d.id
-    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', user.id).select('id, moderacion').single()
+    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', duenoId).select('id, moderacion').single()
     : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id, moderacion').single();
   if (r.error) return { ok: false, error: r.error.message };
 
   // SKU y costo (privados): solo si el formulario los mandó (planes con inventario)
-  if (d.sku !== undefined || d.costoGs !== undefined) {
+  if (!comoAdmin && (d.sku !== undefined || d.costoGs !== undefined)) {
     const inv = await supabase.from('inventario').upsert({
       prenda_id: r.data.id,
       vendedor_id: user.id,
@@ -118,6 +138,8 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   revalidatePath('/');
   revalidatePath('/vender/prendas');
   revalidatePath('/vender/inventario');
+  revalidatePath('/admin/prendas');
+  revalidatePath(`/prenda/${r.data.id}`);
   return { ok: true, id: r.data.id, enRevision: r.data.moderacion === 'revisar' };
 }
 

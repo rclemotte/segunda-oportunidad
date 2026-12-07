@@ -25,6 +25,7 @@ export function FormPrenda({
   inventario = false,
   nombrePlan,
   inicial,
+  modoAdmin = false,
 }: {
   usuarioId: string;
   comisionPct: number;
@@ -32,6 +33,8 @@ export function FormPrenda({
   inventario?: boolean;
   nombrePlan?: string;
   inicial?: DatosPrenda;
+  /** Lo edita el admin: sin SKU/costo (privados del vendedor) y vuelve a Admin → Prendas */
+  modoAdmin?: boolean;
 }) {
   const router = useRouter();
   const [fotos, setFotos] = useState<Foto[]>((inicial?.fotos ?? []).map((path) => ({ path })));
@@ -162,14 +165,14 @@ export function FormPrenda({
       revisarFotos: dudosas.length > 0,
       motivoRevision: dudosas.map((f) => f.motivo).filter(Boolean)[0] ?? '',
       stock: inventario ? stockNum : inicial?.stock ?? 1,
-      ...(inventario ? { sku, costoGs: costoNum || null } : {}),
+      ...(inventario && !modoAdmin ? { sku, costoGs: costoNum || null } : {}),
     });
     if (!r.ok) {
       setError(r.error);
       setGuardando(false);
       return;
     }
-    router.push(r.enRevision ? '/vender/prendas?revision=1' : `/prenda/${r.id}`);
+    router.push(modoAdmin ? '/admin/prendas?editada=1' : r.enRevision ? '/vender/prendas?revision=1' : `/prenda/${r.id}`);
     router.refresh();
   }
 
@@ -335,7 +338,7 @@ export function FormPrenda({
         </div>
         {precioNum > 0 && (
           <div className="flex items-center justify-between rounded-2xl bg-lima/30 px-4 py-3">
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-violeta"><Sparkles className="h-4 w-4" /> Vas a recibir</span>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-violeta"><Sparkles className="h-4 w-4" /> {modoAdmin ? 'El vendedor recibe' : 'Vas a recibir'}</span>
             <span className="text-right">
               <span className="block text-lg font-extrabold text-violeta">{gs(recibe)}</span>
               <span className="block text-[11px] text-carbon-500">
@@ -344,7 +347,7 @@ export function FormPrenda({
             </span>
           </div>
         )}
-        {!inventario && (
+        {!inventario && !modoAdmin && (
           <p className="text-[12px] text-carbon-500">
             Con Habitual o Profesional la comisión baja, tus publicaciones duran 15 días y podés cargar stock de varias unidades.{' '}
             <a href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</a>
@@ -360,6 +363,7 @@ export function FormPrenda({
               <span className="etiqueta-campo">Unidades en stock</span>
               <input className="campo" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ''))} placeholder="1" />
             </label>
+            {!modoAdmin && (<>
             <label className="block">
               <span className="etiqueta-campo">SKU / código (opcional)</span>
               <input className="campo" value={sku} onChange={(e) => setSku(e.target.value)} maxLength={40} placeholder="REM-001" />
@@ -368,15 +372,16 @@ export function FormPrenda({
               <span className="etiqueta-campo">Costo por unidad (opcional)</span>
               <input className="campo" inputMode="numeric" value={costoNum ? costoNum.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setCosto(e.target.value)} placeholder="Gs." />
             </label>
+            </>)}
           </div>
-          <p className="text-[12px] text-carbon-500">
+          {!modoAdmin && <p className="text-[12px] text-carbon-500">
             El SKU y el costo solo los ves vos.
             {costoNum > 0 && precioNum > 0 && (
               <>
                 {' '}Ganancia por unidad después de la comisión: <b className={recibe - costoNum >= 0 ? 'text-ok' : 'text-error'}>{gs(recibe - costoNum)}</b>.
               </>
             )}
-          </p>
+          </p>}
         </section>
       )}
 
