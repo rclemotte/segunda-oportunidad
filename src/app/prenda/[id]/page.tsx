@@ -38,6 +38,8 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
     data: { user },
   } = await supabase.auth.getUser();
   const esMia = user?.id === prenda.vendedor_id;
+  // El admin ve un atajo para editar la publicación de cualquier vendedor
+  const esAdmin = !!user && !esMia && (await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle()).data?.rol === 'admin';
   const sugerencias = await consultarSugerencias(prenda);
 
   // Ofertas: las del comprador por esta prenda, o cuántas pendientes tiene el vendedor
@@ -176,6 +178,12 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             <Link href="/vender/ofertas" className="flex items-center justify-between rounded-2xl bg-lima px-4 py-3 text-sm font-bold text-violeta">
               {pendientesVendedor === 1 ? 'Tenés 1 oferta por esta prenda' : `Tenés ${pendientesVendedor} ofertas por esta prenda`}
               <span>Responder →</span>
+            </Link>
+          )}
+
+          {esAdmin && !['reservada', 'vendida'].includes(prenda.estado) && (
+            <Link href={`/admin/prendas/${prenda.id}`} className="btn-secundario w-full">
+              Editar publicación (admin)
             </Link>
           )}
 
