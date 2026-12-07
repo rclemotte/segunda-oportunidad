@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
-import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreOrigen, nombreTipo } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
@@ -111,6 +111,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
           <dl className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
             <Fila k="Categoría" v={nombreCategoria(prenda.categoria)} />
+            {prenda.categoria === 'calzados' && prenda.genero && <Fila k="Para" v={nombreGenero(prenda.genero)} />}
             {prenda.tipo && (
               <Fila
                 k="Tipo"

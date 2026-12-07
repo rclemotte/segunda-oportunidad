@@ -44,12 +44,23 @@ export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
   );
 }
 
-export function GrillaPrendas({ prendas }: { prendas: Prenda[] }) {
+/**
+ * `dosFilas`: muestra solo dos filas en cualquier pantalla (4 en celular, 6 en tablet, 10 en
+ * escritorio). Pasar al menos 10 prendas; las que sobran se esconden con CSS.
+ */
+export function GrillaPrendas({ prendas, dosFilas = false }: { prendas: Prenda[]; dosFilas?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
-      {prendas.map((p) => (
-        <TarjetaPrenda key={p.id} prenda={p} />
-      ))}
+      {prendas.map((p, i) => {
+        const oculta = !dosFilas ? '' : i >= 10 ? 'hidden' : i >= 6 ? 'hidden lg:block' : i >= 4 ? 'hidden sm:block' : '';
+        return oculta ? (
+          <div key={p.id} className={oculta}>
+            <TarjetaPrenda prenda={p} />
+          </div>
+        ) : (
+          <TarjetaPrenda key={p.id} prenda={p} />
+        );
+      })}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { AlertTriangle, Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lu
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { precargarModeracion, revisarFoto } from '@/lib/moderacion';
-import { CATEGORIAS, ESTADOS_PRENDA, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
+import { CATEGORIAS, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
@@ -38,6 +38,7 @@ export function FormPrenda({
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
   const [categoria, setCategoria] = useState(inicial?.categoria ?? 'mujer');
   const [tipo, setTipo] = useState(inicial?.tipo ?? '');
+  const [genero, setGenero] = useState(inicial?.genero ?? '');
   const [talle, setTalle] = useState(inicial?.talle ?? '');
   const [sistema, setSistema] = useState(sistemaDeTalle(inicial?.talle) ?? 'US');
   const [origen, setOrigen] = useState(inicial?.origen ?? '');
@@ -126,6 +127,7 @@ export function FormPrenda({
     if (!fotos.length) return setError('Subí al menos una foto.');
     if (!titulo.trim()) return setError('Escribí un título.');
     if (!tipo) return setError('Elegí qué tipo de prenda es.');
+    if (categoria === 'calzados' && !genero) return setError('Contanos si el calzado es de mujer, de hombre o unisex.');
     if (!talle) return setError('Elegí el talle.');
     if (!origen) return setError('Contanos si es nuevo, outlet, liquidación o de segunda mano.');
     if (!estado) return setError('Elegí el estado de la prenda.');
@@ -146,6 +148,7 @@ export function FormPrenda({
       descripcion,
       categoria,
       tipo,
+      genero: categoria === 'calzados' ? genero : '',
       talle,
       marca,
       color,
@@ -227,6 +230,13 @@ export function FormPrenda({
           </select>
           <span className="mt-1 block text-[12px] text-carbon-500">Así te encuentran los que filtran por remeras, jeans, championes…</span>
         </label>
+        {categoria === 'calzados' && (
+          <Grupo titulo="¿Para quién es?">
+            {GENEROS_CALZADO.map((g) => (
+              <Chip key={g.valor} activo={genero === g.valor} onClick={() => setGenero(g.valor)}>{g.nombre}</Chip>
+            ))}
+          </Grupo>
+        )}
         {categoria === 'calzados' && (
           <div>
             <p className="etiqueta-campo">Numeración</p>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { DETALLES_PRENDA, ESTADOS_PRENDA, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, tiposPara } from '@/lib/catalogo';
+import { DETALLES_PRENDA, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, tiposPara } from '@/lib/catalogo';
 
 export type DatosPrenda = {
   id?: string;
@@ -10,6 +10,8 @@ export type DatosPrenda = {
   descripcion: string;
   categoria: string;
   tipo: string;
+  /** Solo calzados: mujer, hombre o unisex (0024) */
+  genero?: string;
   talle: string;
   marca: string;
   color: string;
@@ -45,6 +47,10 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (!d.fotos.length) return { ok: false, error: 'Subí al menos una foto.' };
   if (d.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { ok: false, error: 'Foto no válida.' };
   if (!tiposPara(d.categoria).some((t) => t.valor === d.tipo)) return { ok: false, error: 'Elegí qué tipo de prenda es.' };
+  const genero = d.categoria === 'calzados' ? d.genero ?? '' : '';
+  if (d.categoria === 'calzados' && !GENEROS_CALZADO.some((g) => g.valor === genero)) {
+    return { ok: false, error: 'Contanos si el calzado es de mujer, de hombre o unisex.' };
+  }
   if (!d.talle?.trim()) return { ok: false, error: 'Elegí el talle.' };
   if (!ORIGENES_PRENDA.some((o) => o.valor === d.origen)) return { ok: false, error: 'Contanos si es nuevo, outlet, liquidación o de segunda mano.' };
   if (!ESTADOS_PRENDA.some((e) => e.valor === d.estadoPrenda)) return { ok: false, error: 'Elegí el estado de la prenda.' };
@@ -67,6 +73,8 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     descripcion: d.descripcion.trim(),
     categoria: d.categoria,
     tipo: d.tipo,
+    // Solo se manda en calzados: así el resto se puede publicar aunque falte correr 0024
+    ...(d.categoria === 'calzados' ? { genero } : {}),
     talle: d.talle,
     marca: d.marca.trim(),
     color: d.color.trim(),

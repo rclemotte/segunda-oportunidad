@@ -43,6 +43,7 @@ export default async function EditarPrenda({ params }: { params: { id: string } 
               descripcion: p.descripcion,
               categoria: p.categoria,
               tipo: p.tipo ?? '',
+              genero: p.genero ?? '',
               talle: p.talle,
               marca: p.marca,
               color: p.color,
