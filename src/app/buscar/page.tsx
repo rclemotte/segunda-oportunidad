@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SearchX, X } from 'lucide-react';
-import { CATEGORIAS, COLORES, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
+import { CATEGORIAS, COLORES, GENEROS_CALZADO, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
 import { consultarCatalogo, consultarMarcas } from '@/lib/consultas';
 import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
@@ -18,7 +18,9 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   const tipos = tiposPara(categoria);
   // Un tipo que no corresponde a la categoría elegida se ignora (p. ej. "jean" en Calzados)
   const tipo = sp.tipo && tipos.some((t) => t.valor === sp.tipo) ? sp.tipo : undefined;
-  const actual: ParamsBusqueda = { ...sp, tipo };
+  // Mujer / Hombre solo aplica a Calzados
+  const genero = categoria === 'calzados' && (sp.genero === 'mujer' || sp.genero === 'hombre') ? sp.genero : undefined;
+  const actual: ParamsBusqueda = { ...sp, tipo, genero };
   // Sin categoría la lista completa es muy larga: atajos con los más buscados (y el elegido, si no está)
   const mezclado = ['', 'premium', 'ofertas'].includes(categoria);
   const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
@@ -33,6 +35,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       color: sp.color,
       estado: sp.estado,
       origen: sp.origen,
+      genero,
       sinDetalles: sp.sin_detalles === '1',
       precioMin: sp.min ? Number(sp.min) : undefined,
       precioMax: sp.max ? Number(sp.max) : undefined,
@@ -43,7 +46,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
   const titulo = sp.q
     ? `“${sp.q}”`
-    : [tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
+    : [tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) + (genero ? ` de ${genero}` : '') : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
 
   // Filtros aplicados desde el panel, para mostrarlos como pastillas que se pueden quitar
   const pastillas: { texto: string; quitar: Partial<ParamsBusqueda> }[] = [];
@@ -68,12 +71,13 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
       <div className="space-y-2.5">
         <FilaChips>
-          <Chip href={armarUrl(actual, { categoria: undefined, talle: undefined, tipo: undefined, marca: undefined })} activo={!sp.categoria}>Todo</Chip>
+          <Chip href={armarUrl(actual, { categoria: undefined, genero: undefined, talle: undefined, tipo: undefined, marca: undefined })} activo={!sp.categoria}>Todo</Chip>
           {CATEGORIAS.map((c) => (
             <Chip
               key={c.slug}
               href={armarUrl(actual, {
                 categoria: c.slug,
+                genero: c.slug === 'calzados' ? genero : undefined,
                 // Talle y tipo dependen de la categoría: se conservan solo si siguen valiendo
                 talle: sp.talle && tallesPara(c.slug).includes(sp.talle) ? sp.talle : undefined,
                 tipo: tipo && tiposPara(c.slug).some((t) => t.valor === tipo) ? tipo : undefined,
@@ -84,6 +88,17 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
             </Chip>
           ))}
         </FilaChips>
+        {categoria === 'calzados' && (
+          <FilaChips>
+            <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">¿Para quién?</span>
+            <Chip href={armarUrl(actual, { genero: undefined })} activo={!genero}>Todos</Chip>
+            {GENEROS_CALZADO.filter((g) => g.valor !== 'unisex').map((g) => (
+              <Chip key={g.valor} href={armarUrl(actual, { genero: genero === g.valor ? undefined : g.valor })} activo={genero === g.valor}>
+                {g.nombre}
+              </Chip>
+            ))}
+          </FilaChips>
+        )}
         <FilaChips>
           <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">¿Qué buscás?</span>
           <Chip href={armarUrl(actual, { tipo: undefined })} activo={!tipo}>Todo</Chip>
@@ -102,7 +117,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
             </Link>
           ))}
           {pastillas.length > 1 && (
-            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, tipo })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
+            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, genero, tipo })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
               Borrar filtros
             </Link>
           )}

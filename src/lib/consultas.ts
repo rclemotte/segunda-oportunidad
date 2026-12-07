@@ -15,6 +15,8 @@ export type FiltrosCatalogo = {
   estado?: string;
   /** Uno de ORIGENES_PRENDA[].valor (nuevo, outlet, segunda_mano…) */
   origen?: string;
+  /** Calzado de 'mujer' u 'hombre' (incluye los unisex) */
+  genero?: string;
   precioMin?: number;
   precioMax?: number;
   /** Solo prendas cuyo vendedor declaró que no tienen detalles */
@@ -53,6 +55,7 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.talle) consulta = consulta.eq('talle', f.talle);
   if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
   if (f.origen) consulta = consulta.eq('origen', f.origen);
+  if (f.genero === 'mujer' || f.genero === 'hombre') consulta = consulta.in('genero', [f.genero, 'unisex']);
   if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
   if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
   if (f.marca) consulta = consulta.ilike('marca', escaparLike(f.marca.trim()));

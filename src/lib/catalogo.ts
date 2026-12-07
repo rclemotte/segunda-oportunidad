@@ -173,6 +173,17 @@ export const SISTEMAS_CALZADO = [
   { codigo: 'BR', nombre: 'BR', ayuda: 'Numeración brasileña', talles: Array.from({ length: 15 }, (_, i) => `BR ${31 + i}`) },
   { codigo: 'CM', nombre: 'CM', ayuda: 'Largo del pie en centímetros', talles: Array.from({ length: 21 }, (_, i) => `CM ${21 + i / 2}`) },
 ] as const;
+/** Para quién es el calzado (prendas.genero, 0024). Unisex aparece al filtrar Mujer y al filtrar Hombre. */
+export const GENEROS_CALZADO = [
+  { valor: 'mujer', nombre: 'Mujer' },
+  { valor: 'hombre', nombre: 'Hombre' },
+  { valor: 'unisex', nombre: 'Unisex' },
+] as const;
+
+export function nombreGenero(valor?: string) {
+  return GENEROS_CALZADO.find((g) => g.valor === valor)?.nombre ?? '';
+}
+
 export const TALLES_CALZADO: string[] = SISTEMAS_CALZADO.flatMap((s) => [...s.talles]);
 export const TALLES_NINOS = ['2', '4', '6', '8', '10', '12', '14', '16'];
 

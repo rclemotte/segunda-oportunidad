@@ -34,6 +34,8 @@ export type Prenda = {
   destacada?: boolean;
   /** Dirección de la tienda (null si el plan no tiene tienda propia) */
   vendedor_slug?: string | null;
+  /** Calzado: 'mujer', 'hombre', 'unisex' o '' (0024) */
+  genero?: string;
 };
 
 export type Tienda = {

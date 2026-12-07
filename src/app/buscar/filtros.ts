@@ -4,6 +4,8 @@ export type ParamsBusqueda = {
   q?: string;
   categoria?: string;
   tipo?: string;
+  /** Solo en Calzados: mujer u hombre */
+  genero?: string;
   marca?: string;
   talle?: string;
   color?: string;
@@ -15,7 +17,7 @@ export type ParamsBusqueda = {
   orden?: string;
 };
 
-export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'];
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'];
 
 export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
   const p = new URLSearchParams();

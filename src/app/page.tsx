@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function Inicio() {
   const ciudad = await ciudadDelComprador();
   const [prendas, tiendasCiudad, destacadas] = await Promise.all([
-    consultarCatalogo({ limite: 20 }),
+    consultarCatalogo({ limite: 10 }),
     ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 6 }) : Promise.resolve([]),
     consultarTiendas({ soloPremium: true, limite: 6 }),
   ]);
@@ -75,7 +75,13 @@ export default async function Inicio() {
           <Link href="/buscar" className="text-sm font-bold text-violeta">Ver todo →</Link>
         </div>
         {prendas.length ? (
-          <GrillaPrendas prendas={prendas} />
+          <>
+            {/* Solo dos filas: el resto está en Explorar */}
+            <GrillaPrendas prendas={prendas} dosFilas />
+            <Link href="/buscar" className="btn mt-4 h-11 w-full border border-violeta/30 font-bold text-violeta hover:bg-lavanda/50">
+              Ver todos los productos <ArrowRight className="h-4 w-4" />
+            </Link>
+          </>
         ) : (
           <Vacio
             icono={Shirt}
