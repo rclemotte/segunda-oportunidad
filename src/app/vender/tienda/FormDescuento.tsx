@@ -8,9 +8,10 @@ import { gs } from '@/lib/format';
 import { guardarDescuentoCantidad } from '../actions';
 
 /** El vendedor elige cuánto descuenta si le compran varias prendas juntas. Lo pone él: la comisión se calcula sobre el precio con descuento. */
-export function FormDescuento({ pct2: p2, pct3: p3, comision }: { pct2: number; pct3: number; comision: number }) {
+export function FormDescuento({ pct2: p2, pct3: p3, pct4: p4 = 0, comision }: { pct2: number; pct3: number; pct4?: number; comision: number }) {
   const [pct2, setPct2] = useState(String(p2 || ''));
   const [pct3, setPct3] = useState(String(p3 || ''));
+  const [pct4, setPct4] = useState(String(p4 || ''));
   const [error, setError] = useState('');
   const [ok, setOk] = useState(false);
   const [pendiente, start] = useTransition();
@@ -18,6 +19,7 @@ export function FormDescuento({ pct2: p2, pct3: p3, comision }: { pct2: number; 
 
   const a = Math.round(Number(pct2) || 0);
   const b = Math.round(Number(pct3) || 0);
+  const c = Math.round(Number(pct4) || 0);
   const efectivo3 = Math.max(a, b);
   // Ejemplo: 3 prendas de Gs. 50.000
   const bruto = 150000;
@@ -29,7 +31,7 @@ export function FormDescuento({ pct2: p2, pct3: p3, comision }: { pct2: number; 
     start(async () => {
       setError('');
       setOk(false);
-      const r = await guardarDescuentoCantidad(a, b);
+      const r = await guardarDescuentoCantidad(a, b, c);
       if (r.error) return setError(r.error);
       setOk(true);
       router.refresh();
@@ -46,17 +48,21 @@ export function FormDescuento({ pct2: p2, pct3: p3, comision }: { pct2: number; 
           en tus prendas y en el carrito. Dejalo en 0 para no hacer descuento.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <label>
           <span className="etiqueta-campo">2 prendas (%)</span>
           <input className="campo" inputMode="numeric" value={pct2} onChange={(e) => setPct2(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="0" />
         </label>
         <label>
-          <span className="etiqueta-campo">3 o más (%)</span>
+          <span className="etiqueta-campo">3 prendas (%)</span>
           <input className="campo" inputMode="numeric" value={pct3} onChange={(e) => setPct3(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="0" />
         </label>
+        <label>
+          <span className="etiqueta-campo">4 o más (%)</span>
+          <input className="campo" inputMode="numeric" value={pct4} onChange={(e) => setPct4(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="0" />
+        </label>
       </div>
-      <p className="text-[12px] text-carbon-500">Sugerencia: 3% por 2 prendas y 5% por 3 o más. Máximo 20%.</p>
+      <p className="text-[12px] text-carbon-500">Sugerencia: 5% por 2 prendas, 10% por 3 y 15% por 4 o más (así compensás el envío y te llevan varias). Máximo 20%.</p>
       {efectivo3 > 0 && (
         <div className="rounded-2xl bg-fondo p-3 text-[13px]">
           <p className="font-bold">Ejemplo: te compran 3 prendas de {gs(50000)}</p>

@@ -63,7 +63,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
           'Con tu plan las publicaciones no vencen.'
         )}
         {plan.max_destacados > 0 && (
-          <> Tocá la estrella para destacar un producto: sale primero en Explorar y en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
+          <> Tocá la estrella para destacar un producto: aparece en la franja de Destacados de Explorar (rota entre tiendas) y primero en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
         )}
       </p>
       {prendas?.length ? (

@@ -49,6 +49,27 @@ export function FormPrenda({
   const [detalles, setDetalles] = useState<string[]>(inicial?.detalles ?? []);
   const [detallesNota, setDetallesNota] = useState(inicial?.detallesNota ?? '');
   const [marca, setMarca] = useState(inicial?.marca ?? '');
+  // Marcas que ya existen: se sugieren al escribir para no tener "PUMA", "puma" y "Puma" por separado
+  const [marcas, setMarcas] = useState<string[]>([]);
+  const [escribiendoMarca, setEscribiendoMarca] = useState(false);
+  useEffect(() => {
+    crearClienteNavegador()
+      .from('marcas_catalogo')
+      .select('marca, cantidad')
+      .limit(2000)
+      .then(({ data }) => {
+        const total = new Map<string, { marca: string; n: number }>();
+        for (const m of (data ?? []) as { marca: string; cantidad: number }[]) {
+          const k = m.marca.trim().toLowerCase();
+          const x = total.get(k);
+          if (!x || m.cantidad > x.n) total.set(k, { marca: m.marca.trim(), n: (x?.n ?? 0) + m.cantidad });
+        }
+        setMarcas([...total.values()].sort((a, b) => b.n - a.n).map((x) => x.marca));
+      });
+  }, []);
+  const buscada = marca.trim().toLowerCase();
+  const exacta = marcas.find((m) => m.toLowerCase() === buscada);
+  const sugeridas = buscada && !(exacta && exacta === marca.trim()) ? marcas.filter((m) => m.toLowerCase().includes(buscada)).slice(0, 6) : [];
   const [color, setColor] = useState(inicial?.color ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial?.precioGs ? String(inicial.precioGs) : '');
@@ -265,6 +286,9 @@ export function FormPrenda({
           ))}
           {talle && !talles.includes(talle) && <Chip activo onClick={() => setTalle('')}>{talle}</Chip>}
         </Grupo>
+        {talles.includes('38') && (
+          <p className="-mt-2 text-[12px] text-carbon-500">Camisas y pantalones que vienen por número (36, 38, 40…): elegí el número de la etiqueta.</p>
+        )}
         <Grupo titulo="¿Es nuevo o usado?">
           {ORIGENES_PRENDA.map((o) => (
             <Chip key={o.valor} activo={origen === o.valor} onClick={() => cambiarOrigen(o.valor)}>{o.nombre}</Chip>
@@ -309,7 +333,28 @@ export function FormPrenda({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="etiqueta-campo">Marca (opcional)</span>
-            <input className="campo" value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="Sin marca visible" />
+            <input
+              className="campo"
+              value={marca}
+              onChange={(e) => setMarca(e.target.value)}
+              onFocus={() => setEscribiendoMarca(true)}
+              // Si coincide con una que ya existe (sin importar mayúsculas), queda escrita igual que esa
+              onBlur={() => setTimeout(() => {
+                setEscribiendoMarca(false);
+                if (exacta) setMarca(exacta);
+              }, 150)}
+              placeholder="Sin marca visible"
+              autoComplete="off"
+            />
+            {escribiendoMarca && sugeridas.length > 0 && (
+              <span className="mt-1.5 flex flex-wrap gap-1.5">
+                {sugeridas.map((m) => (
+                  <button key={m} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setMarca(m)} className="chip bg-lavanda text-[12px] font-bold text-violeta">
+                    {m}
+                  </button>
+                ))}
+              </span>
+            )}
           </label>
           <label className="block">
             <span className="etiqueta-campo">Color y material (opcional)</span>

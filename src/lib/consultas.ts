@@ -73,12 +73,11 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   else if (grupos.length > 1) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
   else if (f.orden === 'mayor') consulta = consulta.order('precio_gs', { ascending: false });
-  // Por defecto: primero los productos destacados, después las tiendas de planes pagos, después lo más reciente
-  else
-    consulta = consulta
-      .order('destacada', { ascending: false })
-      .order('vendedor_premium', { ascending: false })
-      .order('publicada_en', { ascending: false });
+  // Por defecto: lo más reciente, sin ventaja por plan (así los Ocasionales no quedan enterrados
+  // cuando haya muchas tiendas pagas). Los destacados van aparte, en una franja limitada (consultarDestacados).
+  // Dentro de una tienda sí van primero sus destacados.
+  else if (f.vendedor) consulta = consulta.order('destacada', { ascending: false }).order('publicada_en', { ascending: false });
+  else consulta = consulta.order('publicada_en', { ascending: false });
   const { data, error } = await consulta.limit(f.limite ?? 60);
   if (error) {
     console.error('catalogo', error.message);
@@ -185,4 +184,25 @@ export async function consultarParaVos(p: Preferencias, limite = 10): Promise<Pr
   if (conTalles.length >= 4 || (!p.talles_ropa.length && !p.talles_calzado.length)) return conTalles;
   const sinTalles = await buscar(false);
   return sinTalles.length > conTalles.length ? sinTalles : conTalles;
+}
+
+/**
+ * Franja de destacados (Explorar y portada): como mucho `limite` prendas y una por tienda,
+ * elegidas al azar entre las destacadas de cada tienda, así rotan y ninguna tienda la acapara.
+ */
+export async function consultarDestacados(f: { categoria?: string; tipo?: string } = {}, limite = 8): Promise<Prenda[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const supabase = crearClienteServidor();
+  let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa').eq('destacada', true);
+  if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
+  if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
+  const { data, error } = await consulta.order('publicada_en', { ascending: false }).limit(300);
+  if (error) {
+    console.error('destacados', error.message);
+    return [];
+  }
+  const mezclar = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+  const porTienda = new Map<string, Prenda>();
+  for (const p of mezclar((data ?? []) as Prenda[])) if (!porTienda.has(p.vendedor_id)) porTienda.set(p.vendedor_id, p);
+  return [...porTienda.values()].slice(0, limite);
 }

@@ -41,7 +41,7 @@ export default async function MiTienda() {
       <FormTienda base={base} slug={v.slug ?? ''} descripcion={v.descripcion_tienda ?? ''} />
       <div className="mt-6">
         {plan.descuento_cantidad ? (
-          <FormDescuento pct2={Number(v.descuento_2_pct ?? 0)} pct3={Number(v.descuento_3_pct ?? 0)} comision={comision} />
+          <FormDescuento pct2={Number(v.descuento_2_pct ?? 0)} pct3={Number(v.descuento_3_pct ?? 0)} pct4={Number(v.descuento_4_pct ?? 0)} comision={comision} />
         ) : (
           <Aviso tipo="info">
             Con tu plan no podés ofrecer descuento por llevar varias prendas. <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>

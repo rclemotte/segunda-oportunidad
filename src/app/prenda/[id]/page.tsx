@@ -14,7 +14,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { consultarSugerencias } from '@/lib/consultas';
-import { textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +44,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   const sugerencias = await consultarSugerencias(prenda);
   // Descuento por cantidad de la tienda (0026); si la migración no corrió, no se muestra
   const { data: desc } = await supabase.rpc('descuentos_cantidad', { p_vendedores: [prenda.vendedor_id] });
-  const escalones = ((desc ?? []) as Escalones[]).map((d) => ({ pct_2: Number(d.pct_2) || 0, pct_3: Number(d.pct_3) || 0 }))[0];
+  const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
 
   // Ofertas: las del comprador por esta prenda, o cuántas pendientes tiene el vendedor
   let ofertas: Oferta[] = [];
@@ -202,6 +202,8 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             disponible={prenda.estado === 'activa'}
             esMia={esMia}
             estado={prenda.estado}
+            escalones={escalones}
+            tienda={prenda.vendedor_alias ? `/tienda/${prenda.vendedor_slug || prenda.vendedor_id}` : null}
           />
         </div>
       </div>

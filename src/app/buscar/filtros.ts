@@ -15,9 +15,11 @@ export type ParamsBusqueda = {
   min?: string;
   max?: string;
   orden?: string;
+  /** '1' = ver todo, sin priorizar los talles e intereses del perfil */
+  todo?: string;
 };
 
-export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'];
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo'];
 
 export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
   const p = new URLSearchParams();
