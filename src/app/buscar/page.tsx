@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { SearchX, X } from 'lucide-react';
-import { CATEGORIAS, COLORES, GENEROS_CALZADO, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
-import { consultarCatalogo, consultarMarcas } from '@/lib/consultas';
+import { SearchX, Sparkles, X } from 'lucide-react';
+import { CATEGORIAS, COLORES, GENEROS_CALZADO, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, limpiarPreferencias, tallesPara, tienePreferencias, tiposPara } from '@/lib/catalogo';
+import { consultarCatalogo, consultarMarcas, consultarParaVos } from '@/lib/consultas';
+import { obtenerSesion } from '@/lib/sesion';
 import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { Vacio } from '@/components/ui/Vacio';
@@ -25,7 +26,13 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   const mezclado = ['', 'premium', 'ofertas'].includes(categoria);
   const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
 
-  const [prendas, marcas] = await Promise.all([
+  // Con talles e intereses cargados y sin filtros, Explorar muestra primero lo de su talle y lo que le interesa
+  const sinFiltros = !['q', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const prefs = process.env.NEXT_PUBLIC_SUPABASE_URL ? limpiarPreferencias((await obtenerSesion()).perfil) : limpiarPreferencias(null);
+  const conPerfil = sinFiltros && tienePreferencias(prefs);
+  const modoParaVos = conPerfil && sp.todo !== '1';
+
+  const [todas, marcas, paraVos] = await Promise.all([
     consultarCatalogo({
       q: sp.q,
       categoria: sp.categoria,
@@ -42,7 +49,12 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
     }),
     consultarMarcas(sp.categoria),
+    modoParaVos ? consultarParaVos(prefs, 60) : Promise.resolve([]),
   ]);
+  // Modo "Para vos": lo suyo primero y, si es poco, el resto debajo
+  const ids = new Set(paraVos.map((p) => p.id));
+  const resto = modoParaVos ? todas.filter((p) => !ids.has(p.id)) : [];
+  const prendas = modoParaVos ? paraVos : todas;
 
   const titulo = sp.q
     ? `“${sp.q}”`
@@ -130,13 +142,31 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
         </FilaChips>
       </div>
 
+      {conPerfil && (
+        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-lavanda px-4 py-2.5 text-[13px] text-violeta">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span className="flex-1">{modoParaVos ? 'Te mostramos primero lo de tu talle y lo que te interesa.' : 'Estás viendo todas las prendas.'}</span>
+          <Link href={modoParaVos ? '/buscar?todo=1' : '/buscar'} scroll={false} className="shrink-0 font-bold underline underline-offset-2">
+            {modoParaVos ? 'Ver todo' : 'Ver lo mío'}
+          </Link>
+          <Link href="/cuenta/preferencias" className="shrink-0 font-bold">
+            Cambiar
+          </Link>
+        </div>
+      )}
       <p className="mb-3 mt-5 text-sm text-carbon-500">
-        {prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}
+        {modoParaVos && !prendas.length ? 'Todavía no hay prendas de tu talle e intereses.' : prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}
       </p>
-      {prendas.length ? (
+      {modoParaVos && !prendas.length && resto.length ? null : prendas.length ? (
         <GrillaPrendas prendas={prendas} />
       ) : (
         <Vacio icono={SearchX} titulo="No encontramos prendas" texto="Probá con otra búsqueda o sacá algún filtro." accion={{ href: '/buscar', label: 'Ver todo' }} />
+      )}
+      {modoParaVos && prendas.length < 12 && resto.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-extrabold text-violeta">Más prendas</h2>
+          <GrillaPrendas prendas={resto} />
+        </section>
       )}
     </div>
   );
