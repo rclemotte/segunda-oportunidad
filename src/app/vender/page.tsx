@@ -11,6 +11,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormVendedor } from './FormVendedor';
+import { SubirDePlan } from './SubirDePlan';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Vender' };
@@ -72,6 +73,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     planDelVendedor(supabase, vendedor),
   ]);
 
+  const { data: ajustePrueba } = await supabase.from('ajustes').select('valor').eq('clave', 'dias_prueba').maybeSingle();
   const { count: ofertasPendientes } = await supabase
     .from('ofertas')
     .select('id', { count: 'exact', head: true })
@@ -143,6 +145,18 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <Aviso tipo="alerta">Estamos verificando tu nueva cuenta de cobro.</Aviso>
         )}
       </div>
+
+      {plan === 'ninguno' && (
+        <SubirDePlan
+          actual={datosPlan}
+          habitual={planes.emprende}
+          profesional={planes.pro}
+          publicadas={publicadas ?? 0}
+          vencidas={vencidas ?? 0}
+          puedeProbar={!vendedor.prueba_usada_en}
+          diasPrueba={Number(ajustePrueba?.valor) || 15}
+        />
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Link href="/vender/publicar" className="btn-lima h-14">
