@@ -95,8 +95,8 @@ export async function guardarTienda(slug: string, descripcion: string): Promise<
   return { slug: data.slug };
 }
 
-/** Descuento por cantidad de la tienda (0026): % al llevar 2 prendas y % al llevar 3 o más. */
-export async function guardarDescuentoCantidad(pct2: number, pct3: number): Promise<{ error?: string }> {
+/** Descuento por cantidad de la tienda (0026, 0028): % al llevar 2, 3 o más y 4 o más prendas. */
+export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 = 0): Promise<{ error?: string }> {
   const supabase = crearClienteServidor();
   const {
     data: { user },
@@ -104,9 +104,16 @@ export async function guardarDescuentoCantidad(pct2: number, pct3: number): Prom
   if (!user) return { error: 'Tu sesión expiró.' };
   const a = Math.round(Number(pct2) || 0);
   const b = Math.round(Number(pct3) || 0);
-  if (a < 0 || a > 20 || b < 0 || b > 20) return { error: 'Cada descuento va de 0% a 20%.' };
-  if (b > 0 && b < a) return { error: 'El descuento por 3 o más prendas no puede ser menor que el de 2.' };
-  const { error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b }).eq('perfil_id', user.id);
+  const c = Math.round(Number(pct4) || 0);
+  if ([a, b, c].some((x) => x < 0 || x > 20)) return { error: 'Cada descuento va de 0% a 20%.' };
+  if (b > 0 && b < a) return { error: 'El descuento por 3 prendas no puede ser menor que el de 2.' };
+  if (c > 0 && c < Math.max(a, b)) return { error: 'El descuento por 4 o más prendas no puede ser menor que los anteriores.' };
+  // descuento_4_pct es de 0028: si la migración no corrió, se guardan solo los dos primeros
+  let { error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b, descuento_4_pct: c }).eq('perfil_id', user.id);
+  if (error && /descuento_4_pct/.test(error.message)) {
+    if (c > 0) return { error: 'Falta actualizar la base para el descuento por 4 prendas. Avisá al administrador.' };
+    ({ error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b }).eq('perfil_id', user.id));
+  }
   if (error) return { error: error.message };
   revalidatePath('/vender/tienda');
   return {};

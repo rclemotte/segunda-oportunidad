@@ -158,7 +158,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         />
       )}
 
-      {datosPlan.descuento_cantidad && !Number(vendedor.descuento_2_pct) && !Number(vendedor.descuento_3_pct) && (
+      {datosPlan.descuento_cantidad && !Number(vendedor.descuento_2_pct) && !Number(vendedor.descuento_3_pct) && !Number(vendedor.descuento_4_pct) && (
         <Link href="/vender/tienda" className="tarjeta mt-4 flex items-center gap-3 border-2 border-dashed border-violeta-400 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
             <Tag className="h-5 w-5" />
@@ -166,7 +166,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <span className="min-w-0 flex-1 text-sm">
             <span className="block font-bold text-violeta">Vendé más prendas por compra</span>
             <span className="block text-carbon-500">
-              Ofrecé 5% en la 2ª prenda y 10% desde la 3ª. Sale en tus prendas y en el carrito, y el comprador paga un solo envío.
+              Ofrecé 5% por 2 prendas, 10% por 3 y 15% por 4 o más. Sale en tus prendas y en el carrito, y el comprador paga un solo envío.
             </span>
           </span>
           <ChevronRight className="h-5 w-5 text-violeta" />
