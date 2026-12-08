@@ -202,6 +202,8 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             disponible={prenda.estado === 'activa'}
             esMia={esMia}
             estado={prenda.estado}
+            escalones={escalones}
+            tienda={prenda.vendedor_alias ? `/tienda/${prenda.vendedor_slug || prenda.vendedor_id}` : null}
           />
         </div>
       </div>

@@ -56,7 +56,7 @@ export function FormDescuento({ pct2: p2, pct3: p3, comision }: { pct2: number; 
           <input className="campo" inputMode="numeric" value={pct3} onChange={(e) => setPct3(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="0" />
         </label>
       </div>
-      <p className="text-[12px] text-carbon-500">Sugerencia: 3% por 2 prendas y 5% por 3 o más. Máximo 20%.</p>
+      <p className="text-[12px] text-carbon-500">Sugerencia: 5% por 2 prendas y 10% por 3 o más (lo que más funciona para que te lleven varias). Máximo 20%.</p>
       {efectivo3 > 0 && (
         <div className="rounded-2xl bg-fondo p-3 text-[13px]">
           <p className="font-bold">Ejemplo: te compran 3 prendas de {gs(50000)}</p>

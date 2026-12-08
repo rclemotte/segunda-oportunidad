@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, TrendingUp, Wallet } from 'lucide-react';
+import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, Tag, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
@@ -156,6 +156,21 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           puedeProbar={!vendedor.prueba_usada_en}
           diasPrueba={Number(ajustePrueba?.valor) || 15}
         />
+      )}
+
+      {datosPlan.descuento_cantidad && !Number(vendedor.descuento_2_pct) && !Number(vendedor.descuento_3_pct) && (
+        <Link href="/vender/tienda" className="tarjeta mt-4 flex items-center gap-3 border-2 border-dashed border-violeta-400 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+            <Tag className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block font-bold text-violeta">Vendé más prendas por compra</span>
+            <span className="block text-carbon-500">
+              Ofrecé 5% en la 2ª prenda y 10% desde la 3ª. Sale en tus prendas y en el carrito, y el comprador paga un solo envío.
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-violeta" />
+        </Link>
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
