@@ -328,3 +328,37 @@ export function planVigente(plan: string | null | undefined, venceEn: string | n
   if ((plan === 'emprende' || plan === 'pro' || plan === 'business') && venceEn && new Date(venceEn).getTime() > Date.now()) return plan;
   return 'ninguno';
 }
+
+// Preferencias del perfil (0025): para quién busca, talles e intereses. Se piden en el registro.
+export const GENEROS_PERFIL = [
+  { valor: 'mujer', nombre: 'Mujer' },
+  { valor: 'hombre', nombre: 'Hombre' },
+  { valor: 'ninos', nombre: 'Niños' },
+] as const;
+export const TALLES_ROPA_PERFIL = TALLES_ROPA.filter((t) => t !== 'Único');
+/** Intereses = tipos de prenda (sin "Otro") */
+export const INTERESES = TIPOS_PRENDA.filter((t) => t.valor !== 'otro');
+
+export type Preferencias = {
+  generos: string[];
+  talles_ropa: string[];
+  talles_calzado: string[];
+  intereses: string[];
+};
+export const PREFERENCIAS_VACIAS: Preferencias = { generos: [], talles_ropa: [], talles_calzado: [], intereses: [] };
+
+/** Deja solo valores válidos (lo que llega del formulario no es confiable) */
+export function limpiarPreferencias(p: Partial<Preferencias> | null | undefined): Preferencias {
+  const filtrar = (xs: unknown, validos: readonly string[], max: number) =>
+    Array.from(new Set(Array.isArray(xs) ? xs.filter((x): x is string => typeof x === 'string' && validos.includes(x)) : [])).slice(0, max);
+  return {
+    generos: filtrar(p?.generos, GENEROS_PERFIL.map((g) => g.valor), 3),
+    talles_ropa: filtrar(p?.talles_ropa, TALLES_ROPA_PERFIL, 10),
+    talles_calzado: filtrar(p?.talles_calzado, TALLES_CALZADO, 12),
+    intereses: filtrar(p?.intereses, INTERESES.map((t) => t.valor), 40),
+  };
+}
+
+export function tienePreferencias(p: Preferencias) {
+  return p.generos.length + p.talles_ropa.length + p.talles_calzado.length + p.intereses.length > 0;
+}

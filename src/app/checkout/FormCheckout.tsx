@@ -24,12 +24,16 @@ export function FormCheckout({
   cuenta,
   nombreInicial,
   telefonoInicial,
+  departamentoInicial = 'Central',
+  ciudadInicial = '',
 }: {
   usuarioId: string;
   tarifas: Tarifa[];
   cuenta: Cuenta;
   nombreInicial: string;
   telefonoInicial: string;
+  departamentoInicial?: string;
+  ciudadInicial?: string;
 }) {
   const { carrito, vaciar, listo } = useTienda();
   const router = useRouter();
@@ -37,7 +41,7 @@ export function FormCheckout({
   const [elegido, setElegido] = useState('');
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
-  const [dir, setDir] = useState({ departamento: 'Central', ciudad: '', barrio: '', calle: '', referencia: '' });
+  const [dir, setDir] = useState({ departamento: departamentoInicial, ciudad: ciudadInicial, barrio: '', calle: '', referencia: '' });
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');

@@ -31,7 +31,7 @@ type Venta = {
 export default async function Vender({ searchParams }: { searchParams: { guardado?: string; plan?: string } }) {
   // Plan elegido al registrarse: viene en el link o quedó guardado en la cuenta
   const pedido = searchParams.plan ?? null;
-  const { supabase, user } = await requerirSesion(pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
+  const { supabase, user, perfil } = await requerirSesion(pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
   await requerirContrato(supabase, pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
   const { data: vendedor } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
 
@@ -51,7 +51,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
             </Aviso>
           </div>
         )}
-        <FormVendedor usuarioId={user.id} inicial={{}} planElegido={elegido && elegido.precio_gs > 0 ? elegido.codigo : null} />
+        <FormVendedor usuarioId={user.id} inicial={{ departamento: perfil?.departamento || undefined, ciudad: perfil?.ciudad || undefined }} planElegido={elegido && elegido.precio_gs > 0 ? elegido.codigo : null} />
       </div>
     );
   }
