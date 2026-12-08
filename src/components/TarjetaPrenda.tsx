@@ -17,10 +17,9 @@ export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
           className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${vendida ? 'opacity-60' : ''}`}
         />
         <BotonFavorito id={prenda.id} className="absolute right-2 top-2" />
-        {!vendida && (prenda.destacada || prenda.vendedor_premium) && (
-          <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">
-            {prenda.destacada ? 'Destacado' : 'Tienda destacada'}
-          </span>
+        {/* Solo lo que el vendedor marcó con la estrella (el plan ya no marca todas sus prendas) */}
+        {!vendida && prenda.destacada && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacado</span>
         )}
         {vendida && (
           <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">

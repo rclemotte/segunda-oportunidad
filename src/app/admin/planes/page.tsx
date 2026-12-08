@@ -9,7 +9,7 @@ const OPCIONES = [
   { k: 'muestra_tienda', label: 'Tienda propia (nombre visible y /tienda/nombre)' },
   { k: 'inventario', label: 'Inventario (stock, SKU, costo)' },
   { k: 'punto_venta', label: 'Punto de venta, caja y clientes' },
-  { k: 'destaca', label: 'Sale primero y en "Tiendas de tu ciudad"' },
+  { k: 'destaca', label: 'Aparece en "Tiendas de tu ciudad" y en la portada' },
   { k: 'tendencias', label: 'Panel de tendencias' },
   { k: 'revende', label: 'Puede revender en Mayoristas' },
   { k: 'descuento_cantidad', label: 'Puede ofrecer descuento por llevar varias prendas' },

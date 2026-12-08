@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { SearchX, Sparkles, X } from 'lucide-react';
 import { CATEGORIAS, COLORES, GENEROS_CALZADO, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, limpiarPreferencias, tallesPara, tienePreferencias, tiposPara } from '@/lib/catalogo';
-import { consultarCatalogo, consultarMarcas, consultarParaVos } from '@/lib/consultas';
+import { consultarCatalogo, consultarDestacados, consultarMarcas, consultarParaVos } from '@/lib/consultas';
+import { TarjetaPrenda } from '@/components/TarjetaPrenda';
 import { obtenerSesion } from '@/lib/sesion';
 import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
@@ -32,7 +33,9 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   const conPerfil = sinFiltros && tienePreferencias(prefs);
   const modoParaVos = conPerfil && sp.todo !== '1';
 
-  const [todas, marcas, paraVos] = await Promise.all([
+  // Franja de destacados: sin búsqueda de texto ni filtros finos, solo por categoría y tipo
+  const conFranja = !['q', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const [todas, marcas, paraVos, destacados] = await Promise.all([
     consultarCatalogo({
       q: sp.q,
       categoria: sp.categoria,
@@ -50,6 +53,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
     }),
     consultarMarcas(sp.categoria),
     modoParaVos ? consultarParaVos(prefs, 60) : Promise.resolve([]),
+    conFranja ? consultarDestacados({ categoria: sp.categoria, tipo }) : Promise.resolve([]),
   ]);
   // Modo "Para vos": lo suyo primero y, si es poco, el resto debajo
   const ids = new Set(paraVos.map((p) => p.id));
@@ -142,6 +146,18 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
         </FilaChips>
       </div>
 
+      {destacados.length > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-violeta">Destacados</h2>
+          <div className="sin-scroll -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:px-0">
+            {destacados.map((p) => (
+              <div key={p.id} className="w-36 shrink-0 md:w-44">
+                <TarjetaPrenda prenda={p} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {conPerfil && (
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-lavanda px-4 py-2.5 text-[13px] text-violeta">
           <Sparkles className="h-4 w-4 shrink-0" />

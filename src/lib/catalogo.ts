@@ -313,7 +313,7 @@ export function beneficiosPlan(p: Plan): string[] {
   if (p.punto_venta) b.push('Punto de venta, caja y clientes (ventas del local sin comisión)');
   if (p.descuento_cantidad) b.push('Descuento por llevar varias prendas (lo elegís vos)');
   if (p.max_destacados > 0) b.push(`${p.max_destacados} productos destacados`);
-  if (p.destaca) b.push('Tus productos salen primero y aparecés en "Tiendas de tu ciudad"');
+  if (p.destaca) b.push('Aparecés en "Tiendas de tu ciudad" y en la portada');
   if (p.tendencias) b.push('Panel de tendencias y precios del mercado');
   if (p.revende) b.push('Mayoristas: revendé sin comprar stock');
   if (p.vence_publicacion) b.push(`Cada publicación dura ${p.dias_publicacion} días y la renovás con un toque`);
