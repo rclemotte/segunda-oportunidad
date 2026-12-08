@@ -1,6 +1,6 @@
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Prenda, Tienda } from '@/lib/tipos';
-import { COLORES } from '@/lib/catalogo';
+import { COLORES, GENEROS_PERFIL, tienePreferencias, type Preferencias } from '@/lib/catalogo';
 
 export type FiltrosCatalogo = {
   q?: string;
@@ -142,4 +142,47 @@ export function normalizarCiudad(c: string) {
 
 export function mismaCiudad(a: string, b: string) {
   return normalizarCiudad(a) === normalizarCiudad(b);
+}
+
+/** Lista para filtros de PostgREST: cada valor entre comillas ("US 8.5", "EUR 38") */
+function listaPgrst(xs: string[]) {
+  return `(${xs.map((x) => `"${x.replace(/["\\]/g, '')}"`).join(',')})`;
+}
+
+/**
+ * "Para vos" (0025): prendas de su talle, para quien busca y de lo que le interesa.
+ * Si con los talles salen pocas, prueba sin talles. Sin preferencias devuelve [].
+ */
+export async function consultarParaVos(p: Preferencias, limite = 10): Promise<Prenda[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !tienePreferencias(p)) return [];
+  const supabase = crearClienteServidor();
+
+  const buscar = async (conTalles: boolean) => {
+    let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa');
+    if (p.intereses.length) consulta = consulta.in('tipo', p.intereses);
+    const grupos: string[] = [];
+    if (p.generos.length) {
+      // Saca las categorías de los otros (Mujer/Hombre/Niños) y el calzado que no es para quien busca
+      const otras = GENEROS_PERFIL.map((g) => g.valor).filter((g) => !p.generos.includes(g));
+      if (otras.length) grupos.push(`categoria.not.in.(${otras.join(',')})`);
+      const generosCalzado = p.generos.filter((g) => g !== 'ninos');
+      if (generosCalzado.length) grupos.push(`categoria.neq.calzados,genero.in.${listaPgrst([...generosCalzado, 'unisex', ''])}`);
+    }
+    if (conTalles) {
+      if (p.talles_ropa.length) grupos.push(`categoria.in.(calzados,accesorios),talle.in.${listaPgrst([...p.talles_ropa, 'Único'])}`);
+      if (p.talles_calzado.length) grupos.push(`categoria.neq.calzados,talle.in.${listaPgrst(p.talles_calzado)}`);
+    }
+    if (grupos.length) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
+    const { data, error } = await consulta.order('publicada_en', { ascending: false }).limit(limite);
+    if (error) {
+      console.error('para vos', error.message);
+      return [];
+    }
+    return (data ?? []) as Prenda[];
+  };
+
+  const conTalles = await buscar(true);
+  if (conTalles.length >= 4 || (!p.talles_ropa.length && !p.talles_calzado.length)) return conTalles;
+  const sinTalles = await buscar(false);
+  return sinTalles.length > conTalles.length ? sinTalles : conTalles;
 }

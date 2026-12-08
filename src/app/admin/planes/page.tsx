@@ -12,6 +12,7 @@ const OPCIONES = [
   { k: 'destaca', label: 'Sale primero y en "Tiendas de tu ciudad"' },
   { k: 'tendencias', label: 'Panel de tendencias' },
   { k: 'revende', label: 'Puede revender en Mayoristas' },
+  { k: 'descuento_cantidad', label: 'Puede ofrecer descuento por llevar varias prendas' },
   { k: 'vence_publicacion', label: 'Las publicaciones vencen (a los días de arriba)' },
 ] as const;
 

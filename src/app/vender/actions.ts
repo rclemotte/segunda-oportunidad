@@ -94,3 +94,20 @@ export async function guardarTienda(slug: string, descripcion: string): Promise<
   revalidatePath(`/tienda/${data.slug}`);
   return { slug: data.slug };
 }
+
+/** Descuento por cantidad de la tienda (0026): % al llevar 2 prendas y % al llevar 3 o más. */
+export async function guardarDescuentoCantidad(pct2: number, pct3: number): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const a = Math.round(Number(pct2) || 0);
+  const b = Math.round(Number(pct3) || 0);
+  if (a < 0 || a > 20 || b < 0 || b > 20) return { error: 'Cada descuento va de 0% a 20%.' };
+  if (b > 0 && b < a) return { error: 'El descuento por 3 o más prendas no puede ser menor que el de 2.' };
+  const { error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b }).eq('perfil_id', user.id);
+  if (error) return { error: error.message };
+  revalidatePath('/vender/tienda');
+  return {};
+}

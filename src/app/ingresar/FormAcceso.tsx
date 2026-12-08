@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useFormState, useFormStatus } from 'react-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { Logo } from '@/components/Logo';
 import { ingresar, registrarse } from './actions';
 import { ElegirPerfil, type OpcionesPerfil, type Uso } from './ElegirPerfil';
+import { CamposUbicacion, ElegirPreferencias } from '@/components/ElegirPreferencias';
+import { PREFERENCIAS_VACIAS, type Preferencias } from '@/lib/catalogo';
 
 type Estado = { error?: string; ok?: string } | undefined;
 
@@ -26,25 +29,43 @@ export function FormAcceso({
   const accion = modo === 'ingresar' ? ingresar : registrarse;
   const [estado, enviar] = useFormState<Estado, FormData>(accion as (s: Estado, fd: FormData) => Promise<Estado>, undefined);
   const form = useRef<HTMLFormElement>(null);
-  // Registro en dos pasos: 1) datos de la cuenta · 2) ¿comprar o vender? (y con qué plan)
+  // Registro en tres pasos: 1) datos de la cuenta y ubicación · 2) ¿comprar o vender? (y con qué plan)
+  // · 3) talles e intereses (opcional, se puede saltear)
   const conPasos = modo === 'registro' && !!opciones;
-  const [paso, setPaso] = useState<1 | 2>(1);
+  const [paso, setPaso] = useState<1 | 2 | 3>(1);
+  const [prefs, setPrefs] = useState<Preferencias>(PREFERENCIAS_VACIAS);
   // Uso: solo comprar, solo vender o las dos cosas. Vender (o ambas) pide elegir plan.
   const [uso, setUso] = useState<Uso>('comprar');
   const [plan, setPlan] = useState(opciones?.planes[0]?.codigo ?? 'ninguno');
   const perfil = uso === 'comprar' ? 'comprador' : plan;
 
   function siguiente() {
-    if (form.current?.reportValidity()) setPaso(2);
+    if (paso === 1 && form.current?.reportValidity()) setPaso(2);
+    else if (paso === 2) setPaso(3);
+  }
+
+  function saltar() {
+    flushSync(() => setPrefs(PREFERENCIAS_VACIAS));
+    form.current?.requestSubmit();
   }
 
   const enPaso2 = conPasos && paso === 2;
+  const enPaso3 = conPasos && paso === 3;
+  const ancho = enPaso2 ? 'max-w-3xl' : enPaso3 ? 'max-w-xl' : 'max-w-md';
 
   return (
-    <div className={`contenedor flex flex-col items-center pt-8 md:pt-14 ${enPaso2 ? 'max-w-3xl' : 'max-w-md'}`}>
+    <div className={`contenedor flex flex-col items-center pt-8 md:pt-14 ${ancho}`}>
       <Logo />
       <div className="tarjeta mt-6 w-full p-6">
-        {enPaso2 ? (
+        {enPaso3 ? (
+          <>
+            <button type="button" onClick={() => setPaso(2)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-bold text-violeta">
+              <ArrowLeft className="h-4 w-4" /> Volver
+            </button>
+            <h1 className="text-2xl font-extrabold text-violeta">Contanos qué te gusta</h1>
+            <p className="mb-5 text-sm text-carbon-500">Así te mostramos primero lo que es de tu talle y te interesa. Es opcional y lo podés cambiar en Mi cuenta.</p>
+          </>
+        ) : enPaso2 ? (
           <>
             <button type="button" onClick={() => setPaso(1)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-bold text-violeta">
               <ArrowLeft className="h-4 w-4" /> Volver a mis datos
@@ -61,7 +82,7 @@ export function FormAcceso({
           </>
         )}
         {conPasos && !estado?.ok && (
-          <p className="-mt-3 mb-4 text-[12px] font-bold uppercase tracking-wide text-carbon-300">Paso {paso} de 2</p>
+          <p className="-mt-3 mb-4 text-[12px] font-bold uppercase tracking-wide text-carbon-300">Paso {paso} de 3</p>
         )}
         {estado?.ok ? (
           <Aviso tipo="ok">{estado.ok}</Aviso>
@@ -71,8 +92,8 @@ export function FormAcceso({
             action={enviar}
             className="space-y-3"
             onSubmit={(e) => {
-              // Enter en el paso 1 = Siguiente, no crear la cuenta todavía
-              if (conPasos && paso === 1) {
+              // Enter en los pasos 1 y 2 = Siguiente, no crear la cuenta todavía
+              if (conPasos && paso < 3) {
                 e.preventDefault();
                 siguiente();
               }
@@ -82,7 +103,7 @@ export function FormAcceso({
             <input type="hidden" name="perfil" value={conPasos ? perfil : 'comprador'} />
             <input type="hidden" name="uso" value={conPasos ? uso : 'comprar'} />
             {/* Paso 1: se oculta (sin desmontar) para que los datos viajen con el formulario */}
-            <div className={`space-y-3 ${enPaso2 ? 'hidden' : ''}`}>
+            <div className={`space-y-3 ${conPasos && paso !== 1 ? 'hidden' : ''}`}>
             {linkVencido && !estado?.error && (
               <Aviso tipo="alerta">El link ya no es válido o venció. Ingresá o pedí uno nuevo.</Aviso>
             )}
@@ -96,6 +117,7 @@ export function FormAcceso({
               <span className="etiqueta-campo">Email</span>
               <input name="email" type="email" className="campo" autoComplete="email" required />
             </label>
+            {conPasos && <CamposUbicacion />}
             <label className="block">
               <span className="etiqueta-campo">Contraseña</span>
               <input
@@ -128,15 +150,23 @@ export function FormAcceso({
             )}
             </div>
             {enPaso2 && <ElegirPerfil opciones={opciones!} uso={uso} onUso={setUso} plan={plan} onPlan={setPlan} />}
+            {enPaso3 && <ElegirPreferencias valor={prefs} onCambio={setPrefs} />}
             {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
-            {conPasos && paso === 1 ? (
+            {conPasos && paso < 3 ? (
               <button type="button" onClick={siguiente} className="btn-primario w-full">
                 Siguiente
               </button>
             ) : (
-              <Boton
-                texto={modo === 'ingresar' ? 'Ingresar' : !conPasos || perfil === 'comprador' ? 'Crear cuenta' : `Crear cuenta y seguir con ${opciones!.planes.find((p) => p.codigo === perfil)?.nombre ?? 'el plan'}`}
-              />
+              <>
+                <Boton
+                  texto={modo === 'ingresar' ? 'Ingresar' : !conPasos || perfil === 'comprador' ? 'Crear cuenta' : `Crear cuenta y seguir con ${opciones!.planes.find((p) => p.codigo === perfil)?.nombre ?? 'el plan'}`}
+                />
+                {enPaso3 && (
+                  <button type="button" onClick={saltar} className="w-full py-1 text-[13px] font-bold text-carbon-500">
+                    Saltar este paso
+                  </button>
+                )}
+              </>
             )}
           </form>
         )}

@@ -7,6 +7,13 @@ export type Perfil = {
   email: string | null;
   telefono: string | null;
   rol: 'usuario' | 'admin' | 'logistica';
+  // 0025 (pueden faltar si la migración no corrió)
+  departamento?: string;
+  ciudad?: string;
+  generos?: string[];
+  talles_ropa?: string[];
+  talles_calzado?: string[];
+  intereses?: string[];
 };
 
 export async function obtenerSesion() {

@@ -10,6 +10,7 @@ import { TiendaProvider } from '@/components/TiendaProvider';
 import { Encabezado } from '@/components/Encabezado';
 import { BarraInferior } from '@/components/BarraInferior';
 import { Pie } from '@/components/Pie';
+import { AvisoInstalarApp } from '@/components/InstalarApp';
 import { obtenerSesion } from '@/lib/sesion';
 
 export const metadata: Metadata = {
@@ -51,6 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="pb-28 md:pb-12">{children}</main>
           <Pie />
           <BarraInferior />
+          <AvisoInstalarApp />
         </TiendaProvider>
       </body>
     </html>
