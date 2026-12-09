@@ -13,6 +13,7 @@ import { Titulo } from '@/components/ui/Titulo';
 import { FormVendedor } from './FormVendedor';
 import { SubirDePlan } from './SubirDePlan';
 import { estadoSuspension, NOMBRE_SANCION, type Falta } from '@/lib/faltas';
+import { TarjetaFundadora } from './TarjetaFundadora';
 import { Indicadores, type PedidoIndicador, type PrendaIndicador } from './Indicadores';
 
 export const dynamic = 'force-dynamic';
@@ -184,6 +185,20 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <Aviso tipo="alerta">Estamos verificando tu nueva cuenta de cobro.</Aviso>
         )}
       </div>
+
+      {vendedor.fundadora_desde && vendedor.fundadora_hasta && (
+        <TarjetaFundadora
+          desde={vendedor.fundadora_desde}
+          hasta={vendedor.fundadora_hasta}
+          vendidoEnElPeriodo={pedidosIndicador
+            .filter((x) => x.estado !== 'cancelado' && x.creado_en >= vendedor.fundadora_desde && x.creado_en <= vendedor.fundadora_hasta)
+            .reduce((s, x) => s + x.subtotal_gs, 0)}
+          comisionGratis={planes.ninguno.comision_pct}
+          comisionPro={planes.pro.comision_pct}
+          nombrePro={planes.pro.nombre}
+          ahora={Date.now()}
+        />
+      )}
 
       <Indicadores
         prendas={(prendasInd ?? []) as PrendaIndicador[]}

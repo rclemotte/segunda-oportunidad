@@ -44,6 +44,7 @@ export type Tienda = {
   ciudad: string;
   verificada: boolean;
   premium: boolean;
+  fundadora?: boolean;
   prendas_activas: number;
   creado_en: string;
   slug: string;

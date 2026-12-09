@@ -1,11 +1,11 @@
-import { Inbox } from 'lucide-react';
+import { Inbox, Star } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha } from '@/lib/format';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
-import { anularFalta, aprobarVendedor, levantarSuspension, rechazarVendedor, registrarFalta, verificarCuenta } from '../actions';
+import { anularFalta, aprobarVendedor, hacerFundadora, levantarSuspension, rechazarVendedor, registrarFalta, verificarCuenta } from '../actions';
 import { estadoSuspension, NOMBRE_SANCION, type Falta } from '@/lib/faltas';
 
 type V = {
@@ -17,6 +17,8 @@ type V = {
   creado_en: string;
   suspendido_hasta?: string | null;
   suspension_definitiva?: boolean | null;
+  fundadora_desde?: string | null;
+  fundadora_hasta?: string | null;
   vendedores_privado: { nombre_completo: string; ci_numero: string; whatsapp: string; ci_frente_path: string | null; ci_dorso_path: string | null } | null;
   cuentas_cobro: { banco: string; tipo_cuenta: string; numero_cuenta: string; titular: string; ci_titular: string; verificada: boolean } | null;
 };
@@ -30,6 +32,7 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
     .select('*, vendedores_privado(nombre_completo, ci_numero, whatsapp, ci_frente_path, ci_dorso_path), cuentas_cobro(banco, tipo_cuenta, numero_cuenta, titular, ci_titular, verificada)')
     .order('creado_en', { ascending: false });
   if (searchParams.ver === 'suspendidos') q = q.or(`suspension_definitiva.eq.true,suspendido_hasta.gt.${new Date().toISOString()}`);
+  else if (searchParams.ver === 'fundadoras') q = q.not('fundadora_desde', 'is', null);
   else if (searchParams.ver !== 'todos') q = q.eq('estado_kyc', 'pendiente');
   const { data } = await q;
   const vendedores = (data ?? []) as unknown as V[];
@@ -57,8 +60,9 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
         <a href="/admin/vendedores" className={`chip ${searchParams.ver !== 'todos' ? 'chip-activo' : ''}`}>Por aprobar</a>
         <a href="/admin/vendedores?ver=todos" className={`chip ${searchParams.ver === 'todos' ? 'chip-activo' : ''}`}>Todos</a>
         <a href="/admin/vendedores?ver=suspendidos" className={`chip ${searchParams.ver === 'suspendidos' ? 'chip-activo' : ''}`}>Suspendidos</a>
+        <a href="/admin/vendedores?ver=fundadoras" className={`chip ${searchParams.ver === 'fundadoras' ? 'chip-activo' : ''}`}>Tiendas Fundadoras</a>
       </div>
-      {!vendedores.length && <Vacio icono={Inbox} titulo={searchParams.ver === 'suspendidos' ? 'No hay vendedores suspendidos' : 'No hay vendedores por aprobar'} />}
+      {!vendedores.length && <Vacio icono={Inbox} titulo={searchParams.ver === 'suspendidos' ? 'No hay vendedores suspendidos' : searchParams.ver === 'fundadoras' ? 'Todavía no hay Tiendas Fundadoras' : 'No hay vendedores por aprobar'} />}
       {vendedores.map((v, i) => {
         const p = v.vendedores_privado;
         const c = v.cuentas_cobro;
@@ -75,6 +79,11 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
                 <Etiqueta tono={TONO[v.estado_kyc as keyof typeof TONO]}>{v.estado_kyc}</Etiqueta>
               </div>
               <p className="text-carbon-500">{v.ciudad} · desde {fecha(v.creado_en)}</p>
+              {v.fundadora_desde && (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-lima px-3 py-1 text-[12px] font-extrabold text-violeta">
+                  <Star className="h-3.5 w-3.5" /> Tienda Fundadora · Profesional gratis hasta el {fecha(v.fundadora_hasta!)}
+                </p>
+              )}
               <dl className="mt-3 grid grid-cols-[130px_1fr] gap-y-1">
                 <dt className="text-carbon-500">Nombre</dt><dd className="font-semibold">{p?.nombre_completo}</dd>
                 <dt className="text-carbon-500">Cédula</dt><dd className="font-semibold">{p?.ci_numero}</dd>
@@ -120,6 +129,15 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
                   clase="btn-secundario h-10 px-4 text-sm"
                   pedirTexto={`Falta ${vigentes.length + 1} de ${v.alias}: ${vigentes.length + 1 >= 3 ? 'suspensión definitiva' : vigentes.length + 1 === 2 ? 'suspensión de 7 días' : 'amonestación'}. ¿Qué pasó? (lo ve el vendedor)`}
                 />
+                {v.estado_kyc === 'aprobado' && !v.fundadora_desde && !susp.suspendido && (
+                  <BotonAccion
+                    accion={hacerFundadora}
+                    args={[v.perfil_id]}
+                    texto="Hacer Tienda Fundadora (60 días gratis)"
+                    clase="btn-secundario h-10 px-4 text-sm"
+                    confirmar={`¿Regalarle a ${v.alias} 60 días del plan Profesional? Se puede una sola vez por tienda y cuenta como su prueba gratis.`}
+                  />
+                )}
                 {susp.suspendido && <BotonAccion accion={levantarSuspension} args={[v.perfil_id]} texto="Levantar suspensión" clase="btn-secundario h-10 px-4 text-sm" confirmar="¿Levantar la suspensión? Las faltas quedan como antecedente." />}
               </div>
             </div>

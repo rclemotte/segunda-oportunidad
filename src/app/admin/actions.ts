@@ -171,3 +171,7 @@ export async function anularFalta(faltaId: string, motivo: string) {
 export async function levantarSuspension(vendedorId: string) {
   return rpc('levantar_suspension', { p_vendedor: vendedorId });
 }
+
+export async function hacerFundadora(vendedorId: string) {
+  return rpc('hacer_fundadora', { p_vendedor: vendedorId });
+}
