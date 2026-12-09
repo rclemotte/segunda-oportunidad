@@ -71,7 +71,9 @@ export function BotonComprar({
         <span className="flex-1">
           {yaEsta && proximo ? (
             <>
-              Sumá {proximo.faltan} {proximo.faltan === 1 ? 'prenda más' : 'prendas más'} de esta tienda y ahorrás {proximo.pct}%
+              {proximo.faltan === 1
+                ? `Agregá otra prenda de esta tienda y obtené ${proximo.pct}% OFF en ella`
+                : `Sumá ${proximo.faltan} prendas más de esta tienda: la ${proximo.posicion}ª tiene ${proximo.pct}% OFF`}
               {tienda && (
                 <>
                   {' · '}

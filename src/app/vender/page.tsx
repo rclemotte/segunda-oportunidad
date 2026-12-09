@@ -213,7 +213,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <span className="min-w-0 flex-1 text-sm">
             <span className="block font-bold text-violeta">Vendé más prendas por compra</span>
             <span className="block text-carbon-500">
-              Ofrecé 5% por 2 prendas, 10% por 3 y 15% por 4 o más. Sale en tus prendas y en el carrito, y el comprador paga un solo envío.
+              Elegí cuánto descontás en la 2ª, 3ª y 4ª prenda (sugerido 5%, 10% y 15%). Sale en tus prendas y en el carrito, y el comprador paga un solo envío.
             </span>
           </span>
           <ChevronRight className="h-5 w-5 text-violeta" />
