@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { avisarAdmins } from '@/lib/avisos';
 
 export type DatosVendedor = {
   alias: string;
@@ -58,13 +59,30 @@ export async function guardarVendedor(d: DatosVendedor) {
     titular: d.titular.trim(),
     ci_titular: d.ciTitular.trim(),
   };
-  const { data: cuentaExiste } = await supabase.from('cuentas_cobro').select('vendedor_id').eq('vendedor_id', user.id).maybeSingle();
+  const { data: cuentaExiste } = await supabase.from('cuentas_cobro').select('vendedor_id, banco, numero_cuenta, titular').eq('vendedor_id', user.id).maybeSingle();
+  const cuentaCambio = !!cuentaExiste && (cuentaExiste.banco !== cuenta.banco || cuentaExiste.numero_cuenta !== cuenta.numero_cuenta || cuentaExiste.titular !== cuenta.titular);
   const r3 = cuentaExiste
     ? await supabase.from('cuentas_cobro').update(cuenta).eq('vendedor_id', user.id)
     : await supabase.from('cuentas_cobro').insert(cuenta);
   if (r3.error) return { error: r3.error.message };
 
   await supabase.from('perfiles').update({ telefono: d.whatsapp.trim() }).eq('id', user.id);
+
+  if (!existe) {
+    await avisarAdmins({
+      asunto: `Nuevo vendedor para aprobar: ${v.alias}`,
+      titulo: 'Se registró un vendedor nuevo',
+      lineas: [['Tienda', v.alias], ['Ciudad', `${v.ciudad}, ${v.departamento}`], 'Revisá su cédula y su cuenta de cobro para que pueda cobrar.'],
+      boton: { texto: 'Revisar en Admin → Vendedores', ruta: '/admin/vendedores' },
+    });
+  } else if (cuentaCambio) {
+    await avisarAdmins({
+      asunto: `Cuenta de cobro cambiada: ${v.alias}`,
+      titulo: 'Un vendedor cambió su cuenta de cobro',
+      lineas: [['Tienda', v.alias], ['Banco', cuenta.banco], 'Verificala antes de la próxima liquidación.'],
+      boton: { texto: 'Revisar en Admin → Vendedores', ruta: '/admin/vendedores' },
+    });
+  }
 
   revalidatePath('/vender');
   return { ok: true };

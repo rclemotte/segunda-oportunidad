@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { avisarAdmins } from '@/lib/avisos';
 import { DETALLES_PRENDA, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, tiposPara } from '@/lib/catalogo';
 
 export type DatosPrenda = {
@@ -133,6 +134,15 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
       actualizado_en: new Date().toISOString(),
     });
     if (inv.error) return { ok: false, error: 'Se guardó el producto, pero no el SKU/costo: ' + inv.error.message };
+  }
+
+  if (r.data.moderacion === 'revisar' && d.revisarFotos && !comoAdmin) {
+    await avisarAdmins({
+      asunto: `Publicación para revisar: ${d.titulo}`,
+      titulo: 'Una foto necesita revisión',
+      lineas: [['Publicación', d.titulo], ['Motivo', (d.motivoRevision || 'Foto dudosa').slice(0, 200)], 'No se muestra en el catálogo hasta que la apruebes.'],
+      boton: { texto: 'Ir a Prendas → A revisar', ruta: '/admin/prendas' },
+    });
   }
 
   revalidatePath('/');

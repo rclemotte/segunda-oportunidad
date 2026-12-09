@@ -12,6 +12,7 @@ import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormVendedor } from './FormVendedor';
 import { SubirDePlan } from './SubirDePlan';
+import { Indicadores, type PedidoIndicador, type PrendaIndicador } from './Indicadores';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Vender' };
@@ -29,7 +30,7 @@ type Venta = {
   pedido_items: { id: string; titulo: string; talle: string; foto: string | null }[];
 };
 
-export default async function Vender({ searchParams }: { searchParams: { guardado?: string; plan?: string } }) {
+export default async function Vender({ searchParams }: { searchParams: { guardado?: string; plan?: string; periodo?: string } }) {
   // Plan elegido al registrarse: viene en el link o quedó guardado en la cuenta
   const pedido = searchParams.plan ?? null;
   const { supabase, user, perfil } = await requerirSesion(pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
@@ -80,6 +81,25 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     .eq('vendedor_id', user.id)
     .eq('estado', 'pendiente')
     .gt('vence_en', new Date().toISOString());
+
+  // Indicadores (Tus números): prendas publicadas y ventas de los últimos 180 días
+  const hace180 = new Date(Date.now() - 180 * 86400000).toISOString();
+  const [{ data: prendasInd }, { data: pedidosInd }] = await Promise.all([
+    supabase.from('catalogo').select('precio_gs, stock, estado, vence_en').eq('vendedor_id', user.id).in('estado', ['activa', 'vencida']).limit(5000),
+    supabase
+      .from('pedidos')
+      .select('estado, subtotal_gs, comision_gs, creado_en, pedido_items(id)')
+      .eq('vendedor_id', user.id)
+      .gte('creado_en', hace180)
+      .limit(5000),
+  ]);
+  const pedidosIndicador: PedidoIndicador[] = (pedidosInd ?? []).map((x) => ({
+    estado: x.estado,
+    subtotal_gs: x.subtotal_gs,
+    comision_gs: x.comision_gs,
+    creado_en: x.creado_en,
+    items: (x.pedido_items as unknown[] | null)?.length ?? 0,
+  }));
 
   const lista = (ventas ?? []) as Venta[];
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
@@ -145,6 +165,14 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <Aviso tipo="alerta">Estamos verificando tu nueva cuenta de cobro.</Aviso>
         )}
       </div>
+
+      <Indicadores
+        prendas={(prendasInd ?? []) as PrendaIndicador[]}
+        pedidos={pedidosIndicador}
+        comisionPct={comision}
+        periodo={searchParams.periodo ?? '30'}
+        ahora={Date.now()}
+      />
 
       {plan === 'ninguno' && (
         <SubirDePlan
@@ -229,7 +257,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         </div>
       )}
 
-      <h2 className="mb-3 mt-6 text-lg font-extrabold text-violeta">Tus ventas</h2>
+      <h2 id="ventas" className="mb-3 mt-6 text-lg font-extrabold text-violeta">Tus ventas</h2>
       {lista.length ? (
         <ul className="space-y-3">
           {lista.map((v) => {
