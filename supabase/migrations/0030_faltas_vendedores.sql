@@ -255,3 +255,9 @@ where pl.muestra_tienda
   and not public.vendedor_suspendido(v.perfil_id);
 
 grant select on public.tiendas to anon, authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- Contrato de adhesión v1.1: suma el régimen de faltas (src/legal/contrato-v1.1.md).
+-- Todos los usuarios lo aceptan de nuevo antes de operar.
+-- ─────────────────────────────────────────────────────────────
+insert into public.contratos (version) values ('1.1') on conflict (version) do nothing;
