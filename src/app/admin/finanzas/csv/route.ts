@@ -22,10 +22,10 @@ export async function GET(req: Request) {
     const s = String(v ?? '');
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const enc = ['Fecha', 'Tipo', 'Categoria', 'Concepto', 'Monto Gs', 'Monto USD', 'Cambio', 'Pago o cobro', 'Nota'];
+  const enc = ['Fecha', 'Tipo', 'Categoria', 'Concepto', 'Monto Gs', 'Monto USD', 'Cambio', 'Pago o cobro', 'Frecuencia', 'Nota'];
   const lineas = [enc, ...movs.map((m) => [
     m.fecha, m.tipo, nombreCategoria(m.categoria), m.concepto, m.tipo === 'egreso' ? -m.monto_gs : m.monto_gs,
-    m.monto_usd ?? '', m.cambio_gs ?? '', m.persona, m.nota,
+    m.monto_usd ?? '', m.cambio_gs ?? '', m.persona, m.frecuencia === 'mensual' ? 'mensual' : 'una vez', m.nota,
   ])].map((l) => l.map(celda).join(';'));
 
   return new NextResponse('﻿' + lineas.join('\r\n'), {

@@ -9,6 +9,8 @@
 -- · public.finanzas_movimientos: cada ingreso o egreso, con quién lo pagó
 --   o cobró (un socio o la caja de Pasamanos), monto en Gs (y USD si aplica)
 --   y comprobante opcional (bucket 'comprobantes', carpeta del socio).
+--   frecuencia: 'unica' (gasto de una vez) o 'mensual' (se repite cada mes,
+--   como Supabase o Vercel); Finanzas avisa cuáles faltan cargar en el mes.
 -- · Se importan los movimientos de efectivo de la planilla
 --   Pasamanos-aportes-y-gastos.xlsx (al 6/12/2026).
 --
@@ -68,11 +70,16 @@ create table if not exists public.finanzas_movimientos (
   -- Quién pagó (egreso) o quién recibió la plata (ingreso): nombre de un socio o 'Pasamanos' (caja de la empresa)
   persona text not null check (char_length(trim(persona)) between 1 and 40),
   nota text not null default '' check (char_length(nota) <= 300),
+  frecuencia text not null default 'unica' check (frecuencia in ('unica', 'mensual')),
   comprobante_path text,
   creado_por uuid references public.perfiles (id) on delete set null,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now()
 );
+
+alter table public.finanzas_movimientos add column if not exists frecuencia text not null default 'unica';
+alter table public.finanzas_movimientos drop constraint if exists finanzas_movimientos_frecuencia_check;
+alter table public.finanzas_movimientos add constraint finanzas_movimientos_frecuencia_check check (frecuencia in ('unica', 'mensual'));
 
 create index if not exists finanzas_movimientos_fecha_idx on public.finanzas_movimientos (fecha desc, creado_en desc);
 
@@ -85,11 +92,11 @@ create policy finanzas_socios on public.finanzas_movimientos for all
 grant select, insert, update, delete on public.finanzas_movimientos to authenticated;
 
 -- Importación de la planilla (solo la primera vez: se marca con la nota 'planilla')
-insert into public.finanzas_movimientos (fecha, tipo, categoria, concepto, monto_gs, monto_usd, cambio_gs, persona, nota)
+insert into public.finanzas_movimientos (fecha, tipo, categoria, concepto, monto_gs, monto_usd, cambio_gs, persona, nota, frecuencia)
 select * from (values
-  (date '2026-11-26', 'egreso', 'infraestructura', 'Supabase Pro (mes 1)', 189000::bigint, 30::numeric, 6300::numeric, 'Ángel', 'planilla · USD 30/mes'),
-  (date '2026-11-30', 'egreso', 'dominio', 'Dominio pasamanos.com.py (mitad)', 37500::bigint, null, null, 'Ángel', 'planilla · total Gs 75.000, mitad cada uno'),
-  (date '2026-11-30', 'egreso', 'dominio', 'Dominio pasamanos.com.py (mitad)', 37500::bigint, null, null, 'Riccardo', 'planilla · total Gs 75.000, mitad cada uno'),
-  (date '2026-12-06', 'egreso', 'publicidad', 'Pauta Meta feriado (prueba)', 500000::bigint, null, null, 'Ángel', 'planilla')
-) as v (fecha, tipo, categoria, concepto, monto_gs, monto_usd, cambio_gs, persona, nota)
+  (date '2026-11-26', 'egreso', 'infraestructura', 'Supabase Pro (mes 1)', 189000::bigint, 30::numeric, 6300::numeric, 'Ángel', 'planilla · USD 30/mes', 'mensual'),
+  (date '2026-11-30', 'egreso', 'dominio', 'Dominio pasamanos.com.py (mitad)', 37500::bigint, null, null, 'Ángel', 'planilla · total Gs 75.000, mitad cada uno', 'unica'),
+  (date '2026-11-30', 'egreso', 'dominio', 'Dominio pasamanos.com.py (mitad)', 37500::bigint, null, null, 'Riccardo', 'planilla · total Gs 75.000, mitad cada uno', 'unica'),
+  (date '2026-12-06', 'egreso', 'publicidad', 'Pauta Meta feriado (prueba)', 500000::bigint, null, null, 'Ángel', 'planilla', 'unica')
+) as v (fecha, tipo, categoria, concepto, monto_gs, monto_usd, cambio_gs, persona, nota, frecuencia)
 where not exists (select 1 from public.finanzas_movimientos where nota like 'planilla%');

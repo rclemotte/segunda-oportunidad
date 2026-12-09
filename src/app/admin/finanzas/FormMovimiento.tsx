@@ -35,6 +35,7 @@ export function FormMovimiento({
   const [montoGs, setMontoGs] = useState(inicial && !inicial.monto_usd ? String(inicial.monto_gs) : '');
   const [persona, setPersona] = useState(inicial?.persona ?? socios[0] ?? CAJA);
   const [nota, setNota] = useState(inicial?.nota ?? '');
+  const [frecuencia, setFrecuencia] = useState<'unica' | 'mensual'>(inicial?.frecuencia ?? 'unica');
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -72,6 +73,7 @@ export function FormMovimiento({
         cambio_gs: enUsd ? cambioNum : null,
         persona,
         nota,
+        frecuencia,
         comprobante_path,
       });
       if (r.error) throw new Error(r.error);
@@ -144,6 +146,15 @@ export function FormMovimiento({
             ))}
           </select>
         </label>
+      </div>
+
+      <div>
+        <span className="etiqueta-campo">¿Se repite?</span>
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <button type="button" onClick={() => setFrecuencia('unica')} className={`chip justify-center ${frecuencia === 'unica' ? 'chip-activo' : ''}`}>Una sola vez</button>
+          <button type="button" onClick={() => setFrecuencia('mensual')} className={`chip justify-center ${frecuencia === 'mensual' ? 'chip-activo' : ''}`}>Todos los meses</button>
+        </div>
+        {frecuencia === 'mensual' && <p className="mt-1 text-[12px] text-carbon-500">Cada mes te recordamos cargarlo de nuevo, con un toque.</p>}
       </div>
 
       <div className="space-y-2">

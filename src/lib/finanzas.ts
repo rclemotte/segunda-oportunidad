@@ -31,6 +31,7 @@ export type Movimiento = {
   cambio_gs: number | null;
   persona: string;
   nota: string;
+  frecuencia: 'unica' | 'mensual';
   comprobante_path: string | null;
   creado_en: string;
 };
@@ -61,6 +62,25 @@ export function rangoPeriodo(valor: string | undefined): { periodo: PeriodoFinan
   if (periodo === 'mes-anterior') return { periodo, desde: f(a, m - 1), hasta: f(a, m) };
   if (periodo === 'anio') return { periodo, desde: f(a, 1), hasta: f(a + 1, 1) };
   return { periodo, desde: null, hasta: null };
+}
+
+/** Gastos mensuales: el último de cada concepto, y si ya se cargó en el mes actual. */
+export function gastosMensuales(movs: Movimiento[], hoy: string) {
+  const mes = hoy.slice(0, 7);
+  const porConcepto = new Map<string, { ultimo: Movimiento; esteMes: boolean }>();
+  for (const m of movs) {
+    if (m.frecuencia !== 'mensual' || m.tipo !== 'egreso') continue;
+    const k = m.concepto.trim().toLowerCase().replace(/\s*\(mes \d+\)\s*$/, '');
+    const r = porConcepto.get(k);
+    const esteMes = m.fecha.slice(0, 7) === mes;
+    if (!r) porConcepto.set(k, { ultimo: m, esteMes });
+    else {
+      if (m.fecha > r.ultimo.fecha) r.ultimo = m;
+      r.esteMes ||= esteMes;
+    }
+  }
+  const lista = [...porConcepto.values()];
+  return { lista, totalMes: lista.reduce((s, r) => s + r.ultimo.monto_gs, 0), pendientes: lista.filter((r) => !r.esteMes).map((r) => r.ultimo) };
 }
 
 /** Totales por persona: cuánto puso (egresos que pagó) y cuánto cobró (ingresos que recibió). */

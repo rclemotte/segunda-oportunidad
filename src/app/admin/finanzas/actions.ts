@@ -16,6 +16,7 @@ export type DatosMovimiento = {
   cambio_gs: number | null;
   persona: string;
   nota: string;
+  frecuencia: 'unica' | 'mensual';
   comprobante_path: string | null;
 };
 
@@ -53,6 +54,7 @@ export async function guardarMovimiento(d: DatosMovimiento) {
     cambio_gs: d.monto_usd && d.cambio_gs && d.cambio_gs > 0 ? d.cambio_gs : null,
     persona: d.persona.trim(),
     nota: d.nota.trim().slice(0, 300),
+    frecuencia: d.frecuencia === 'mensual' ? 'mensual' : 'unica',
     comprobante_path: d.comprobante_path,
     actualizado_en: new Date().toISOString(),
   };
@@ -87,6 +89,7 @@ export async function repetirMovimiento(id: string, fecha: string) {
     cambio_gs: m.cambio_gs,
     persona: m.persona,
     nota: '',
+    frecuencia: m.frecuencia ?? 'unica',
     creado_por: user.id,
   });
   revalidatePath('/admin/finanzas');

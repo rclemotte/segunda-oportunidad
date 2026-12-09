@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Download, FileText, Wallet } from 'lucide-react';
 import { requerirSocio } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { CAJA, PERIODOS_FINANZAS, hoyAsuncion, nombreCategoria, rangoPeriodo, resumenPorPersona, type Movimiento } from '@/lib/finanzas';
+import { CAJA, PERIODOS_FINANZAS, gastosMensuales, hoyAsuncion, nombreCategoria, rangoPeriodo, resumenPorPersona, type Movimiento } from '@/lib/finanzas';
 import { todasLasFilas } from '@/lib/ventas';
 import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
@@ -47,6 +47,8 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
   const porPersona = resumenPorPersona(todos, [...socios, CAJA]);
   const sociosResumen = porPersona.filter((p) => p.persona !== CAJA);
 
+  const mensuales = gastosMensuales(todos, hoy);
+
   const editar = searchParams.editar ? todos.find((m) => m.id === searchParams.editar) ?? null : null;
   const ultimoCambio = todos.find((m) => m.cambio_gs)?.cambio_gs ?? 6300;
 
@@ -80,6 +82,30 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
         <Kpi titulo="Resultado" valor={gs(ingresos - egresos)} nota={ingresos - egresos < 0 ? 'por ahora se invierte más de lo que entra' : 'ingresos menos egresos'} />
         <Kpi titulo="Entró por la app" valor={gs(comisiones + suscripciones)} nota={`comisiones ${gs(comisiones)} · planes ${gs(suscripciones)}`} />
       </div>
+
+      {mensuales.lista.length > 0 && (
+        <section className="tarjeta p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-violeta">Gastos fijos por mes</h2>
+            <p className="text-xl font-extrabold text-violeta">{gs(mensuales.totalMes)}</p>
+          </div>
+          <ul className="mt-2 divide-y divide-carbon/5 text-sm">
+            {mensuales.lista.map(({ ultimo: m, esteMes }) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  <b>{m.concepto.replace(/\s*\(mes \d+\)\s*$/, '')}</b>{' '}
+                  <span className="text-carbon-500">· {gs(m.monto_gs)}{m.monto_usd ? ` (USD ${m.monto_usd})` : ''} · paga {m.persona === CAJA ? 'la caja' : m.persona}</span>
+                </span>
+                {esteMes ? (
+                  <span className="text-[12px] font-bold text-ok">Cargado este mes</span>
+                ) : (
+                  <BotonAccion accion={repetirMovimiento} args={[m.id, hoy]} texto="Falta este mes · cargar" clase="chip border-alerta text-alerta" confirmar={`¿Cargar "${m.concepto}" de este mes con fecha de hoy y el mismo monto? Después lo podés editar.`} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="tarjeta p-5">
         <h2 className="mb-3 text-lg font-extrabold text-violeta">Cuánto puso cada socio</h2>
@@ -125,6 +151,7 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
                       <p className="text-[12px] text-carbon-500">
                         {fecha(`${m.fecha}T12:00:00-03:00`)} · {nombreCategoria(m.categoria)} · {m.tipo === 'egreso' ? 'pagó' : 'cobró'} {m.persona === CAJA ? 'la caja de Pasamanos' : m.persona}
                         {m.monto_usd ? ` · USD ${m.monto_usd} a ${gs(m.cambio_gs)}` : ''}
+                        {m.frecuencia === 'mensual' ? ' · todos los meses' : ''}
                       </p>
                       {m.nota && <p className="mt-1 text-[12px] text-carbon-500">{m.nota}</p>}
                     </div>
