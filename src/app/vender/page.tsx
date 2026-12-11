@@ -310,24 +310,26 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                       {fecha(v.creado_en)} · {nombreEnvio(v.metodo_envio)}
                       {v.ciudad_destino && ` a ${v.ciudad_destino}`}
                     </p>
-                    <p className="text-sm">
-                      <span className="font-extrabold text-violeta">{gs(v.subtotal_gs - v.comision_gs)}</span>{' '}
-                      <span className="text-[12px] text-carbon-500">para vos (vendiste {gs(v.subtotal_gs)} · comisión {gs(v.comision_gs)})</span>
-                    </p>
-                    {((v.descuento_gs ?? 0) > 0 || (v.aporte_pasamanos_gs ?? 0) > 0) && (
-                      <p className="text-[12px] text-carbon-500">
-                        {(v.descuento_gs ?? 0) > 0 && <>Tu descuento: {gs(v.descuento_gs!)}</>}
-                        {(v.aporte_pasamanos_gs ?? 0) > 0 && (
-                          <>
-                            {(v.descuento_gs ?? 0) > 0 && ' · '}
-                            <b className="text-ok">Pasamanos aportó {gs(v.aporte_pasamanos_gs!)}</b> (no se te descuenta)
-                          </>
-                        )}
-                      </p>
-                    )}
                   </div>
                   <Etiqueta tono={e?.tono}>{e?.nombre}</Etiqueta>
                 </div>
+                {/* Liquidación (spec §10): cuánto vendió, la comisión, cuánto recibe y quién puso cada descuento */}
+                <dl className="mt-3 space-y-1 rounded-2xl bg-fondo p-3 text-[13px]">
+                  {(v.descuento_gs ?? 0) > 0 && (
+                    <>
+                      <div className="flex justify-between text-carbon-500"><dt>Precio publicado</dt><dd>{gs(v.subtotal_gs + v.descuento_gs!)}</dd></div>
+                      <div className="flex justify-between text-carbon-500"><dt>Tu descuento</dt><dd>−{gs(v.descuento_gs!)}</dd></div>
+                    </>
+                  )}
+                  <div className="flex justify-between text-carbon-500"><dt>Vendiste</dt><dd>{gs(v.subtotal_gs)}</dd></div>
+                  <div className="flex justify-between text-carbon-500"><dt>Comisión Pasamanos</dt><dd>−{gs(v.comision_gs)}</dd></div>
+                  <div className="flex justify-between border-t border-carbon/5 pt-1 font-extrabold text-violeta"><dt>Para vos</dt><dd>{gs(v.subtotal_gs - v.comision_gs)}</dd></div>
+                  {(v.aporte_pasamanos_gs ?? 0) > 0 && (
+                    <p className="pt-1 text-[12px] font-semibold text-ok">
+                      Además Pasamanos le hizo al comprador un descuento de {gs(v.aporte_pasamanos_gs!)} que paga Pasamanos: no se te descuenta.
+                    </p>
+                  )}
+                </dl>
                 {v.horario_vendedor && ESTADOS_EN_CURSO.includes(v.estado) && (
                   <p className="mt-2 text-[12px] text-carbon-500">Retiro acordado: <b>{v.horario_vendedor}</b>. Tené el paquete listo.</p>
                 )}

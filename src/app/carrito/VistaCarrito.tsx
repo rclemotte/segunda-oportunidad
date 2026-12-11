@@ -11,7 +11,7 @@ import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
-import { calcularGrupos, pctPosicion, siguienteEscalon, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { calcularGrupos, conAporte, pctPosicion, siguienteEscalon, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 
 export function VistaCarrito() {
@@ -115,9 +115,12 @@ export function VistaCarrito() {
               })}
             </ul>
             <PieTienda
-              escalones={escalones[g.id]}
+              escalones={(porTienda[g.id] as { aporte?: number } | undefined)?.aporte ? conAporte(escalones[g.id]) : escalones[g.id]}
               descuento={porTienda[g.id]?.descuento ?? 0}
-              siguiente={siguienteEscalon(escalones[g.id], porTienda[g.id]?.cantidad ?? 0)}
+              siguiente={siguienteEscalon(
+                (porTienda[g.id] as { aporte?: number } | undefined)?.aporte ? conAporte(escalones[g.id]) : escalones[g.id],
+                porTienda[g.id]?.cantidad ?? 0,
+              )}
               cantidad={porTienda[g.id]?.cantidad ?? 0}
               faltaMinimo={porTienda[g.id]?.faltaMinimo ?? 0}
               minimo={porTienda[g.id]?.minimo ?? 0}

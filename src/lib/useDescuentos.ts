@@ -23,6 +23,12 @@ export function useDescuentos(idsVendedores: string[]) {
         const filas = error ? (await supabase.rpc('descuentos_cantidad', { p_vendedores: ids })).data : data;
         const r: Record<string, Escalones> = {};
         for (const d of (filas ?? []) as ({ vendedor_id: string; pct_2?: unknown } & Record<string, unknown>)[]) r[d.vendedor_id] = leerEscalones(d);
+        // Aporte de Pasamanos (0034); si la migración no corrió, no hay
+        const { data: pm } = await supabase.rpc('pm_oferta_tiendas', { p_vendedores: ids });
+        for (const x of (pm ?? []) as { vendedor_id: string; pm_2: number; pm_3: number; pm_4: number; pm_minimo_gs: number }[]) {
+          if (r[x.vendedor_id])
+            r[x.vendedor_id].pm = { pct_2: Number(x.pm_2) || 0, pct_3: Number(x.pm_3) || 0, pct_4: Number(x.pm_4) || 0, minimo_gs: Number(x.pm_minimo_gs) || 0 };
+        }
         setEscalones(r);
         setListo(true);
       });

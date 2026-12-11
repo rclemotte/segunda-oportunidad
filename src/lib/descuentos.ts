@@ -16,7 +16,15 @@ export type Escalones = {
   acumula?: boolean;
   /** Fin de la promoción, si tiene */
   hasta?: string | null;
+  /** Lo que suma Pasamanos por escalón (0034), si la tienda califica y hay presupuesto */
+  pm?: { pct_2: number; pct_3: number; pct_4: number; minimo_gs: number };
 };
+
+/** Escalones con el aporte de Pasamanos sumado (para mostrar "hasta X%") */
+export function conAporte(e: Escalones | undefined): Escalones | undefined {
+  if (!e?.pm) return e;
+  return { ...e, pct_2: e.pct_2 + e.pm.pct_2, pct_3: e.pct_3 + e.pm.pct_3, pct_4: (e.pct_4 ?? 0) + e.pm.pct_4 };
+}
 
 /** Configuraciones listas para el vendedor (Pasamanos Multiplica) */
 export const PRESETS = [
