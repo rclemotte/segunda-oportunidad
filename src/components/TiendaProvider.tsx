@@ -81,6 +81,55 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
     };
   }, [ids, listo, revisar]);
 
+  // Carrito guardado en la base (0035) para quien inició sesión: se recupera en otro dispositivo
+  // y permite medir carritos abandonados y conversión. Si la migración no corrió, sigue solo en el navegador.
+  const [usuario, setUsuario] = useState<string | null>(null);
+  const [sincronizado, setSincronizado] = useState<string | null>(null);
+  useEffect(() => {
+    if (!listo) return;
+    const supabase = crearClienteNavegador();
+    supabase.auth.getUser().then(({ data }) => setUsuario(data.user?.id ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_e, sesion) => setUsuario(sesion?.user?.id ?? null));
+    return () => data.subscription.unsubscribe();
+  }, [listo]);
+
+  useEffect(() => {
+    if (!listo || !usuario || sincronizado === usuario) return;
+    let vigente = true;
+    const supabase = crearClienteNavegador();
+    (async () => {
+      const { data: guardados, error } = await supabase.rpc('mi_carrito');
+      if (!vigente) return;
+      const faltan = error ? [] : ((guardados ?? []) as string[]).filter((id) => !carrito.some((i) => i.id === id));
+      if (faltan.length) {
+        const { data } = await supabase
+          .from('catalogo')
+          .select('id, titulo, precio_gs, talle, fotos, vendedor_id, vendedor_alias, estado, stock')
+          .in('id', faltan);
+        if (!vigente) return;
+        const nuevos = ((data ?? []) as { id: string; titulo: string; precio_gs: number; talle: string; fotos: string[]; vendedor_id: string; vendedor_alias: string | null; estado: string; stock: number }[])
+          .filter((p) => p.estado === 'activa' && p.stock > 0 && p.vendedor_id !== usuario)
+          .map((p) => ({ id: p.id, titulo: p.titulo, precio_gs: p.precio_gs, talle: p.talle, foto: p.fotos?.[0] ?? '', vendedor_id: p.vendedor_id, vendedor_alias: p.vendedor_alias ?? '' }));
+        if (nuevos.length) setCarrito((c) => [...c, ...nuevos.filter((n) => !c.some((i) => i.id === n.id))]);
+      }
+      setSincronizado(usuario);
+    })();
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo, usuario, sincronizado]);
+
+  useEffect(() => {
+    if (!listo || !usuario || sincronizado !== usuario) return;
+    const t = setTimeout(() => {
+      crearClienteNavegador()
+        .rpc('guardar_carrito', { p_prendas: ids ? ids.split(',') : [] })
+        .then(() => {});
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [ids, listo, usuario, sincronizado]);
+
   const agregar = useCallback((item: ItemCarrito) => {
     setCarrito((c) => (c.some((i) => i.id === item.id) ? c : [...c, item]));
   }, []);

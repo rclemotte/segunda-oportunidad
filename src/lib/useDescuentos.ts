@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import { leerEscalones, resumirCotizacion, type Escalones, type LineaCotizada } from '@/lib/descuentos';
+import { leerEscalones, leerTramos, resumirCotizacion, type Escalones, type LineaCotizada, type TramosMonto } from '@/lib/descuentos';
 
 /** Promoción Multiplica vigente de las tiendas indicadas (0033; si la migración no corrió, los escalones de 0031). */
 export function useDescuentos(idsVendedores: string[]) {
   const [escalones, setEscalones] = useState<Record<string, Escalones>>({});
+  const [montos, setMontos] = useState<Record<string, TramosMonto>>({});
   const [listo, setListo] = useState(false);
   const clave = [...idsVendedores].sort().join(',');
   useEffect(() => {
@@ -29,11 +30,19 @@ export function useDescuentos(idsVendedores: string[]) {
           if (r[x.vendedor_id])
             r[x.vendedor_id].pm = { pct_2: Number(x.pm_2) || 0, pct_3: Number(x.pm_3) || 0, pct_4: Number(x.pm_4) || 0, minimo_gs: Number(x.pm_minimo_gs) || 0 };
         }
+        // Descuento por monto mínimo (0035); si la migración no corrió, no hay
+        const { data: mt } = await supabase.rpc('monto_tiendas', { p_vendedores: ids });
+        const m: Record<string, TramosMonto> = {};
+        for (const x of (mt ?? []) as ({ vendedor_id: string } & Record<string, unknown>)[]) {
+          const t = leerTramos(x);
+          if (t.tramos.length) m[x.vendedor_id] = t;
+        }
         setEscalones(r);
+        setMontos(m);
         setListo(true);
       });
   }, [clave]);
-  return { escalones, listo };
+  return { escalones, montos, listo };
 }
 
 /**

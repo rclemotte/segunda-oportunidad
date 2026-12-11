@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, Receipt, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
@@ -13,7 +13,7 @@ import { BotonFavorito } from '@/components/BotonFavorito';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { consultarSugerencias } from '@/lib/consultas';
-import { leerEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { leerEscalones, leerTramos, textoTramos, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { ModuloMultiplica } from './ModuloMultiplica';
 import { TarjetaPrenda } from '@/components/TarjetaPrenda';
 
@@ -55,6 +55,10 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   const { data: pmData } = participa ? await supabase.rpc('pm_oferta_tiendas', { p_vendedores: [prenda.vendedor_id] }) : { data: null };
   const pmFila = ((pmData ?? []) as { pm_2: number; pm_3: number; pm_4: number; pm_minimo_gs: number }[])[0];
   const aportePm = pmFila ? { pct_2: Number(pmFila.pm_2) || 0, pct_3: Number(pmFila.pm_3) || 0, pct_4: Number(pmFila.pm_4) || 0, minimo_gs: Number(pmFila.pm_minimo_gs) || 0 } : undefined;
+  // Descuento por monto de la tienda (0035): si no acumula, la prenda con descuento propio no cuenta
+  const { data: montoData } = await supabase.rpc('monto_tiendas', { p_vendedores: [prenda.vendedor_id] });
+  const tramosTienda = ((montoData ?? []) as Record<string, unknown>[]).map(leerTramos)[0];
+  const tramos = tramosTienda?.tramos.length && (tramosTienda.acumula || !conDescuentoPropio) ? tramosTienda : undefined;
   // Ofertas de precio: apagadas desde Admin → Promociones (0033). Las aceptadas se respetan.
   const { data: ofertasOn, error: errOfertas } = await supabase.rpc('ofertas_habilitadas');
   const ofertasActivas = errOfertas ? true : ofertasOn !== false;
@@ -197,6 +201,14 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
           {!esMia && prenda.estado === 'activa' && tieneDescuento(escalones) && (
             <ModuloMultiplica escalones={escalones!} aporte={aportePm} urlVendedor={urlVendedor} />
+          )}
+          {!esMia && prenda.estado === 'activa' && tramos && (
+            <div className="flex items-start gap-2 rounded-2xl bg-lavanda/60 px-4 py-3 text-[13px] text-violeta">
+              <Receipt className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                <b>Descuento por monto en esta tienda:</b> {textoTramos(tramos, gs)}. Se calcula sobre el total de tus prendas de esta tienda, sin el envío.
+              </p>
+            </div>
           )}
           {!esMia && prenda.estado === 'activa' && !tieneDescuento(escalones) && sugerencias.length > 0 && (
             <Link href={urlVendedor} className="btn-secundario w-full">

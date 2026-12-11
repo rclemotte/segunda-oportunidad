@@ -181,6 +181,42 @@ export async function guardarMultiplica(d: DatosMultiplica): Promise<{ error?: s
   return {};
 }
 
+export type DatosMonto = {
+  activo: boolean;
+  acumula: boolean;
+  /** Hasta 3 tramos: desde cuánto (Gs., precios vigentes sin envío) y qué % */
+  tramos: { desde: number; pct: number }[];
+};
+
+/** Descuento por monto mínimo de compra (0035, spec §13): lo paga el vendedor. */
+export async function guardarMonto(d: DatosMonto): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const tramos = (d.tramos ?? [])
+    .map((t) => ({ desde: Math.round(Number(t.desde) || 0), pct: Math.round(Number(t.pct) || 0) }))
+    .filter((t) => t.pct > 0 || t.desde > 0)
+    .sort((a, b) => a.desde - b.desde)
+    .slice(0, 3);
+  for (const t of tramos) {
+    if (t.pct <= 0 || t.pct > 50) return { error: 'Cada descuento va de 1% a 50%.' };
+    if (t.desde <= 0 || t.desde > 100_000_000) return { error: 'Poné desde qué monto vale cada descuento.' };
+  }
+  if (new Set(tramos.map((t) => t.desde)).size !== tramos.length) return { error: 'Dos descuentos no pueden empezar en el mismo monto.' };
+  if (d.activo && !tramos.length) return { error: 'Cargá al menos un descuento para activar la promoción.' };
+  const fila: Record<string, number | boolean> = { monto_activo: !!d.activo && tramos.length > 0, monto_acumula: !!d.acumula };
+  [0, 1, 2].forEach((k) => {
+    fila[`monto_${k + 1}_desde_gs`] = tramos[k]?.desde ?? 0;
+    fila[`monto_${k + 1}_pct`] = tramos[k]?.pct ?? 0;
+  });
+  const { error } = await supabase.from('vendedores').update(fila).eq('perfil_id', user.id);
+  if (error) return { error: /monto_/.test(error.message) ? 'Falta actualizar la base (migración 0035). Avisá al administrador.' : error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
 /** Marca qué prendas participan de Pasamanos Multiplica (todas, ninguna o una por una). */
 export async function participarMultiplica(ids: string[], participa: boolean): Promise<{ error?: string }> {
   const supabase = crearClienteServidor();

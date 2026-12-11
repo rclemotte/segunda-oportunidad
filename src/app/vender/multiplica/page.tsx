@@ -6,6 +6,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormMultiplica } from './FormMultiplica';
 import { Participantes } from './Participantes';
+import { FormMonto } from './FormMonto';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pasamanos Multiplica' };
@@ -28,7 +29,7 @@ export default async function Multiplica() {
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
-      <Titulo titulo="Pasamanos Multiplica" subtitulo="Descuentos por llevar varias prendas" volver="/vender" />
+      <Titulo titulo="Pasamanos Multiplica" subtitulo="Descuentos por llevar varias prendas y por monto" volver="/vender" />
       {plan.descuento_cantidad ? (
         <div className="space-y-6">
           <FormMultiplica
@@ -62,6 +63,17 @@ export default async function Multiplica() {
           Con tu plan no podés ofrecer descuento por llevar varias prendas. <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
         </Aviso>
       )}
+      <div className="mt-6">
+        <FormMonto
+          inicial={{
+            activo: v.monto_activo === true,
+            acumula: v.monto_acumula === true,
+            tramos: [1, 2, 3]
+              .map((k) => ({ desde: Number(v[`monto_${k}_desde_gs`] ?? 0), pct: Number(v[`monto_${k}_pct`] ?? 0) }))
+              .filter((t) => t.desde > 0 && t.pct > 0),
+          }}
+        />
+      </div>
     </div>
   );
 }
