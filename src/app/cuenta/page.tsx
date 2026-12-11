@@ -13,6 +13,8 @@ export const metadata = { title: 'Mi cuenta' };
 
 export default async function Cuenta({ searchParams }: { searchParams: { contrasena?: string } }) {
   const { supabase, user, perfil } = await requerirSesion('/cuenta');
+  const { data: trUsuario } = await supabase.from('transportadora_usuarios').select('perfil_id').eq('perfil_id', user.id).eq('activo', true).maybeSingle();
+  const esTransportadora = !!trUsuario;
   const [{ data: compras }, { data: vendedor }] = await Promise.all([
     supabase
       .from('compras')
@@ -93,6 +95,18 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>
+        {esTransportadora && (
+          <Link href="/transportadora" className="tarjeta flex items-center gap-3 p-4">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+              <Truck className="h-5 w-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-bold text-violeta">Panel de envíos</span>
+              <span className="block text-[12px] text-carbon-500">Retiros, estados y entregas de tu transportadora</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-carbon-300" />
+          </Link>
+        )}
         {(perfil?.rol === 'logistica' || perfil?.rol === 'admin') && (
           <Link href="/logistica" className="tarjeta flex items-center gap-3 p-4">
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">

@@ -10,6 +10,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import type { Entrega } from '@/lib/entregas';
 import { EntregaComprador } from './EntregaComprador';
+import { Seguimiento } from '@/components/envios/Seguimiento';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +54,12 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const codigoDe = new Map(((codigos ?? []) as { pedido_id: string; codigo: string }[]).map((c) => [c.pedido_id, c.codigo]));
   const entregaDe = new Map(((entregas ?? []) as (Pick<Entrega, 'estado' | 'informada_en' | 'entregado_declarado_en' | 'respuesta' | 'revision_hasta'> & { pedido_id: string })[]).map((x) => [x.pedido_id, x]));
   const hayMigracion = codigos !== null;
+  // Seguimiento del envío por transportadora (0039)
+  const { data: envios } = ids.length
+    ? await supabase.from('envios').select('pedido_id, codigo, estado, modalidad, envio_eventos(estado, tipo, nota, creado_en)').in('pedido_id', ids).eq('tipo', 'ida')
+    : { data: [] };
+  type EnvioComprador = { pedido_id: string; codigo: string; estado: string; modalidad: string; envio_eventos: { estado: string | null; tipo: string; nota: string | null; creado_en: string }[] };
+  const envioDe = new Map(((envios ?? []) as EnvioComprador[]).map((x) => [x.pedido_id, x]));
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
@@ -110,6 +117,16 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
               )}
               {enSucursal && p.guia_estado === 'en_sucursal_destino' && (
                 <p className="mt-1 text-sm font-bold text-ok">¡Ya llegó! Podés retirarlo en la sucursal.</p>
+              )}
+              {envioDe.get(p.id) && (
+                <div className="mt-3 rounded-2xl bg-fondo p-3">
+                  <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-carbon-500">Seguimiento · {envioDe.get(p.id)!.codigo}</p>
+                  <Seguimiento
+                    estado={envioDe.get(p.id)!.estado}
+                    modalidad={envioDe.get(p.id)!.modalidad}
+                    eventos={[...envioDe.get(p.id)!.envio_eventos].sort((a, b) => a.creado_en.localeCompare(b.creado_en))}
+                  />
+                </div>
               )}
               {hayMigracion && compra.estado_pago === 'aprobado' && (
                 <EntregaComprador pedidoId={p.id} estadoPedido={p.estado} codigo={codigoDe.get(p.id) ?? null} entrega={entregaDe.get(p.id) ?? null} />

@@ -31,3 +31,19 @@ export async function validarCodigo(pedidoId: string, codigo: string) {
   revalidatePath('/logistica');
   return { error: error?.message };
 }
+
+/** Paquete listo (0039): genera la solicitud de retiro para la transportadora. */
+export async function paqueteListo(d: { pedidoId: string; paquetes: number; pesoKg: number; dimensiones: string; fotos: string[]; nota: string }) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('paquete_listo', {
+    p_pedido: d.pedidoId,
+    p_paquetes: d.paquetes,
+    p_peso_kg: d.pesoKg,
+    p_dimensiones: d.dimensiones || null,
+    p_fotos: d.fotos,
+    p_nota: d.nota || null,
+  });
+  revalidatePath('/vender', 'layout');
+  revalidatePath('/transportadora', 'layout');
+  return { error: error?.message };
+}

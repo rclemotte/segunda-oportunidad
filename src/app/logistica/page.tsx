@@ -27,6 +27,11 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
   );
   const cuenta = (estado: string) => todos.filter((p) => p.estado === estado).length;
   const firmados = await firmarEvidencias(supabase, pedidos);
+  // Envíos del panel de la transportadora (0039); si la tabla no existe, queda vacío
+  const { data: envios } = pedidos.length
+    ? await supabase.from('envios').select('pedido_id, codigo, estado, retiro_programado_para').eq('tipo', 'ida').in('pedido_id', pedidos.map((p) => p.id))
+    : { data: [] };
+  const envioDe = new Map(((envios ?? []) as { pedido_id: string; codigo: string; estado: string; retiro_programado_para: string | null }[]).map((e) => [e.pedido_id, e]));
 
   return (
     <div className="contenedor pt-4 md:pt-8">
@@ -63,7 +68,7 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
           />
         )}
         {pedidos.map((p) => (
-          <TarjetaLogistica key={p.id} pedido={p} firmados={firmados} sitio={sitioPublico()} />
+          <TarjetaLogistica key={p.id} pedido={p} firmados={firmados} sitio={sitioPublico()} envioTr={envioDe.get(p.id) ?? null} />
         ))}
       </div>
     </div>
