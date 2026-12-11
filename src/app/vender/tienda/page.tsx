@@ -13,7 +13,7 @@ export const metadata = { title: 'Mi tienda online' };
 
 export default async function MiTienda() {
   const { supabase, user } = await requerirSesion('/vender/tienda');
-  const { data: v } = await supabase.from('vendedores').select('alias, slug, descripcion_tienda, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
+  const { data: v } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
   if (!v) redirect('/vender');
   const { plan } = await planDelVendedor(supabase, v);
   const h = headers();
@@ -38,6 +38,13 @@ export default async function MiTienda() {
         )}
       </div>
       <FormTienda base={base} slug={v.slug ?? ''} descripcion={v.descripcion_tienda ?? ''} />
+      <Link href="/vender/multiplica" className="tarjeta mt-6 flex items-center justify-between gap-3 p-4 font-bold text-violeta">
+        <span>
+          Pasamanos Multiplica
+          <span className="block text-[13px] font-normal text-carbon-500">Descuentos por llevar varias prendas de tu tienda</span>
+        </span>
+        <span>→</span>
+      </Link>
     </div>
   );
 }

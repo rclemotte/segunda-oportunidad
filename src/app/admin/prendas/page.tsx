@@ -3,13 +3,20 @@ import { requerirAdmin } from '@/lib/sesion';
 import { gs, haceCuanto } from '@/lib/format';
 import { nombreOrigen } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
+import { Aviso } from '@/components/ui/Aviso';
 import { BotonAccion } from '../Boton';
 import { aprobarFotosPrenda, retirarPrenda } from '../actions';
 
-export default async function PrendasAdmin() {
+export default async function PrendasAdmin({ searchParams }: { searchParams: { q?: string; editada?: string } }) {
   const { supabase } = await requerirAdmin();
+  // Buscar por título o marca (incluye pausadas y vencidas, para poder corregirlas)
+  const q = (searchParams.q ?? '').trim().replace(/[%,()]/g, ' ').slice(0, 60);
+  let consulta = supabase.from('catalogo').select('*');
+  consulta = q
+    ? consulta.in('estado', ['activa', 'pausada', 'vencida', 'en_revision']).or(`titulo.ilike.%${q}%,marca.ilike.%${q}%`)
+    : consulta.eq('estado', 'activa');
   const [{ data: prendas }, { data: aRevisar }] = await Promise.all([
-    supabase.from('catalogo').select('*').eq('estado', 'activa').order('publicada_en', { ascending: false }).limit(60),
+    consulta.order('publicada_en', { ascending: false }).limit(60),
     supabase
       .from('prendas')
       .select('id, titulo, fotos, precio_gs, origen, publicada_en, moderacion_motivo')
@@ -21,6 +28,7 @@ export default async function PrendasAdmin() {
 
   return (
     <div className="space-y-8">
+      {searchParams.editada && <Aviso tipo="ok">Listo, se guardaron los cambios de la publicación.</Aviso>}
       <section>
         <h2 className="mb-1 text-lg font-extrabold text-violeta">A revisar ({aRevisar?.length ?? 0})</h2>
         <p className="mb-3 text-sm text-carbon-500">
@@ -44,6 +52,7 @@ export default async function PrendasAdmin() {
                 </p>
                 {p.moderacion_motivo && <p className="text-[12px] font-semibold text-alerta">{p.moderacion_motivo}</p>}
                 <div className="flex gap-2">
+                  <Link href={`/admin/prendas/${p.id}`} className="btn-secundario h-8 px-3 text-[13px]">Editar</Link>
                   <BotonAccion accion={aprobarFotosPrenda} args={[p.id]} texto="Aprobar" clase="btn-primario h-8 px-3 text-[13px]" />
                   <BotonAccion accion={retirarPrenda} args={[p.id]} texto="Retirar" clase="btn-peligro h-8 px-3 text-[13px]" confirmar="¿Retirar esta publicación?" />
                 </div>
@@ -56,11 +65,16 @@ export default async function PrendasAdmin() {
       </section>
 
       <section>
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">Publicadas</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-violeta">{q ? `Resultados para "${q}"` : 'Publicadas'}</h2>
         <p className="mb-3 text-sm text-carbon-500">
           Las fotos se revisan solas al subirlas (desnudos y fotos que no son prendas). Retirá las que igual no cumplan las reglas: fotos de internet, réplicas, ropa
-          interior usada, datos de contacto.
+          interior usada, datos de contacto. Con <b>Editar</b> podés corregir título, fotos, precio, tipo, talle, estado y demás datos de cualquier publicación.
         </p>
+        <form className="mb-4 flex gap-2" action="/admin/prendas">
+          <input name="q" defaultValue={q} className="campo flex-1" placeholder="Buscar por título o marca" />
+          <button className="btn-primario h-12 px-4">Buscar</button>
+          {q && <Link href="/admin/prendas" className="btn-secundario h-12 px-4">Limpiar</Link>}
+        </form>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(prendas ?? []).map((p) => (
             <li key={p.id} className="tarjeta flex gap-3 p-3 text-sm">
@@ -70,8 +84,9 @@ export default async function PrendasAdmin() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{p.titulo}</p>
                 <p className="text-carbon-500">{p.vendedor_alias ?? 'Tienda sin suscripción'} · {gs(p.precio_gs)}</p>
-                <p className="text-[12px] text-carbon-500">{nombreOrigen(p.origen)} · {haceCuanto(p.publicada_en)}</p>
-                <div className="mt-2">
+                <p className="text-[12px] text-carbon-500">{nombreOrigen(p.origen)} · {haceCuanto(p.publicada_en)}{p.estado !== 'activa' ? ` · ${p.estado.replace('_', ' ')}` : ''}</p>
+                <div className="mt-2 flex gap-2">
+                  <Link href={`/admin/prendas/${p.id}`} className="btn-secundario h-8 px-3 text-[13px]">Editar</Link>
                   <BotonAccion accion={retirarPrenda} args={[p.id]} texto="Retirar" clase="btn-peligro h-8 px-3 text-[13px]" confirmar="¿Retirar esta prenda del catálogo?" />
                 </div>
               </div>

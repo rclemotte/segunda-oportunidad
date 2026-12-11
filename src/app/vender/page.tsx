@@ -1,16 +1,20 @@
 import Link from 'next/link';
-import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, TrendingUp, Wallet } from 'lucide-react';
+import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Layers, Plus, Settings, ShieldAlert, Sparkles, Store, Tag, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
-import { planDelVendedor } from '@/lib/planes';
+import { CODIGOS_PLAN, ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio, type CodigoPlan } from '@/lib/catalogo';
+import { cargarPlanes, planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormVendedor } from './FormVendedor';
+import { SubirDePlan } from './SubirDePlan';
+import { estadoSuspension, NOMBRE_SANCION, type Falta } from '@/lib/faltas';
+import { TarjetaFundadora } from './TarjetaFundadora';
+import { Indicadores, type PedidoIndicador, type PrendaIndicador } from './Indicadores';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Vender' };
@@ -20,6 +24,9 @@ type Venta = {
   estado: string;
   subtotal_gs: number;
   comision_gs: number;
+  /** Descuento que puso el vendedor y el que aportó Pasamanos (0031/0034) */
+  descuento_gs?: number;
+  aporte_pasamanos_gs?: number;
   metodo_envio: string;
   ciudad_destino: string;
   guia: string | null;
@@ -28,16 +35,30 @@ type Venta = {
   pedido_items: { id: string; titulo: string; talle: string; foto: string | null }[];
 };
 
-export default async function Vender({ searchParams }: { searchParams: { guardado?: string } }) {
-  const { supabase, user } = await requerirSesion('/vender');
-  await requerirContrato(supabase, '/vender');
+export default async function Vender({ searchParams }: { searchParams: { guardado?: string; plan?: string; periodo?: string } }) {
+  // Plan elegido al registrarse: viene en el link o quedó guardado en la cuenta
+  const pedido = searchParams.plan ?? null;
+  const { supabase, user, perfil } = await requerirSesion(pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
+  await requerirContrato(supabase, pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
   const { data: vendedor } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
 
   if (!vendedor) {
+    const codigo = [pedido, user.user_metadata?.plan_elegido].find((c): c is CodigoPlan => (CODIGOS_PLAN as readonly string[]).includes(c ?? ''));
+    const elegido = codigo ? (await cargarPlanes(supabase))[codigo] : null;
     return (
       <div className="contenedor max-w-2xl pt-4 md:pt-8">
         <Titulo titulo="Quiero vender" subtitulo="Tres pasos y ya podés publicar" volver="/cuenta" />
-        <FormVendedor usuarioId={user.id} inicial={{}} />
+        {elegido && (
+          <div className="mb-4">
+            <Aviso tipo="info">
+              Elegiste el plan <b>{elegido.nombre}</b> ({elegido.comision_pct}% de comisión
+              {elegido.precio_gs > 0 ? `, ${gs(elegido.precio_gs)}` : ', gratis'}). Completá tus datos de vendedor
+              {elegido.precio_gs > 0 ? ' y en el paso siguiente activás el plan.' : ' y ya podés publicar.'}{' '}
+              <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
+            </Aviso>
+          </div>
+        )}
+        <FormVendedor usuarioId={user.id} inicial={{ departamento: perfil?.departamento || undefined, ciudad: perfil?.ciudad || undefined }} planElegido={elegido && elegido.precio_gs > 0 ? elegido.codigo : null} />
       </div>
     );
   }
@@ -46,7 +67,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
       .from('pedidos')
-      .select('id, estado, subtotal_gs, comision_gs, metodo_envio, ciudad_destino, guia, horario_vendedor, creado_en, pedido_items(id, titulo, talle, foto)')
+      .select('*, pedido_items(id, titulo, talle, foto)')
       .eq('vendedor_id', user.id)
       .neq('estado', 'pago_en_revision')
       .order('creado_en', { ascending: false })
@@ -58,12 +79,37 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     planDelVendedor(supabase, vendedor),
   ]);
 
+  const { data: ajustePrueba } = await supabase.from('ajustes').select('valor').eq('clave', 'dias_prueba').maybeSingle();
   const { count: ofertasPendientes } = await supabase
     .from('ofertas')
     .select('id', { count: 'exact', head: true })
     .eq('vendedor_id', user.id)
     .eq('estado', 'pendiente')
     .gt('vence_en', new Date().toISOString());
+
+  // Indicadores (Tus números): prendas publicadas y ventas de los últimos 180 días
+  const hace180 = new Date(Date.now() - 180 * 86400000).toISOString();
+  const [{ data: prendasInd }, { data: pedidosInd }] = await Promise.all([
+    supabase.from('catalogo').select('precio_gs, stock, estado, vence_en').eq('vendedor_id', user.id).in('estado', ['activa', 'vencida']).limit(5000),
+    supabase
+      .from('pedidos')
+      .select('estado, subtotal_gs, comision_gs, creado_en, pedido_items(id)')
+      .eq('vendedor_id', user.id)
+      .gte('creado_en', hace180)
+      .limit(5000),
+  ]);
+  const pedidosIndicador: PedidoIndicador[] = (pedidosInd ?? []).map((x) => ({
+    estado: x.estado,
+    subtotal_gs: x.subtotal_gs,
+    comision_gs: x.comision_gs,
+    creado_en: x.creado_en,
+    items: (x.pedido_items as unknown[] | null)?.length ?? 0,
+  }));
+
+  // Faltas (0030): si la migración no corrió, no hay datos y no se muestra nada
+  const { data: faltasData } = await supabase.from('faltas').select('*').eq('vendedor_id', user.id).is('anulada_en', null).order('creado_en', { ascending: false });
+  const faltas = (faltasData ?? []) as Falta[];
+  const susp = estadoSuspension(vendedor);
 
   const lista = (ventas ?? []) as Venta[];
   const vendidoTotal = lista.filter((v) => v.estado !== 'cancelado').reduce((s, v) => s + v.subtotal_gs, 0);
@@ -98,6 +144,19 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <div className="mt-4 space-y-3">
         {searchParams.guardado && <Aviso tipo="ok">Guardamos tus datos.</Aviso>}
+        {susp.suspendido ? (
+          <Aviso tipo="error">
+            <b>{susp.definitiva ? 'Tu cuenta de vendedor está suspendida de forma definitiva.' : `Tu cuenta de vendedor está suspendida hasta el ${fecha(susp.hasta)}.`}</b>{' '}
+            Tus prendas no se muestran y no podés publicar, porque {faltas.length === 1 ? 'tenés 1 falta' : `tenés ${faltas.length} faltas`} por publicar prendas que ya no tenías.
+            Lo que ya vendiste se entrega y tu saldo se paga igual.
+          </Aviso>
+        ) : faltas.length > 0 ? (
+          <Aviso tipo="alerta">
+            <b>{NOMBRE_SANCION[faltas[0].sancion]}: tenés {faltas.length === 1 ? '1 falta' : `${faltas.length} faltas`}.</b>{' '}
+            {faltas[0].nota ? `${faltas[0].nota}. ` : ''}Publicá solo lo que tenés disponible y pausá lo que vendas por otro lado.
+            Con 2 faltas la cuenta se suspende 7 días y con 3, de forma definitiva.
+          </Aviso>
+        ) : null}
         {!!ofertasPendientes && (
           <Link href="/vender/ofertas" className="block">
             <Aviso tipo="alerta">
@@ -129,6 +188,55 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           <Aviso tipo="alerta">Estamos verificando tu nueva cuenta de cobro.</Aviso>
         )}
       </div>
+
+      {vendedor.fundadora_desde && vendedor.fundadora_hasta && (
+        <TarjetaFundadora
+          desde={vendedor.fundadora_desde}
+          hasta={vendedor.fundadora_hasta}
+          vendidoEnElPeriodo={pedidosIndicador
+            .filter((x) => x.estado !== 'cancelado' && x.creado_en >= vendedor.fundadora_desde && x.creado_en <= vendedor.fundadora_hasta)
+            .reduce((s, x) => s + x.subtotal_gs, 0)}
+          comisionGratis={planes.ninguno.comision_pct}
+          comisionPro={planes.pro.comision_pct}
+          nombrePro={planes.pro.nombre}
+          ahora={Date.now()}
+        />
+      )}
+
+      <Indicadores
+        prendas={(prendasInd ?? []) as PrendaIndicador[]}
+        pedidos={pedidosIndicador}
+        comisionPct={comision}
+        periodo={searchParams.periodo ?? '30'}
+        ahora={Date.now()}
+      />
+
+      {plan === 'ninguno' && (
+        <SubirDePlan
+          actual={datosPlan}
+          habitual={planes.emprende}
+          profesional={planes.pro}
+          publicadas={publicadas ?? 0}
+          vencidas={vencidas ?? 0}
+          puedeProbar={!vendedor.prueba_usada_en}
+          diasPrueba={Number(ajustePrueba?.valor) || 15}
+        />
+      )}
+
+      {datosPlan.descuento_cantidad && !Number(vendedor.descuento_2_pct) && !Number(vendedor.descuento_3_pct) && !Number(vendedor.descuento_4_pct) && (
+        <Link href="/vender/tienda" className="tarjeta mt-4 flex items-center gap-3 border-2 border-dashed border-violeta-400 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+            <Tag className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block font-bold text-violeta">Vendé más prendas por compra</span>
+            <span className="block text-carbon-500">
+              Elegí cuánto descontás en la 2ª, 3ª y 4ª prenda (sugerido 5%, 10% y 15%). Sale en tus prendas y en el carrito, y el comprador paga un solo envío.
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-violeta" />
+        </Link>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Link href="/vender/publicar" className="btn-lima h-14">
@@ -168,6 +276,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       </Link>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Atajo href="/vender/multiplica" icono={<Layers className="h-5 w-5" />} titulo="Pasamanos Multiplica" texto={datosPlan.descuento_cantidad ? 'Descuentos por llevar varias prendas: vendé más por compra' : 'No incluido en tu plan'} />
         <Atajo href="/vender/caja" icono={<Calculator className="h-5 w-5" />} titulo="Punto de venta y caja" texto={datosPlan.punto_venta ? 'Ventas del local, Instagram o WhatsApp sin comisión' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : `Desde el plan ${planes.emprende.nombre}`} />
@@ -186,7 +295,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         </div>
       )}
 
-      <h2 className="mb-3 mt-6 text-lg font-extrabold text-violeta">Tus ventas</h2>
+      <h2 id="ventas" className="mb-3 mt-6 text-lg font-extrabold text-violeta">Tus ventas</h2>
       {lista.length ? (
         <ul className="space-y-3">
           {lista.map((v) => {
@@ -201,17 +310,35 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                       {fecha(v.creado_en)} · {nombreEnvio(v.metodo_envio)}
                       {v.ciudad_destino && ` a ${v.ciudad_destino}`}
                     </p>
-                    <p className="text-sm">
-                      <span className="font-extrabold text-violeta">{gs(v.subtotal_gs - v.comision_gs)}</span>{' '}
-                      <span className="text-[12px] text-carbon-500">para vos (vendiste {gs(v.subtotal_gs)})</span>
-                    </p>
                   </div>
                   <Etiqueta tono={e?.tono}>{e?.nombre}</Etiqueta>
                 </div>
+                {/* Liquidación (spec §10): cuánto vendió, la comisión, cuánto recibe y quién puso cada descuento */}
+                <dl className="mt-3 space-y-1 rounded-2xl bg-fondo p-3 text-[13px]">
+                  {(v.descuento_gs ?? 0) > 0 && (
+                    <>
+                      <div className="flex justify-between text-carbon-500"><dt>Precio publicado</dt><dd>{gs(v.subtotal_gs + v.descuento_gs!)}</dd></div>
+                      <div className="flex justify-between text-carbon-500"><dt>Tu descuento</dt><dd>−{gs(v.descuento_gs!)}</dd></div>
+                    </>
+                  )}
+                  <div className="flex justify-between text-carbon-500"><dt>Vendiste</dt><dd>{gs(v.subtotal_gs)}</dd></div>
+                  <div className="flex justify-between text-carbon-500"><dt>Comisión Pasamanos</dt><dd>−{gs(v.comision_gs)}</dd></div>
+                  <div className="flex justify-between border-t border-carbon/5 pt-1 font-extrabold text-violeta"><dt>Para vos</dt><dd>{gs(v.subtotal_gs - v.comision_gs)}</dd></div>
+                  {(v.aporte_pasamanos_gs ?? 0) > 0 && (
+                    <p className="pt-1 text-[12px] font-semibold text-ok">
+                      Además Pasamanos le hizo al comprador un descuento de {gs(v.aporte_pasamanos_gs!)} que paga Pasamanos: no se te descuenta.
+                    </p>
+                  )}
+                </dl>
                 {v.horario_vendedor && ESTADOS_EN_CURSO.includes(v.estado) && (
                   <p className="mt-2 text-[12px] text-carbon-500">Retiro acordado: <b>{v.horario_vendedor}</b>. Tené el paquete listo.</p>
                 )}
                 {v.guia && <p className="mt-2 text-[12px] text-carbon-500">Guía: {v.guia}</p>}
+                {(ESTADOS_EN_CURSO.includes(v.estado) || v.estado === 'preparar_envio') && (
+                  <Link href={`/vender/ventas/${v.id}`} className="btn-secundario mt-3 h-10 w-full text-sm">
+                    <Package className="h-4 w-4" /> Informar entrega o cargar código
+                  </Link>
+                )}
               </li>
             );
           })}

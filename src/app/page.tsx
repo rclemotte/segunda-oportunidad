@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck, Shirt, Truck, Wallet } from 'lucide-react';
-import { CATEGORIAS, ORIGENES_PRENDA } from '@/lib/catalogo';
-import { consultarCatalogo, consultarTiendas } from '@/lib/consultas';
+import { ArrowRight, Ruler, ShieldCheck, Shirt, Sparkles, Truck, Wallet } from 'lucide-react';
+import { CATEGORIAS, ORIGENES_PRENDA, limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalogo';
+import { consultarCatalogo, consultarParaVos, consultarTiendas, consultarVitrinaTiendas } from '@/lib/consultas';
+import { obtenerSesion } from '@/lib/sesion';
 import { ciudadDelComprador } from '@/lib/ciudad';
-import { GrillaTiendas } from '@/components/TarjetaTienda';
+import { VitrinaTiendas } from '@/components/TarjetaTienda';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { IconoCategoria } from '@/components/IconoCategoria';
 import { Figura } from '@/components/Logo';
@@ -12,14 +13,22 @@ import { Vacio } from '@/components/ui/Vacio';
 export const dynamic = 'force-dynamic';
 
 export default async function Inicio() {
-  const ciudad = await ciudadDelComprador();
-  const [prendas, tiendasCiudad, destacadas] = await Promise.all([
-    consultarCatalogo({ limite: 20 }),
-    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 6 }) : Promise.resolve([]),
-    consultarTiendas({ soloPremium: true, limite: 6 }),
+  const [ciudad, sesion] = await Promise.all([
+    ciudadDelComprador(),
+    process.env.NEXT_PUBLIC_SUPABASE_URL ? obtenerSesion() : Promise.resolve({ user: null, perfil: null }),
   ]);
+  // Talles e intereses del perfil (0025): fila "Para vos"
+  const prefs = limpiarPreferencias(sesion.perfil);
+  const [prendas, tiendasCiudad, destacadas, paraVos] = await Promise.all([
+    consultarCatalogo({ limite: 10 }),
+    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 8 }) : Promise.resolve([]),
+    consultarTiendas({ soloPremium: true, limite: 8 }),
+    consultarParaVos(prefs),
+  ]);
+  const resumenPrefs = [...prefs.talles_ropa.map((t) => `Talle ${t}`), ...prefs.talles_calzado, ...prefs.intereses.slice(0, 3).map(nombreTipo)].join(' · ');
   // Tiendas de tu ciudad (Premium); si no sabemos tu ciudad o no hay, las destacadas de todo el país
   const tiendas = tiendasCiudad.length ? tiendasCiudad : destacadas;
+  const vitrina = await consultarVitrinaTiendas(tiendas.map((t) => t.id));
   const tituloTiendas = tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas';
 
   return (
@@ -68,6 +77,34 @@ export default async function Inicio() {
         ))}
       </section>
 
+      {/* Para vos: según sus talles e intereses */}
+      {paraVos.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta">
+                <Sparkles className="h-5 w-5" /> Para vos
+              </h2>
+              {resumenPrefs && <p className="text-[12px] text-carbon-500">{resumenPrefs}</p>}
+            </div>
+            <Link href="/cuenta/preferencias" className="shrink-0 text-sm font-bold text-violeta">Cambiar →</Link>
+          </div>
+          <GrillaPrendas prendas={paraVos} dosFilas />
+        </section>
+      )}
+      {sesion.user && !tienePreferencias(prefs) && (
+        <Link href="/cuenta/preferencias" className="tarjeta flex items-center gap-3 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+            <Ruler className="h-5 w-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold text-violeta">Contanos tu talle</span>
+            <span className="block text-[12px] text-carbon-500">Y te mostramos primero lo que te queda y te gusta.</span>
+          </span>
+          <ArrowRight className="h-5 w-5 text-violeta" />
+        </Link>
+      )}
+
       {/* Recién publicados */}
       <section>
         <div className="mb-3 flex items-end justify-between">
@@ -75,7 +112,13 @@ export default async function Inicio() {
           <Link href="/buscar" className="text-sm font-bold text-violeta">Ver todo →</Link>
         </div>
         {prendas.length ? (
-          <GrillaPrendas prendas={prendas} />
+          <>
+            {/* Solo dos filas: el resto está en Explorar */}
+            <GrillaPrendas prendas={prendas} dosFilas />
+            <Link href="/buscar" className="btn mt-4 h-11 w-full border border-violeta/30 font-bold text-violeta hover:bg-lavanda/50">
+              Ver todos los productos <ArrowRight className="h-4 w-4" />
+            </Link>
+          </>
         ) : (
           <Vacio
             icono={Shirt}
@@ -89,10 +132,13 @@ export default async function Inicio() {
       {tiendas.length > 0 && (
         <section>
           <div className="mb-3 flex items-end justify-between">
-            <h2 className="text-xl font-extrabold text-violeta">{tituloTiendas}</h2>
-            <Link href="/tiendas" className="text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>
+            <div>
+              <h2 className="text-xl font-extrabold text-violeta">{tituloTiendas}</h2>
+              <p className="text-[12px] text-carbon-500">Negocios y personas verificadas de todo el país</p>
+            </div>
+            <Link href="/tiendas" className="shrink-0 text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>
           </div>
-          <GrillaTiendas tiendas={tiendas} />
+          <VitrinaTiendas tiendas={tiendas} vitrina={vitrina} />
         </section>
       )}
 

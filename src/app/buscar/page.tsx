@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { SearchX, X } from 'lucide-react';
-import { CATEGORIAS, COLORES, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, tallesPara, tiposPara } from '@/lib/catalogo';
-import { consultarCatalogo, consultarMarcas } from '@/lib/consultas';
+import { SearchX, Sparkles, X } from 'lucide-react';
+import { CATEGORIAS, COLORES, GENEROS_CALZADO, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, limpiarPreferencias, tallesPara, tienePreferencias, tiposPara } from '@/lib/catalogo';
+import { consultarCatalogo, consultarDestacados, consultarMarcas, consultarParaVos } from '@/lib/consultas';
+import { TarjetaPrenda } from '@/components/TarjetaPrenda';
+import { obtenerSesion } from '@/lib/sesion';
 import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { Vacio } from '@/components/ui/Vacio';
@@ -18,14 +20,25 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   const tipos = tiposPara(categoria);
   // Un tipo que no corresponde a la categoría elegida se ignora (p. ej. "jean" en Calzados)
   const tipo = sp.tipo && tipos.some((t) => t.valor === sp.tipo) ? sp.tipo : undefined;
-  const actual: ParamsBusqueda = { ...sp, tipo };
+  // Mujer / Hombre solo aplica a Calzados
+  const genero = categoria === 'calzados' && (sp.genero === 'mujer' || sp.genero === 'hombre') ? sp.genero : undefined;
+  const actual: ParamsBusqueda = { ...sp, tipo, genero };
   // Sin categoría la lista completa es muy larga: atajos con los más buscados (y el elegido, si no está)
   const mezclado = ['', 'premium', 'ofertas'].includes(categoria);
   const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
 
-  const [prendas, marcas] = await Promise.all([
+  // Con talles e intereses cargados y sin filtros, Explorar muestra primero lo de su talle y lo que le interesa
+  const sinFiltros = !['q', 'vendedor', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const prefs = process.env.NEXT_PUBLIC_SUPABASE_URL ? limpiarPreferencias((await obtenerSesion()).perfil) : limpiarPreferencias(null);
+  const conPerfil = sinFiltros && tienePreferencias(prefs);
+  const modoParaVos = conPerfil && sp.todo !== '1';
+
+  // Franja de destacados: sin búsqueda de texto ni filtros finos, solo por categoría y tipo
+  const conFranja = !['q', 'vendedor', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const [todas, marcas, paraVos, destacados] = await Promise.all([
     consultarCatalogo({
       q: sp.q,
+      vendedor: sp.vendedor && /^[0-9a-f-]{36}$/i.test(sp.vendedor) ? sp.vendedor : undefined,
       categoria: sp.categoria,
       tipo,
       marca: sp.marca,
@@ -33,20 +46,28 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       color: sp.color,
       estado: sp.estado,
       origen: sp.origen,
+      genero,
       sinDetalles: sp.sin_detalles === '1',
       precioMin: sp.min ? Number(sp.min) : undefined,
       precioMax: sp.max ? Number(sp.max) : undefined,
       orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
     }),
     consultarMarcas(sp.categoria),
+    modoParaVos ? consultarParaVos(prefs, 60) : Promise.resolve([]),
+    conFranja ? consultarDestacados({ categoria: sp.categoria, tipo }) : Promise.resolve([]),
   ]);
+  // Modo "Para vos": lo suyo primero y, si es poco, el resto debajo
+  const ids = new Set(paraVos.map((p) => p.id));
+  const resto = modoParaVos ? todas.filter((p) => !ids.has(p.id)) : [];
+  const prendas = modoParaVos ? paraVos : todas;
 
   const titulo = sp.q
     ? `“${sp.q}”`
-    : [tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
+    : [tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) + (genero ? ` de ${genero}` : '') : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
 
   // Filtros aplicados desde el panel, para mostrarlos como pastillas que se pueden quitar
   const pastillas: { texto: string; quitar: Partial<ParamsBusqueda> }[] = [];
+  if (sp.vendedor) pastillas.push({ texto: 'De un mismo vendedor', quitar: { vendedor: undefined } });
   if (sp.marca) pastillas.push({ texto: sp.marca, quitar: { marca: undefined } });
   if (sp.talle) pastillas.push({ texto: `Talle ${sp.talle}`, quitar: { talle: undefined } });
   if (sp.color) pastillas.push({ texto: COLORES.find((c) => c.valor === sp.color)?.nombre ?? sp.color, quitar: { color: undefined } });
@@ -68,12 +89,13 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
       <div className="space-y-2.5">
         <FilaChips>
-          <Chip href={armarUrl(actual, { categoria: undefined, talle: undefined, tipo: undefined, marca: undefined })} activo={!sp.categoria}>Todo</Chip>
+          <Chip href={armarUrl(actual, { categoria: undefined, genero: undefined, talle: undefined, tipo: undefined, marca: undefined })} activo={!sp.categoria}>Todo</Chip>
           {CATEGORIAS.map((c) => (
             <Chip
               key={c.slug}
               href={armarUrl(actual, {
                 categoria: c.slug,
+                genero: c.slug === 'calzados' ? genero : undefined,
                 // Talle y tipo dependen de la categoría: se conservan solo si siguen valiendo
                 talle: sp.talle && tallesPara(c.slug).includes(sp.talle) ? sp.talle : undefined,
                 tipo: tipo && tiposPara(c.slug).some((t) => t.valor === tipo) ? tipo : undefined,
@@ -84,6 +106,17 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
             </Chip>
           ))}
         </FilaChips>
+        {categoria === 'calzados' && (
+          <FilaChips>
+            <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">¿Para quién?</span>
+            <Chip href={armarUrl(actual, { genero: undefined })} activo={!genero}>Todos</Chip>
+            {GENEROS_CALZADO.filter((g) => g.valor !== 'unisex').map((g) => (
+              <Chip key={g.valor} href={armarUrl(actual, { genero: genero === g.valor ? undefined : g.valor })} activo={genero === g.valor}>
+                {g.nombre}
+              </Chip>
+            ))}
+          </FilaChips>
+        )}
         <FilaChips>
           <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">¿Qué buscás?</span>
           <Chip href={armarUrl(actual, { tipo: undefined })} activo={!tipo}>Todo</Chip>
@@ -102,9 +135,12 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
             </Link>
           ))}
           {pastillas.length > 1 && (
-            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, tipo })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
+            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, genero, tipo })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
               Borrar filtros
             </Link>
+          )}
+          {!pastillas.length && marcas.length > 0 && (
+            <span className="shrink-0 self-center pr-1 text-[13px] font-extrabold text-violeta">Marcas en tendencia</span>
           )}
           {!pastillas.length &&
             marcas.slice(0, 8).map((m) => (
@@ -115,13 +151,43 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
         </FilaChips>
       </div>
 
+      {destacados.length > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-violeta">Destacados</h2>
+          <div className="sin-scroll -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:px-0">
+            {destacados.map((p) => (
+              <div key={p.id} className="w-36 shrink-0 md:w-44">
+                <TarjetaPrenda prenda={p} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {conPerfil && (
+        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-lavanda px-4 py-2.5 text-[13px] text-violeta">
+          <Sparkles className="h-4 w-4 shrink-0" />
+          <span className="flex-1">{modoParaVos ? 'Te mostramos primero lo de tu talle y lo que te interesa.' : 'Estás viendo todas las prendas.'}</span>
+          <Link href={modoParaVos ? '/buscar?todo=1' : '/buscar'} scroll={false} className="shrink-0 font-bold underline underline-offset-2">
+            {modoParaVos ? 'Ver todo' : 'Ver lo mío'}
+          </Link>
+          <Link href="/cuenta/preferencias" className="shrink-0 font-bold">
+            Cambiar
+          </Link>
+        </div>
+      )}
       <p className="mb-3 mt-5 text-sm text-carbon-500">
-        {prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}
+        {modoParaVos && !prendas.length ? 'Todavía no hay prendas de tu talle e intereses.' : prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}
       </p>
-      {prendas.length ? (
+      {modoParaVos && !prendas.length && resto.length ? null : prendas.length ? (
         <GrillaPrendas prendas={prendas} />
       ) : (
         <Vacio icono={SearchX} titulo="No encontramos prendas" texto="Probá con otra búsqueda o sacá algún filtro." accion={{ href: '/buscar', label: 'Ver todo' }} />
+      )}
+      {modoParaVos && prendas.length < 12 && resto.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-extrabold text-violeta">Más prendas</h2>
+          <GrillaPrendas prendas={resto} />
+        </section>
       )}
     </div>
   );

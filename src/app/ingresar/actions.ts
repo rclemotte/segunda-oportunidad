@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { registrarAceptacion } from '@/lib/contrato';
+import { CODIGOS_PLAN, DEPARTAMENTOS, limpiarPreferencias } from '@/lib/catalogo';
 
 function destinoSeguro(next: FormDataEntryValue | null) {
   const s = typeof next === 'string' ? next : '/';
@@ -34,14 +35,39 @@ export async function registrarse(_: unknown, fd: FormData) {
   if (!nombre) return { error: 'Escribí tu nombre.' };
   if (password.length < 8) return { error: 'La contraseña debe tener al menos 8 caracteres.' };
   if (fd.get('acepto') !== 'on') return { error: 'Para crear tu cuenta tenés que aceptar el contrato de adhesión.' };
+  // Ubicación (paso 1) y talles e intereses (paso 3, opcional). El perfil los toma de user_metadata (0025).
+  const departamento = String(fd.get('departamento') ?? '');
+  const ciudad = String(fd.get('ciudad') ?? '').trim().slice(0, 60);
+  if (!DEPARTAMENTOS.includes(departamento) || !ciudad) return { error: 'Elegí tu departamento y escribí tu ciudad.' };
+  let preferencias = limpiarPreferencias(null);
+  try {
+    preferencias = limpiarPreferencias(JSON.parse(String(fd.get('preferencias') ?? '{}')));
+  } catch {
+    /* sin preferencias */
+  }
+
+  // Paso 2 del registro: 'comprador' o el código del plan con el que quiere vender
+  const perfil = String(fd.get('perfil') ?? 'comprador');
+  const plan = (CODIGOS_PLAN as readonly string[]).includes(perfil) ? perfil : null;
 
   const origen = process.env.NEXT_PUBLIC_SITE_URL || headers().get('origin') || '';
-  const next = destinoSeguro(fd.get('next'));
+  // Vendedor: después de crear la cuenta va a completar sus datos de vendedor con el plan elegido
+  const next = plan ? `/vender?plan=${plan}` : destinoSeguro(fd.get('next'));
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { nombre },
+      // plan_elegido queda en la cuenta por si confirma el email en otro dispositivo o entra por /ingresar
+      data: {
+        nombre,
+        departamento,
+        ciudad,
+        ...preferencias,
+        // Pasamanos Club y avisos por WhatsApp (0036): el perfil los toma de acá
+        club: fd.get('club') === 'on',
+        acepta_whatsapp: fd.get('acepta_whatsapp') === 'on',
+        ...(plan ? { plan_elegido: plan, uso: fd.get('uso') === 'ambos' ? 'ambos' : 'vender' } : { uso: 'comprar' }),
+      },
       emailRedirectTo: `${origen}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
@@ -50,7 +76,11 @@ export async function registrarse(_: unknown, fd: FormData) {
   }
   if (!data.session) {
     // Sin sesión todavía (falta confirmar el email): la aceptación se registra la primera vez que opere
-    return { ok: `Te mandamos un email a ${email}. Tocá el link para activar tu cuenta.` };
+    return {
+      ok: plan
+        ? `Te mandamos un email a ${email}. Tocá el link para activar tu cuenta y seguimos con tus datos de vendedor.`
+        : `Te mandamos un email a ${email}. Tocá el link para activar tu cuenta.`,
+    };
   }
   // Con sesión: queda registrada la aceptación del contrato (fecha, IP, sesión, versión)
   const r = await registrarAceptacion(supabase);

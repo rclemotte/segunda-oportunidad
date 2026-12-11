@@ -8,6 +8,8 @@ import { esMultienvios, esRetiroEnSucursal, nombreEtapaGuia } from '@/lib/multie
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
+import type { Entrega } from '@/lib/entregas';
+import { EntregaComprador } from './EntregaComprador';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +30,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const { supabase } = await requerirSesion('/cuenta');
   const { data: compra } = await supabase
     .from('compras')
-    // pedidos(*): así la página no falla si todavía no se corrió la migración 0022 (guia_estado)
+    // pedidos(*): así la página no falla si todavía no se corrió la migración 0038 (guia_estado)
     .select('*, pedidos(*, vendedores(alias), pedido_items(id, titulo, talle, foto, precio_gs))')
     .eq('id', params.id)
     .maybeSingle();
@@ -39,6 +41,18 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const dir = (compra.direccion ?? {}) as Record<string, string>;
   const multi = esMultienvios(compra.metodo_envio);
   const enSucursal = esRetiroEnSucursal(compra.metodo_envio);
+
+  // Confirmación de entrega (0037): código y estado. Si la migración no corrió, no se muestra nada.
+  const ids = pedidos.map((p) => p.id);
+  const [{ data: codigos }, { data: entregas }] = ids.length
+    ? await Promise.all([
+        supabase.from('pedido_codigos').select('pedido_id, codigo').in('pedido_id', ids),
+        supabase.from('entregas').select('pedido_id, estado, informada_en, entregado_declarado_en, respuesta, revision_hasta').in('pedido_id', ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const codigoDe = new Map(((codigos ?? []) as { pedido_id: string; codigo: string }[]).map((c) => [c.pedido_id, c.codigo]));
+  const entregaDe = new Map(((entregas ?? []) as (Pick<Entrega, 'estado' | 'informada_en' | 'entregado_declarado_en' | 'respuesta' | 'revision_hasta'> & { pedido_id: string })[]).map((x) => [x.pedido_id, x]));
+  const hayMigracion = codigos !== null;
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
@@ -97,13 +111,22 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
               {enSucursal && p.guia_estado === 'en_sucursal_destino' && (
                 <p className="mt-1 text-sm font-bold text-ok">¡Ya llegó! Podés retirarlo en la sucursal.</p>
               )}
+              {hayMigracion && compra.estado_pago === 'aprobado' && (
+                <EntregaComprador pedidoId={p.id} estadoPedido={p.estado} codigo={codigoDe.get(p.id) ?? null} entrega={entregaDe.get(p.id) ?? null} />
+              )}
             </section>
           );
         })}
       </div>
 
       <section className="tarjeta mt-4 space-y-2 p-5 text-sm">
-        <div className="flex justify-between"><span className="text-carbon-500">Prendas</span><span>{gs(compra.subtotal_gs)}</span></div>
+        <div className="flex justify-between"><span className="text-carbon-500">Prendas</span><span>{gs(compra.subtotal_gs + (compra.descuento_gs ?? 0))}</span></div>
+        {(compra.descuento_gs ?? 0) - (compra.aporte_pasamanos_gs ?? 0) > 0 && (
+          <div className="flex justify-between"><span className="text-carbon-500">Descuento de la tienda</span><span className="text-ok">−{gs(compra.descuento_gs! - (compra.aporte_pasamanos_gs ?? 0))}</span></div>
+        )}
+        {(compra.aporte_pasamanos_gs ?? 0) > 0 && (
+          <div className="flex justify-between"><span className="text-carbon-500">Descuento extra Pasamanos</span><span className="text-ok">−{gs(compra.aporte_pasamanos_gs)}</span></div>
+        )}
         <div className="flex justify-between">
           <span className="text-carbon-500">Envío · {nombreEnvio(compra.metodo_envio)}</span>
           <span>{envioEsVariable(compra.metodo_envio) ? 'Lo pagás al motorista' : gs(compra.envio_gs)}</span>

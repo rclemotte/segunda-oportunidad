@@ -19,6 +19,7 @@ export function Pie() {
             <li><Link href="/buscar">Explorar prendas</Link></li>
             <li><Link href="/como-funciona">Cómo funciona</Link></li>
             <li><Link href="/carrito">Mi carrito</Link></li>
+            <li><Link href="/instalar">Instalar la app</Link></li>
           </ul>
         </div>
         <div className="text-sm">

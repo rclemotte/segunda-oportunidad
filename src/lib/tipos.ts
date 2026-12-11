@@ -12,6 +12,15 @@ export type Prenda = {
   origen?: string;
   precio_gs: number;
   precio_original_gs: number | null;
+  /** Descuento individual vigente (0033): precio antes del descuento y su %. null / 0 si no tiene. */
+  precio_lista_gs?: number | null;
+  descuento_pct?: number;
+  /** Participa en Pasamanos Multiplica (descuento por llevar varias de la tienda) */
+  multiplica?: boolean;
+  /** Campaña de la tienda que corre ahora (0036): oferta flash o liquidación, su % y cuándo termina */
+  campana_pct?: number | null;
+  campana_tipo?: 'flash' | 'liquidacion' | null;
+  campana_hasta?: string | null;
   fotos: string[];
   estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada' | 'vencida';
   creado_en: string;
@@ -34,6 +43,8 @@ export type Prenda = {
   destacada?: boolean;
   /** Dirección de la tienda (null si el plan no tiene tienda propia) */
   vendedor_slug?: string | null;
+  /** Calzado: 'mujer', 'hombre', 'unisex' o '' (0024) */
+  genero?: string;
 };
 
 export type Tienda = {
@@ -42,6 +53,7 @@ export type Tienda = {
   ciudad: string;
   verificada: boolean;
   premium: boolean;
+  fundadora?: boolean;
   prendas_activas: number;
   creado_en: string;
   slug: string;

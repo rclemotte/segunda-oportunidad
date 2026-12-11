@@ -12,8 +12,9 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Semaforo } from '@/components/Semaforo';
 import { aprobarEntrega, envioGenerado, etapaGuia, guardarNota, horarioComprador, horarioVendedor } from './actions';
 import type { PedidoLogistica } from './tipos';
+import { BloqueEntrega } from './BloqueEntrega';
 
-export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
+export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { pedido: PedidoLogistica; firmados?: Record<string, string>; sitio?: string }) {
   const router = useRouter();
   const [pendiente, start] = useTransition();
   const [texto, setTexto] = useState('');
@@ -282,7 +283,7 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           )}
           {p.estado === 'en_camino' && (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="mr-auto text-sm font-bold text-violeta">4. Cuando el comprador lo reciba, aprobá la entrega</p>
+              <p className="mr-auto text-sm font-bold text-violeta">4. Cuando el comprador lo reciba, aprobá la entrega (o esperá que lo confirme él, con el código o con la evidencia)</p>
               <button
                 className="btn-lima h-11 px-4 text-sm"
                 disabled={pendiente}
@@ -298,6 +299,8 @@ export function TarjetaLogistica({ pedido: p }: { pedido: PedidoLogistica }) {
           {error && <p className="mt-2 text-sm text-error">{error}</p>}
         </div>
       )}
+
+      {(p.entrega || (p.estado === 'en_camino' && p.entrega !== undefined)) && <BloqueEntrega pedido={p} firmados={firmados} sitio={sitio} />}
 
       {enCurso && (
         <details className="mt-3 text-sm">

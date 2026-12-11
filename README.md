@@ -26,7 +26,7 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
    3. `supabase/migrations/0003_storage.sql`
    4. `supabase/migrations/0004_permisos.sql` (da acceso a la app a las tablas; sin esto nada carga)
    5. `supabase/migrations/0005_vencimiento_publicaciones.sql` (las publicaciones vencen a los 7 días y se republican)
-   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`, `0012_punto_de_venta.sql`, `0013_mayoristas.sql`, `0014_planes_normal_premium.sql`, `0016_ofertas.sql`, `0018_origen_y_talles.sql`, `0019_planes_ocasional_habitual_profesional.sql`, `0020_revision_fotos.sql`, `0021_contrato_adhesion.sql`, `0022_multienvios.sql`…)
+   6. Las siguientes en orden de número (`0006_…`, `0007_…`, `0008_…`, `0009_prueba_suscripcion.sql`, `0010_tipo_prenda_y_filtros.sql`, `0011_planes_negocios.sql`, `0012_punto_de_venta.sql`, `0013_mayoristas.sql`, `0014_planes_normal_premium.sql`, `0016_ofertas.sql`, `0018_origen_y_talles.sql`, `0019_planes_ocasional_habitual_profesional.sql`, `0020_revision_fotos.sql`, `0021_contrato_adhesion.sql`… hasta `0038_multienvios.sql`; la 0022 no existe)
 
    Cada uno tiene que terminar con *Success. No rows returned*.
 4. **Authentication → Sign In / Providers → Email**: dejá activado *Email*. Para las primeras pruebas podés desactivar **Confirm email** (así no hace falta confirmar por correo); activalo antes de abrir al público.
@@ -57,10 +57,9 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
 4. Volvé a Supabase → **Authentication → URL Configuration**:
    - **Site URL**: la URL de Vercel.
    - **Redirect URLs**: agregá `https://TU-URL.vercel.app/auth/callback` (y `http://localhost:3000/auth/callback` para desarrollo).
-5. (Recomendado) **Authentication → Emails → Templates → Reset Password**: cambiá el link del botón por
-   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
-   para que el link de "¿Olvidaste tu contraseña?" funcione aunque el usuario lo abra en otro celular o navegador.
-   Lo mismo sirve para **Confirm signup** con `type=email`.
+5. (Recomendado) **Authentication → Emails**: pegá las plantillas con la marca de `supabase/templates/`
+   (ver su [LEEME](supabase/templates/LEEME.md)). Sus links usan `token_hash`, así funcionan aunque el usuario
+   abra el email en otro celular o navegador.
 
 ### 3. Crear el primer administrador
 
@@ -99,7 +98,7 @@ Admin transfiere al vendedor y toca "Registrar transferencia" → saldo "pagado"
 
 Una compra con prendas de dos vendedores es **un pago y dos pedidos**, cada uno con su envío y su liquidación.
 
-**Envíos.** Moto Bolt / Uber Envíos (mismo departamento, se le paga al motorista) y **Multienvíos**, aliado de envíos a todo el país: a domicilio o retiro en una de sus sucursales (tabla `sucursales_envio`). El precio de cada opción se cambia en `tarifas_envio.precio_gs`. Para Multienvíos el checkout pide también quién recibe o retira (nombre, cédula y celular) y, a domicilio, la ubicación en el mapa; Logística los ve en la tarjeta del pedido y van en los mensajes. Multienvíos no tiene API: desde /logistica se le pide el retiro y la entrega a domicilio por WhatsApp con el mensaje ya armado, y Logística marca la etapa de la guía (admitida, en tránsito, en sucursal de destino, entregada), que el comprador ve en su compra. Contactos en `src/lib/multienvios.ts`.
+**Envíos.** Moto Bolt / Uber Envíos (mismo departamento, se le paga al motorista) y **Multienvíos**, aliado de envíos a todo el país: a domicilio o retiro en una de sus sucursales (tabla `sucursales_envio`). El precio de cada opción se cambia en **Admin → Envíos** (tabla `tarifas_envio`). Para Multienvíos el checkout pide también quién recibe o retira (nombre, cédula y celular) y, a domicilio, la ubicación en el mapa; Logística los ve en la tarjeta del pedido y van en los mensajes. Multienvíos no tiene API: desde /logistica se le pide el retiro y la entrega a domicilio por WhatsApp con el mensaje ya armado, y Logística marca la etapa de la guía (admitida, en tránsito, en sucursal de destino, entregada), que el comprador ve en su compra. Contactos en `src/lib/multienvios.ts`.
 
 ## Seguridad y privacidad
 

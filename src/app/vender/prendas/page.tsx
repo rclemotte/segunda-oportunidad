@@ -16,7 +16,7 @@ export const metadata = { title: 'Mis prendas' };
 const TONO = { revision: 'alerta', vencida: 'alerta', activa: 'ok', pausada: 'gris', reservada: 'alerta', vendida: 'violeta', retirada: 'error', agotada: 'error' } as const;
 const NOMBRE = { revision: 'En revisión', vencida: 'Vencida', activa: 'Publicada', pausada: 'Pausada', reservada: 'Reservada', vendida: 'Vendida', retirada: 'Retirada', agotada: 'Agotada' } as const;
 
-export default async function MisPrendas({ searchParams }: { searchParams: { revision?: string } }) {
+export default async function MisPrendas({ searchParams }: { searchParams: { revision?: string; ver?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/prendas');
   const [{ data: prendas }, { data: vendedor }] = await Promise.all([
     supabase
@@ -32,6 +32,18 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
   const dias = plan.dias_publicacion;
   const destacadas = (prendas ?? []).filter((p) => p.destacada && (p.estado === 'activa' || p.estado === 'pausada')).length;
   const publicados = (prendas ?? []).filter((p) => ['activa', 'pausada', 'reservada'].includes(p.estado)).length;
+
+  // Filtros que abren los indicadores del panel (/vender)
+  const FILTROS = {
+    todas: { nombre: 'Todas', ok: () => true },
+    publicadas: { nombre: 'Publicadas', ok: (p: Fila) => p.estado === 'activa' && !(vence && estaVencida(p.publicada_en, dias)) },
+    'por-vencer': { nombre: 'Por vencer', ok: (p: Fila) => vence && p.estado === 'activa' && !estaVencida(p.publicada_en, dias) && puedeRepublicar(p.publicada_en, dias) },
+    vencidas: { nombre: 'Vencidas', ok: (p: Fila) => vence && p.estado === 'activa' && estaVencida(p.publicada_en, dias) },
+    vendidas: { nombre: 'Vendidas', ok: (p: Fila) => p.estado === 'vendida' },
+  } as const;
+  type Fila = NonNullable<typeof prendas>[number];
+  const ver = (searchParams.ver && searchParams.ver in FILTROS ? searchParams.ver : 'todas') as keyof typeof FILTROS;
+  const lista = (prendas ?? []).filter((p) => FILTROS[ver].ok(p));
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
@@ -63,12 +75,21 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
           'Con tu plan las publicaciones no vencen.'
         )}
         {plan.max_destacados > 0 && (
-          <> Tocá la estrella para destacar un producto: sale primero en Explorar y en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
+          <> Tocá la estrella para destacar un producto: aparece en la franja de Destacados de Explorar (rota entre tiendas) y primero en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
         )}
       </p>
-      {prendas?.length ? (
+      <div className="sin-scroll -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 text-sm md:mx-0 md:px-0">
+        {(Object.keys(FILTROS) as (keyof typeof FILTROS)[]).map((k) => (
+          <Link key={k} href={k === 'todas' ? '/vender/prendas' : `/vender/prendas?ver=${k}`} className={`chip shrink-0 ${ver === k ? 'chip-activo' : ''}`}>
+            {FILTROS[k].nombre}
+          </Link>
+        ))}
+      </div>
+      {!lista.length && !!prendas?.length ? (
+        <p className="tarjeta p-5 text-sm text-carbon-500">No tenés prendas en «{FILTROS[ver].nombre}».</p>
+      ) : lista.length ? (
         <ul className="space-y-3">
-          {prendas.map((p) => {
+          {lista.map((p) => {
             const vencida = vence && p.estado === 'activa' && estaVencida(p.publicada_en, dias);
             const estado = p.moderacion === 'revisar' && p.estado !== 'vendida' ? 'revision' : vencida ? 'vencida' : p.estado === 'vendida' && p.stock === 0 && plan.inventario ? 'agotada' : p.estado;
             const republicar = vence && (p.estado === 'activa' || p.estado === 'pausada') && puedeRepublicar(p.publicada_en, dias);

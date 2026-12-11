@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { avisarAdmins } from '@/lib/avisos';
+import { gs } from '@/lib/format';
 
 export type DatosCompra = {
   prendas: string[];
@@ -16,6 +18,9 @@ export type DatosCompra = {
     ubicacion?: string;
   };
   comprobantePath: string;
+  /** Cupón (0036) y si usa sus puntos */
+  cupon?: string;
+  usarPuntos?: boolean;
 };
 
 export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -32,11 +37,28 @@ export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: strin
     p_telefono: d.telefono.trim(),
     p_direccion: d.direccion,
     p_comprobante_path: d.comprobantePath,
+    // Solo se mandan si hay cupón o puntos: así la compra sigue andando aunque la 0036 no se haya corrido
+    ...(d.cupon ? { p_cupon: d.cupon } : {}),
+    ...(d.usarPuntos ? { p_usar_puntos: true } : {}),
   });
   if (error) return { ok: false, error: error.message };
 
   // Guarda nombre y celular en el perfil para la próxima compra
   await supabase.from('perfiles').update({ nombre: d.nombre.trim(), telefono: d.telefono.trim() }).eq('id', user.id);
+
+  const { data: compra } = await supabase.from('compras').select('total_gs, envio_gs').eq('id', data as string).maybeSingle();
+  await avisarAdmins({
+    asunto: `Compra nueva para validar${compra ? `: ${gs(compra.total_gs)}` : ''}`,
+    titulo: 'Entró una compra con comprobante',
+    lineas: [
+      ['Comprador', d.nombre.trim()],
+      ['Prendas', String(d.prendas.length)],
+      ...(compra ? ([['Total', gs(compra.total_gs)]] as [string, string][]) : []),
+      ['Entrega', `${d.direccion.ciudad}, ${d.direccion.departamento}`],
+      'Validá la transferencia para que el pedido pase a Logística.',
+    ],
+    boton: { texto: 'Ir a Pagos por validar', ruta: '/admin' },
+  });
 
   revalidatePath('/');
   return { ok: true, id: data as string };

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Tu link para ingresar</title>
+<!--[if mso]><style>table,td,a,p{font-family:Arial,sans-serif!important}</style><![endif]-->
+</head>
+<body style="margin:0;padding:0;background:#F4EFFA;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">Ingresá a Pasamanos con un toque, sin contraseña.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4EFFA" style="background:#F4EFFA">
+<tr><td align="center" style="padding:28px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
+    <!-- Logo -->
+    <tr><td align="center" style="padding:6px 0 22px">
+      <a href="{{ .SiteURL }}" target="_blank"><img src="https://segunda-oportunidad-blue.vercel.app/marca/logo.png" width="200" height="42" alt="pasamanos" style="display:block;border:0;width:200px;height:auto"></a>
+    </td></tr>
+    <!-- Tarjeta -->
+    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:20px;overflow:hidden;box-shadow:0 6px 24px rgba(71,10,127,.10)">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td height="6" style="height:6px;line-height:6px;font-size:0;background:#6B01C5;background-image:linear-gradient(90deg,#470A7F 0%,#6B01C5 55%,#A677F9 80%,#D9FF00 100%)">&nbsp;</td></tr>
+        <tr><td style="padding:34px 36px 36px">
+          <p style="margin:0 0 10px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#6B01C5">Ingreso</p>
+          <h1 style="margin:0 0 18px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:26px;line-height:32px;font-weight:800;color:#470A7F">Tu link para ingresar</h1>
+          <p style="margin:0 0 14px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:25px;color:#2B2B2B">Tocá el botón para entrar a tu cuenta de Pasamanos. El link vence en una hora y sirve una sola vez.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 8px">
+  <tr><td align="center" bgcolor="#6B01C5" style="border-radius:999px;background:#6B01C5">
+    <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=magiclink" target="_blank" style="display:inline-block;padding:15px 34px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:800;color:#FFFFFF;text-decoration:none;border-radius:999px">Ingresar a Pasamanos</a>
+  </td></tr>
+</table>
+<p style="margin:18px 0 0;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#6B6478;text-align:center">
+  ¿El botón no funciona? Copiá y pegá este link en tu navegador:<br>
+  <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=magiclink" style="color:#6B01C5;word-break:break-all">{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=magiclink</a>
+</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px">
+  <tr><td style="background:#F4EFFA;border-left:4px solid #A677F9;border-radius:8px;padding:12px 16px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6B6478">Si no pediste ingresar, ignorá este email: tu cuenta sigue segura.</td></tr>
+</table>
+        </td></tr>
+      </table>
+    </td></tr>
+    <!-- Pie -->
+    <tr><td style="padding:26px 10px 6px" align="center">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+        <td bgcolor="#470A7F" style="background:#470A7F;border-radius:999px;padding:8px 18px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;font-weight:700;color:#FFFFFF">
+          Comprar. Vender. <span style="color:#D9FF00">Encontrar nuevas oportunidades.</span>
+        </td>
+      </tr></table>
+      <p style="margin:16px 0 4px;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#6B6478">
+        <a href="{{ .SiteURL }}" style="color:#6B01C5;font-weight:700;text-decoration:none">pasamanos.com.py</a>
+        &nbsp;·&nbsp; Ropa, calzado y más, con entrega en todo Paraguay
+      </p>
+      <p style="margin:0;font-family:'Manrope','Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#9A93A6">
+        Recibiste este email porque se usó tu dirección en Pasamanos.<br>Es un mensaje automático: no hace falta que respondas.
+      </p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

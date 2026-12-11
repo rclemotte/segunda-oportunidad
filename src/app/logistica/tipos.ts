@@ -1,3 +1,5 @@
+import type { Entrega, EventoEntrega } from '@/lib/entregas';
+
 export type PedidoLogistica = {
   id: string;
   estado: string;
@@ -22,6 +24,13 @@ export type PedidoLogistica = {
   vendedor_departamento: string | null;
   vendedor_nombre: string | null;
   vendedor_whatsapp: string | null;
+  compra_id?: string;
+  vendedor_id?: string;
+  // 0037: confirmación de entrega
+  vendedor_elegible?: boolean | null;
+  entrega?: Entrega | null;
+  codigo_intentos?: number | null;
+  eventos?: EventoEntrega[];
   items: { titulo: string; talle: string; foto: string | null; precio_gs: number }[];
 };
 

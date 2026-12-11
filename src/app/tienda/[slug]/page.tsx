@@ -1,10 +1,15 @@
 import { notFound, redirect } from 'next/navigation';
-import { BadgeCheck, MapPin, Shirt, Star } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, ArrowUpDown, BadgeCheck, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Star, Tag, Truck } from 'lucide-react';
+import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { consultarCatalogo } from '@/lib/consultas';
 import type { Tienda } from '@/lib/tipos';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
-import { Titulo } from '@/components/ui/Titulo';
+import { nombreTipo } from '@/lib/catalogo';
+import { fecha } from '@/lib/format';
+import { urlFoto } from '@/lib/storage';
+import { Compartir } from './Compartir';
 import { Vacio } from '@/components/ui/Vacio';
 
 export const dynamic = 'force-dynamic';
@@ -28,53 +33,206 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return t ? { title: t.alias, description: t.descripcion || `Tienda de ${t.alias} en Pasamanos` } : { title: 'Tienda' };
 }
 
-export default async function PaginaTienda({ params }: { params: { slug: string } }) {
+type Vista = 'inicio' | 'productos' | 'ofertas';
+
+export default async function PaginaTienda({ params, searchParams }: { params: { slug: string }; searchParams: { ver?: string; tipo?: string; orden?: string } }) {
   const tienda = await cargar(params.slug);
   if (!tienda) notFound();
   if (tienda.slug && params.slug !== tienda.slug) redirect(`/tienda/${tienda.slug}`);
-  const prendas = await consultarCatalogo({ vendedor: tienda.id, limite: 200 });
-  const destacadas = prendas.filter((p) => p.destacada);
-  const resto = prendas.filter((p) => !p.destacada);
+  const ver: Vista = searchParams.ver === 'productos' || searchParams.ver === 'ofertas' ? searchParams.ver : 'inicio';
+  const orden = searchParams.orden === 'menor' || searchParams.orden === 'mayor' ? searchParams.orden : undefined;
+  const todas = await consultarCatalogo({ vendedor: tienda.id, limite: 200, orden });
+  const { data: desc } = await crearClienteServidor().rpc('descuentos_cantidad', { p_vendedores: [tienda.id] });
+  const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
+  const conDescuento = tieneDescuento(escalones);
+
+  const enOferta = todas.filter((p) => p.precio_original_gs && p.precio_original_gs > p.precio_gs);
+  const destacadas = todas.filter((p) => p.destacada);
+  // Tipos con productos, de más a menos
+  const conteo = new Map<string, number>();
+  todas.forEach((p) => p.tipo && conteo.set(p.tipo, (conteo.get(p.tipo) ?? 0) + 1));
+  const tipos = [...conteo.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  const base = ver === 'ofertas' ? enOferta : todas;
+  const lista = searchParams.tipo ? base.filter((p) => p.tipo === searchParams.tipo) : base;
+  const portada = todas.slice(0, 4).map((p) => p.fotos[0]).filter(Boolean);
+  const url = (cambios: Record<string, string | undefined>) => {
+    const q = new URLSearchParams();
+    const v = { ver: ver === 'inicio' ? undefined : ver, tipo: searchParams.tipo, orden, ...cambios };
+    Object.entries(v).forEach(([k, x]) => x && q.set(k, x));
+    const t = q.toString();
+    return `/tienda/${tienda.slug || tienda.id}${t ? `?${t}` : ''}`;
+  };
+  const insignias = [
+    { i: Truck, t: 'Envíos a todo el país' },
+    { i: ShieldCheck, t: 'Compra protegida' },
+    ...(tienda.verificada ? [{ i: BadgeCheck, t: 'Vendedor verificado' }] : []),
+    ...(tienda.fundadora ? [{ i: Star, t: 'Tienda Fundadora' }] : []),
+  ];
 
   return (
-    <div className="contenedor pt-4 md:pt-8">
-      <Titulo titulo="Tienda" volver="/tiendas" />
-      <section className="mb-6 rounded-[28px] bg-violeta p-5 text-white md:p-7">
-        <div className="flex items-center gap-4">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-lima text-2xl font-extrabold uppercase text-violeta">
+    <div className="contenedor max-w-5xl pb-6 pt-3 md:pt-6">
+      <Link href="/tiendas" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-violeta">
+        <ArrowLeft className="h-4 w-4" /> Tiendas
+      </Link>
+
+      {/* Portada: fotos de sus productos + logo */}
+      <section className="tarjeta overflow-hidden p-0">
+        <div className="relative h-32 overflow-hidden bg-violeta md:h-44">
+          {portada.length > 0 && (
+            <div className="absolute inset-0 grid grid-cols-4 grid-rows-1">
+              {portada.map((f, i) => (
+                <img key={i} src={urlFoto(f)} alt="" className={`col-span-2 h-full min-h-0 w-full object-cover md:col-span-1 ${i >= 2 ? 'hidden md:block' : ''}`} />
+              ))}
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-violeta/80 via-violeta/30 to-violeta/10" />
+        </div>
+        <div className="relative px-4 pb-5 md:px-6">
+          <span className="absolute -top-10 left-4 grid h-20 w-20 place-items-center rounded-full border-4 border-white bg-lima text-3xl font-extrabold uppercase text-violeta shadow-tarjeta md:left-6 md:h-24 md:w-24">
             {tienda.alias.trim().charAt(0)}
           </span>
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-1.5 text-2xl font-extrabold">
-              {tienda.alias}
-              {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 text-lima" aria-label="Vendedor verificado" />}
+          <div className="pl-24 pt-2 md:pl-28">
+            <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta md:text-2xl">
+              <span className="truncate">{tienda.alias}</span>
+              {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 text-ok" aria-label="Vendedor verificado" />}
             </h1>
-            <p className="flex items-center gap-1 text-sm text-white/75">
-              <MapPin className="h-3.5 w-3.5" /> {tienda.ciudad} · {tienda.prendas_activas} {tienda.prendas_activas === 1 ? 'producto' : 'productos'}
+            <p className="flex items-center gap-1 text-[13px] text-carbon-500">
+              <MapPin className="h-3.5 w-3.5" /> {tienda.ciudad}
             </p>
-            {tienda.premium && <span className="mt-2 inline-block rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Tienda destacada</span>}
+          </div>
+          <div className="mt-3 flex divide-x divide-carbon/10 rounded-2xl bg-lavanda/50 py-2 text-center text-[13px]">
+            <p className="flex-1"><b className="text-violeta">{tienda.prendas_activas}</b> productos</p>
+            <p className="flex-1"><b className="text-violeta">{enOferta.length}</b> en oferta</p>
+            <p className="flex-1">desde <b className="text-violeta">{fecha(tienda.creado_en).replace(/^\d+ /, '')}</b></p>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Link href={url({ ver: 'productos', tipo: undefined })} className="btn-primario h-11">
+              <ShoppingBag className="h-4 w-4" /> Productos
+            </Link>
+            <Compartir titulo={tienda.alias} />
+          </div>
+          {tienda.descripcion && <p className="mt-3 whitespace-pre-line text-sm text-carbon">{tienda.descripcion}</p>}
+          <div className="sin-scroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+            {insignias.map(({ i: I, t }) => (
+              <span key={t} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lavanda/60 px-3 py-2 text-[12px] font-semibold text-violeta">
+                <I className="h-4 w-4" /> {t}
+              </span>
+            ))}
           </div>
         </div>
-        {tienda.descripcion && <p className="mt-4 whitespace-pre-line text-sm text-white/85">{tienda.descripcion}</p>}
-        <p className="mt-4 text-[12px] text-white/60">Comprás con la protección de Pasamanos: pagás a la plataforma y el vendedor cobra cuando recibís.</p>
       </section>
 
-      {destacadas.length > 0 && (
-        <section className="mb-8">
-          <h2 className="mb-3 flex items-center gap-1.5 text-lg font-extrabold text-violeta">
-            <Star className="h-5 w-5" /> Destacados
-          </h2>
-          <GrillaPrendas prendas={destacadas} />
+      {/* Promo de la tienda */}
+      {conDescuento && (
+        <section className="mt-4 flex items-center gap-3 rounded-3xl bg-lima p-4 text-violeta">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lima">
+            <Tag className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-bold uppercase tracking-wide">Promo de la tienda</p>
+            <p className="font-extrabold">Llevá más y pagá menos</p>
+            <p className="text-[13px]">{textoEscalones(escalones!)} · un solo envío</p>
+          </div>
         </section>
       )}
-      {resto.length ? (
-        <>
-          {destacadas.length > 0 && <h2 className="mb-3 text-lg font-extrabold text-violeta">Todo</h2>}
-          <GrillaPrendas prendas={resto} />
-        </>
-      ) : !destacadas.length ? (
-        <Vacio icono={Shirt} titulo="Esta tienda no tiene productos publicados ahora" texto="Volvé pronto: suben cosas nuevas seguido." />
-      ) : null}
+
+      {/* Pestañas */}
+      <nav className="sticky top-16 z-20 -mx-4 mt-4 flex border-b border-carbon/10 bg-fondo/95 px-4 backdrop-blur md:static md:mx-0 md:px-0">
+        {([
+          ['inicio', 'Inicio'],
+          ['productos', 'Productos'],
+          ['ofertas', `Ofertas${enOferta.length ? ` (${enOferta.length})` : ''}`],
+        ] as [Vista, string][]).map(([v, t]) => (
+          <Link
+            key={v}
+            href={url({ ver: v === 'inicio' ? undefined : v, tipo: undefined })}
+            scroll={false}
+            className={`flex-1 border-b-[3px] py-3 text-center text-sm font-bold md:flex-none md:px-6 ${ver === v ? 'border-violeta text-violeta' : 'border-transparent text-carbon-500'}`}
+          >
+            {t}
+          </Link>
+        ))}
+      </nav>
+
+      {ver === 'inicio' ? (
+        <div className="mt-5 space-y-8">
+          {destacadas.length > 0 && (
+            <section>
+              <h2 className="mb-3 flex items-center gap-1.5 text-lg font-extrabold text-violeta">
+                <Star className="h-5 w-5" /> Destacados
+              </h2>
+              <GrillaPrendas prendas={destacadas} conPorcentaje />
+            </section>
+          )}
+          {enOferta.length > 0 && (
+            <section>
+              <div className="mb-3 flex items-end justify-between">
+                <h2 className="text-lg font-extrabold text-violeta">Ofertas</h2>
+                <Link href={url({ ver: 'ofertas' })} className="text-sm font-bold text-violeta">Ver todas →</Link>
+              </div>
+              <GrillaPrendas prendas={enOferta.slice(0, 10)} dosFilas conPorcentaje />
+            </section>
+          )}
+          <section>
+            <div className="mb-3 flex items-end justify-between">
+              <h2 className="text-lg font-extrabold text-violeta">Lo último</h2>
+              <Link href={url({ ver: 'productos' })} className="text-sm font-bold text-violeta">Ver todo →</Link>
+            </div>
+            {todas.length ? (
+              <GrillaPrendas prendas={todas.slice(0, 10)} dosFilas conPorcentaje />
+            ) : (
+              <Vacio icono={Shirt} titulo="Esta tienda no tiene productos publicados ahora" texto="Volvé pronto: suben cosas nuevas seguido." />
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="mt-4">
+          <div className="flex items-center gap-2">
+            <div className="sin-scroll -ml-4 flex flex-1 gap-2 overflow-x-auto pl-4 md:ml-0 md:flex-wrap md:pl-0">
+              <Link href={url({ tipo: undefined })} scroll={false} className={`chip shrink-0 ${!searchParams.tipo ? 'chip-activo' : ''}`}>Todo</Link>
+              {tipos.map((t) => (
+                <Link key={t} href={url({ tipo: t })} scroll={false} className={`chip shrink-0 ${searchParams.tipo === t ? 'chip-activo' : ''}`}>
+                  {nombreTipo(t)}
+                </Link>
+              ))}
+            </div>
+            <Link
+              href={url({ orden: orden === 'menor' ? 'mayor' : orden === 'mayor' ? undefined : 'menor' })}
+              scroll={false}
+              className="chip shrink-0 gap-1 bg-white"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" /> {orden === 'menor' ? 'Menor precio' : orden === 'mayor' ? 'Mayor precio' : 'Recientes'}
+            </Link>
+          </div>
+          <div className="mt-4">
+            {lista.length ? (
+              <GrillaPrendas prendas={lista} conPorcentaje />
+            ) : (
+              <Vacio icono={Shirt} titulo={ver === 'ofertas' ? 'Esta tienda no tiene ofertas ahora' : 'No hay productos de este tipo'} />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Armá tu paquete */}
+      {todas.length > 1 && (
+        <div className="sticky bottom-24 z-30 mt-6 md:bottom-4">
+          <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(71,10,127,0.18)] md:p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
+              <Package className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1 text-[13px] leading-tight">
+              <p className="font-extrabold text-violeta">Armá tu paquete{conDescuento ? ' y ahorrá' : ''}</p>
+              <p className="truncate text-carbon-500">
+                {conDescuento ? `2ª prenda −${escalones!.pct_2}% · ` : ''}un solo envío
+              </p>
+            </div>
+            <Link href="/carrito" className="btn-primario h-10 shrink-0 px-4 text-sm">
+              <ShoppingBag className="h-4 w-4" /> Carrito
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

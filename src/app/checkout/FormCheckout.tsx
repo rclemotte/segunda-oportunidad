@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bike, Car, Check, Copy, FileCheck2, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Truck, Upload } from 'lucide-react';
+import { Bike, Car, Check, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
@@ -13,6 +13,8 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { crearCompra } from './actions';
+import { calcularGrupos } from '@/lib/descuentos';
+import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 
 type Tarifa = {
   codigo: string;
@@ -44,6 +46,8 @@ export function FormCheckout({
   cuenta,
   nombreInicial,
   telefonoInicial,
+  departamentoInicial = 'Central',
+  ciudadInicial = '',
 }: {
   usuarioId: string;
   tarifas: Tarifa[];
@@ -51,6 +55,8 @@ export function FormCheckout({
   cuenta: Cuenta;
   nombreInicial: string;
   telefonoInicial: string;
+  departamentoInicial?: string;
+  ciudadInicial?: string;
 }) {
   const { carrito, vaciar, listo } = useTienda();
   const router = useRouter();
@@ -58,7 +64,7 @@ export function FormCheckout({
   const [elegido, setElegido] = useState('');
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
-  const [dir, setDir] = useState({ departamento: 'Central', ciudad: '', barrio: '', calle: '', referencia: '' });
+  const [dir, setDir] = useState({ departamento: departamentoInicial, ciudad: ciudadInicial, barrio: '', calle: '', referencia: '' });
   const [sucursalId, setSucursalId] = useState('');
   // Datos que pide Multienvíos para admitir y entregar el paquete
   const [reciboYo, setReciboYo] = useState(true);
@@ -99,9 +105,59 @@ export function FormCheckout({
     return Array.from(grupos.entries()).sort(([a], [b]) => (a === dir.departamento ? -1 : b === dir.departamento ? 1 : 0));
   }, [sucursales, dir.departamento]);
 
-  const subtotal = carrito.reduce((s, i) => s + i.precio_gs, 0);
+  // Descuento por cantidad de cada tienda: mismo cálculo que crear_compra (0026)
+  const { escalones, listo: descuentosListos } = useDescuentos(idsVendedores);
+  // Lo calcula la base (cotizar_carrito, igual que crear_compra); si no responde, el cálculo local
+  const { cotizacion, listo: cotizacionLista } = useCotizacion(carrito.map((i) => i.id));
+  const base = cotizacion ?? calcularGrupos(carrito, escalones);
+
+  // Cupón y puntos (0036): los calcula la base con el mismo cálculo que crear_compra
+  const [cupon, setCupon] = useState('');
+  const [cuponTexto, setCuponTexto] = useState('');
+  const [usarPuntos, setUsarPuntos] = useState(false);
+  const [puntos, setPuntos] = useState<{ saldo: number; valor_gs: number; activo: boolean } | null>(null);
+  const [ben, setBen] = useState<Beneficios | null>(null);
+  const [benListo, setBenListo] = useState(true);
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get('cupon');
+    if (c) {
+      setCupon(c.toUpperCase());
+      setCuponTexto(c.toUpperCase());
+    }
+    crearClienteNavegador()
+      .rpc('mis_puntos')
+      .then(({ data }) => {
+        const f = (data as { saldo: number; valor_gs: number; activo: boolean }[] | null)?.[0];
+        if (f) setPuntos({ saldo: Number(f.saldo) || 0, valor_gs: Number(f.valor_gs) || 0, activo: !!f.activo });
+      });
+  }, []);
+  const idsPrendas = carrito.map((i) => i.id).join(',');
+  useEffect(() => {
+    if (!idsPrendas || (!cupon && !usarPuntos)) {
+      setBen(null);
+      setBenListo(true);
+      return;
+    }
+    let vigente = true;
+    setBenListo(false);
+    crearClienteNavegador()
+      .rpc('cotizar_checkout', { p_prendas: idsPrendas.split(','), p_cupon: cupon || null, p_usar_puntos: usarPuntos })
+      .then(({ data, error }) => {
+        if (!vigente) return;
+        setBen(error || !data || !('bruto' in (data as object)) ? null : (data as Beneficios));
+        setBenListo(true);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [idsPrendas, cupon, usarPuntos]);
+  const cuponOk = !!cupon && ben?.cupon_msg === 'ok';
+  const cuponParcial = !!cupon && ben?.cupon_msg === 'El cupón se aplicó en parte';
+  const puntosOk = usarPuntos && ben?.puntos_msg === 'ok';
+  const subtotal = ben ? Number(ben.bruto) : base.bruto;
+  const descuento = ben ? Number(ben.bruto) - Number(ben.neto) : base.descuento;
   const envio = (tarifa?.precio_gs ?? 0) * vendedores;
-  const total = subtotal + envio;
+  const total = subtotal - descuento + envio;
 
   if (!listo) return null;
   if (!carrito.length) {
@@ -181,6 +237,8 @@ export function FormCheckout({
             : {}),
         },
         comprobantePath: path,
+        cupon: cuponOk || cuponParcial ? cupon : '',
+        usarPuntos: puntosOk,
       });
       if (!r.ok) throw new Error(r.error);
       vaciar();
@@ -384,7 +442,58 @@ export function FormCheckout({
             </section>
           )}
 
-          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} variable={variable} />
+
+          <section className="tarjeta space-y-3 p-5">
+            <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+              <Ticket className="h-4 w-4" /> Cupón de descuento
+            </h2>
+            {cupon && (cuponOk || cuponParcial) ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-ok-bg px-4 py-3 text-sm">
+                <span className="font-bold text-ok">
+                  {cupon} · −{gs(Number(ben?.cupon_gs ?? 0))}
+                  {cuponParcial && <span className="block text-[12px] font-normal">Se aplicó en parte</span>}
+                </span>
+                <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-carbon-500 hover:bg-white" onClick={() => { setCupon(''); setCuponTexto(''); }} aria-label="Quitar cupón">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <input
+                    className="campo flex-1 uppercase"
+                    value={cuponTexto}
+                    onChange={(e) => setCuponTexto(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30))}
+                    placeholder="Escribí tu código"
+                  />
+                  <button type="button" className="btn-secundario px-5" onClick={() => setCupon(cuponTexto)} disabled={!cuponTexto || !benListo}>
+                    {!benListo && cupon ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Aplicar'}
+                  </button>
+                </div>
+                {cupon && benListo && ben?.cupon_msg && ben.cupon_msg !== 'ok' && <p className="text-[13px] font-semibold text-error">{ben.cupon_msg}</p>}
+              </>
+            )}
+            {puntos && puntos.activo && puntos.saldo > 0 && (
+              <label className="flex items-center justify-between gap-3 rounded-2xl bg-lavanda/60 px-4 py-3">
+                <span className="flex items-start gap-2 text-sm">
+                  <Gift className="mt-0.5 h-4 w-4 shrink-0 text-violeta" />
+                  <span>
+                    <span className="block font-bold text-violeta">Usar mis puntos ({puntos.saldo.toLocaleString('es-PY').replace(/,/g, '.')} = {gs(puntos.valor_gs)})</span>
+                    <span className="block text-[12px] text-carbon-500">
+                      {puntosOk
+                        ? `Usás ${Number(ben?.puntos ?? 0).toLocaleString('es-PY').replace(/,/g, '.')} puntos: −${gs(Number(ben?.puntos_gs ?? 0))}`
+                        : usarPuntos && benListo && ben?.puntos_msg
+                          ? ben.puntos_msg
+                          : 'Pagás hasta una parte de tu compra con puntos. No se suman a otro descuento de Pasamanos.'}
+                    </span>
+                  </span>
+                </span>
+                <input type="checkbox" className="h-5 w-5 accent-violeta" checked={usarPuntos} onChange={(e) => setUsarPuntos(e.target.checked)} />
+              </label>
+            )}
+          </section>
+
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} />
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
@@ -402,7 +511,7 @@ export function FormCheckout({
         </div>
       ) : (
         <div className="space-y-5">
-          <Resumen subtotal={subtotal} envio={envio} total={total} n={carrito.length} variable={variable} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} />
 
           <section className="tarjeta space-y-4 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">
@@ -444,7 +553,7 @@ export function FormCheckout({
             <button className="btn-secundario" onClick={() => setPaso(1)} disabled={enviando}>
               Atrás
             </button>
-            <button className="btn-primario flex-1" onClick={confirmar} disabled={enviando || !archivo}>
+            <button className="btn-primario flex-1" onClick={confirmar} disabled={enviando || !archivo || !descuentosListos || !cotizacionLista || !benListo}>
               {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lock className="h-4 w-4" />}
               {enviando ? 'Enviando…' : `Confirmar compra · ${gs(total)}`}
             </button>
@@ -464,15 +573,54 @@ function Campo({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Resumen({ subtotal, envio, total, n, variable }: { subtotal: number; envio: number; total: number; n: number; variable: boolean }) {
+function Resumen({
+  subtotal,
+  descuento,
+  envio,
+  total,
+  n,
+  variable,
+  vendedores,
+  cuponGs = 0,
+  puntosGs = 0,
+}: {
+  subtotal: number;
+  descuento: number;
+  envio: number;
+  total: number;
+  n: number;
+  variable: boolean;
+  vendedores: number;
+  cuponGs?: number;
+  puntosGs?: number;
+}) {
+  const tiendas = descuento - cuponGs - puntosGs;
   return (
     <section className="tarjeta space-y-2 p-5 text-sm">
       <div className="flex justify-between">
         <span className="text-carbon-500">{n} {n === 1 ? 'prenda' : 'prendas'}</span>
         <span className="font-semibold">{gs(subtotal)}</span>
       </div>
+      {tiendas > 0 && (
+        <div className="flex justify-between">
+          <span className="text-carbon-500">Descuentos</span>
+          <span className="font-semibold text-ok">−{gs(tiendas)}</span>
+        </div>
+      )}
+      {cuponGs > 0 && (
+        <div className="flex justify-between">
+          <span className="text-carbon-500">Cupón</span>
+          <span className="font-semibold text-ok">−{gs(cuponGs)}</span>
+        </div>
+      )}
+      {puntosGs > 0 && (
+        <div className="flex justify-between">
+          <span className="text-carbon-500">Pagado con puntos</span>
+          <span className="font-semibold text-ok">−{gs(puntosGs)}</span>
+        </div>
+      )}
       <div className="flex justify-between">
-        <span className="text-carbon-500">Envío</span>
+        <span className="text-carbon-500">Envío{vendedores > 1 ? ` (${vendedores} tiendas)` : n > 1 ? ' (un solo paquete)' : ''}</span>
         <span className="font-semibold">{variable ? 'Al motorista' : envio ? gs(envio) : 'Gratis'}</span>
       </div>
       <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta">
@@ -508,3 +656,18 @@ function DatoCuenta({ k, v, mostrar, copiable }: { k: string; v: string; mostrar
     </div>
   );
 }
+
+/** Resultado de public.cotizar_checkout (0036) */
+type Beneficios = {
+  bruto: number;
+  descuento_tiendas: number;
+  aporte: number;
+  cupon_gs: number;
+  cupon_pasamanos_gs: number;
+  puntos_gs: number;
+  puntos: number;
+  neto: number;
+  cupon_msg: string;
+  puntos_msg: string;
+  saldo_puntos: number;
+};

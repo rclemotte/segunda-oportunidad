@@ -8,12 +8,15 @@ import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
-import { cancelarPedido } from '../actions';
+import { cancelarPedido, cancelarSinStock } from '../actions';
 
 type Pedido = {
   id: string;
   estado: string;
   subtotal_gs: number;
+  descuento_gs?: number;
+  aporte_pasamanos_gs?: number;
+  margen_gs?: number | null;
   envio_gs: number;
   comision_gs: number;
   metodo_envio: string;
@@ -80,8 +83,14 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               </div>
               <div>
                 <p className="text-[12px] font-bold uppercase text-carbon-500">Montos</p>
-                <p>Prendas {gs(p.subtotal_gs)} · envío {gs(p.envio_gs)}</p>
+                <p>Prendas {gs(p.subtotal_gs)}{(p.descuento_gs ?? 0) > 0 && ` (con −${gs(p.descuento_gs!)} de descuento de la tienda)`} · envío {gs(p.envio_gs)}</p>
                 <p>Comisión {gs(p.comision_gs)} · al vendedor <b>{gs(p.subtotal_gs - p.comision_gs)}</b></p>
+                {(p.aporte_pasamanos_gs ?? 0) > 0 && (
+                  <p>
+                    Aporte Pasamanos {gs(p.aporte_pasamanos_gs!)} · el comprador pagó {gs(p.subtotal_gs - p.aporte_pasamanos_gs!)} por las prendas
+                    {p.margen_gs != null && <> · margen estimado {gs(p.margen_gs)}</>}
+                  </p>
+                )}
                 <p className="text-carbon-500">{fecha(p.creado_en)}{p.guia && ` · guía ${p.guia}`}</p>
               </div>
             </div>
@@ -89,6 +98,13 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href="/logistica" className="btn-secundario h-10 px-4 text-sm">Abrir en Logística</a>
                 <BotonAccion accion={cancelarPedido} args={[p.id]} texto="Cancelar" clase="btn-peligro h-10 px-4 text-sm" confirmar="¿Cancelar este pedido? El reembolso al comprador se hace a mano." />
+                <BotonAccion
+                  accion={cancelarSinStock}
+                  args={[p.id, p.vendedor_id]}
+                  texto="Cancelar: no tenía la prenda (falta)"
+                  clase="btn-peligro h-10 px-4 text-sm"
+                  pedirTexto={`Se cancela el pedido y ${p.vendedores?.alias ?? 'el vendedor'} suma una falta (1 amonestación, 2 suspensión de 7 días, 3 suspensión definitiva). Nota para el vendedor (opcional):`}
+                />
               </div>
             )}
           </article>

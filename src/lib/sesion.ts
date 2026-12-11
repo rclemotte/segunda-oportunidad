@@ -7,6 +7,13 @@ export type Perfil = {
   email: string | null;
   telefono: string | null;
   rol: 'usuario' | 'admin' | 'logistica';
+  // 0025 (pueden faltar si la migración no corrió)
+  departamento?: string;
+  ciudad?: string;
+  generos?: string[];
+  talles_ropa?: string[];
+  talles_calzado?: string[];
+  intereses?: string[];
 };
 
 export async function obtenerSesion() {
@@ -36,5 +43,18 @@ export async function requerirAdmin() {
 export async function requerirLogistica() {
   const s = await requerirSesion('/logistica');
   if (s.perfil?.rol !== 'logistica' && s.perfil?.rol !== 'admin') redirect('/');
+  return s;
+}
+
+/** Socio de Pasamanos (0029): solo ellos ven Admin → Finanzas. Falso si la migración no corrió. */
+export async function esSocio(supabase: ReturnType<typeof crearClienteServidor>): Promise<boolean> {
+  const { data, error } = await supabase.rpc('es_socio');
+  if (error) return false;
+  return data === true;
+}
+
+export async function requerirSocio() {
+  const s = await requerirAdmin();
+  if (!(await esSocio(s.supabase))) redirect('/admin');
   return s;
 }

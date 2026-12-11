@@ -15,6 +15,7 @@ type Compra = {
   numero: number;
   total_gs: number;
   subtotal_gs: number;
+  descuento_gs?: number;
   envio_gs: number;
   metodo_envio: string;
   nombre_contacto: string;
@@ -75,7 +76,7 @@ export default async function PagosPorValidar() {
                 )),
               )}
             </ul>
-            <p className="mt-2 text-sm text-carbon-500">Prendas {gs(c.subtotal_gs)} + envío {gs(c.envio_gs)}</p>
+            <p className="mt-2 text-sm text-carbon-500">Prendas {gs(c.subtotal_gs)}{(c.descuento_gs ?? 0) > 0 && ` (ya con −${gs(c.descuento_gs!)} de descuento)`} + envío {gs(c.envio_gs)}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <BotonAccion accion={aprobarPago} args={[c.id]} texto="Aprobar pago" confirmar={`¿Confirmás que entraron ${gs(c.total_gs)}?`} />
               <BotonAccion accion={rechazarPago} args={[c.id]} texto="Rechazar" clase="btn-peligro h-10 px-4 text-sm" pedirTexto="Motivo del rechazo (lo ve el comprador):" />

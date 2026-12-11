@@ -6,7 +6,7 @@ import { AlertTriangle, Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lu
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { precargarModeracion, revisarFoto } from '@/lib/moderacion';
-import { CATEGORIAS, ESTADOS_PRENDA, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
+import { CATEGORIAS, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
@@ -25,6 +25,7 @@ export function FormPrenda({
   inventario = false,
   nombrePlan,
   inicial,
+  modoAdmin = false,
 }: {
   usuarioId: string;
   comisionPct: number;
@@ -32,12 +33,15 @@ export function FormPrenda({
   inventario?: boolean;
   nombrePlan?: string;
   inicial?: DatosPrenda;
+  /** Lo edita el admin: sin SKU/costo (privados del vendedor) y vuelve a Admin → Prendas */
+  modoAdmin?: boolean;
 }) {
   const router = useRouter();
   const [fotos, setFotos] = useState<Foto[]>((inicial?.fotos ?? []).map((path) => ({ path })));
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '');
   const [categoria, setCategoria] = useState(inicial?.categoria ?? 'mujer');
   const [tipo, setTipo] = useState(inicial?.tipo ?? '');
+  const [genero, setGenero] = useState(inicial?.genero ?? '');
   const [talle, setTalle] = useState(inicial?.talle ?? '');
   const [sistema, setSistema] = useState(sistemaDeTalle(inicial?.talle) ?? 'US');
   const [origen, setOrigen] = useState(inicial?.origen ?? '');
@@ -45,10 +49,35 @@ export function FormPrenda({
   const [detalles, setDetalles] = useState<string[]>(inicial?.detalles ?? []);
   const [detallesNota, setDetallesNota] = useState(inicial?.detallesNota ?? '');
   const [marca, setMarca] = useState(inicial?.marca ?? '');
+  // Marcas que ya existen: se sugieren al escribir para no tener "PUMA", "puma" y "Puma" por separado
+  const [marcas, setMarcas] = useState<string[]>([]);
+  const [escribiendoMarca, setEscribiendoMarca] = useState(false);
+  useEffect(() => {
+    crearClienteNavegador()
+      .from('marcas_catalogo')
+      .select('marca, cantidad')
+      .limit(2000)
+      .then(({ data }) => {
+        const total = new Map<string, { marca: string; n: number }>();
+        for (const m of (data ?? []) as { marca: string; cantidad: number }[]) {
+          const k = m.marca.trim().toLowerCase();
+          const x = total.get(k);
+          if (!x || m.cantidad > x.n) total.set(k, { marca: m.marca.trim(), n: (x?.n ?? 0) + m.cantidad });
+        }
+        setMarcas([...total.values()].sort((a, b) => b.n - a.n).map((x) => x.marca));
+      });
+  }, []);
+  const buscada = marca.trim().toLowerCase();
+  const exacta = marcas.find((m) => m.toLowerCase() === buscada);
+  const sugeridas = buscada && !(exacta && exacta === marca.trim()) ? marcas.filter((m) => m.toLowerCase().includes(buscada)).slice(0, 6) : [];
   const [color, setColor] = useState(inicial?.color ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial?.precioGs ? String(inicial.precioGs) : '');
   const [precioOriginal, setPrecioOriginal] = useState(inicial?.precioOriginalGs ? String(inicial.precioOriginalGs) : '');
+  // Descuento individual (0033): el vendedor lo prende y apaga cuando quiera
+  const [descuentoPct, setDescuentoPct] = useState(inicial?.descuentoPct ? String(inicial.descuentoPct) : '');
+  const [descuentoActivo, setDescuentoActivo] = useState(!!inicial?.descuentoActivo);
+  const [multiplica, setMultiplica] = useState(inicial?.multiplica !== false);
   const [stock, setStock] = useState(String(inicial?.stock ?? 1));
   const [sku, setSku] = useState(inicial?.sku ?? '');
   const [costo, setCosto] = useState(inicial?.costoGs ? String(inicial.costoGs) : '');
@@ -58,7 +87,11 @@ export function FormPrenda({
   // Baja los modelos de revisión de fotos mientras el vendedor completa el formulario
   useEffect(() => precargarModeracion(), []);
 
-  const precioNum = parseGs(precio);
+  const precioLista = parseGs(precio);
+  const pctNum = Math.min(90, Math.max(0, parseInt(descuentoPct, 10) || 0));
+  const conDescuento = descuentoActivo && pctNum > 0;
+  // Precio de venta: con el descuento individual aplicado
+  const precioNum = conDescuento ? Math.round((precioLista * (100 - pctNum)) / 100) : precioLista;
   const recibe = Math.max(0, precioNum - Math.round((precioNum * comisionPct) / 100));
   const costoNum = parseGs(costo);
   const stockNum = Math.max(0, parseInt(stock, 10) || 0);
@@ -126,11 +159,13 @@ export function FormPrenda({
     if (!fotos.length) return setError('Subí al menos una foto.');
     if (!titulo.trim()) return setError('Escribí un título.');
     if (!tipo) return setError('Elegí qué tipo de prenda es.');
+    if (categoria === 'calzados' && !genero) return setError('Contanos si el calzado es de mujer, de hombre o unisex.');
     if (!talle) return setError('Elegí el talle.');
     if (!origen) return setError('Contanos si es nuevo, outlet, liquidación o de segunda mano.');
     if (!estado) return setError('Elegí el estado de la prenda.');
     if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
-    if (precioNum < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
+    if (precioLista < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
+    if (precioNum < 5000) return setError('Con el descuento el precio queda por debajo de Gs. 5.000.');
     if (!inicial?.id && stockNum < 1) return setError('Cargá al menos una unidad en stock.');
     const dudosas = fotos.filter((f) => f.dudosa || f.revisar);
     if (
@@ -146,6 +181,7 @@ export function FormPrenda({
       descripcion,
       categoria,
       tipo,
+      genero: categoria === 'calzados' ? genero : '',
       talle,
       marca,
       color,
@@ -153,20 +189,23 @@ export function FormPrenda({
       estadoPrenda: estado,
       detalles,
       detallesNota,
-      precioGs: precioNum,
+      precioGs: precioLista,
       precioOriginalGs: parseGs(precioOriginal) || null,
+      descuentoPct: pctNum,
+      descuentoActivo: conDescuento,
+      multiplica,
       fotos: fotos.map((f) => f.path),
       revisarFotos: dudosas.length > 0,
       motivoRevision: dudosas.map((f) => f.motivo).filter(Boolean)[0] ?? '',
       stock: inventario ? stockNum : inicial?.stock ?? 1,
-      ...(inventario ? { sku, costoGs: costoNum || null } : {}),
+      ...(inventario && !modoAdmin ? { sku, costoGs: costoNum || null } : {}),
     });
     if (!r.ok) {
       setError(r.error);
       setGuardando(false);
       return;
     }
-    router.push(r.enRevision ? '/vender/prendas?revision=1' : `/prenda/${r.id}`);
+    router.push(modoAdmin ? '/admin/prendas?editada=1' : r.enRevision ? '/vender/prendas?revision=1' : `/prenda/${r.id}`);
     router.refresh();
   }
 
@@ -228,6 +267,13 @@ export function FormPrenda({
           <span className="mt-1 block text-[12px] text-carbon-500">Así te encuentran los que filtran por remeras, jeans, championes…</span>
         </label>
         {categoria === 'calzados' && (
+          <Grupo titulo="¿Para quién es?">
+            {GENEROS_CALZADO.map((g) => (
+              <Chip key={g.valor} activo={genero === g.valor} onClick={() => setGenero(g.valor)}>{g.nombre}</Chip>
+            ))}
+          </Grupo>
+        )}
+        {categoria === 'calzados' && (
           <div>
             <p className="etiqueta-campo">Numeración</p>
             <div className="inline-flex rounded-full bg-lavanda p-1">
@@ -252,6 +298,9 @@ export function FormPrenda({
           ))}
           {talle && !talles.includes(talle) && <Chip activo onClick={() => setTalle('')}>{talle}</Chip>}
         </Grupo>
+        {talles.includes('38') && (
+          <p className="-mt-2 text-[12px] text-carbon-500">Camisas y pantalones que vienen por número (36, 38, 40…): elegí el número de la etiqueta.</p>
+        )}
         <Grupo titulo="¿Es nuevo o usado?">
           {ORIGENES_PRENDA.map((o) => (
             <Chip key={o.valor} activo={origen === o.valor} onClick={() => cambiarOrigen(o.valor)}>{o.nombre}</Chip>
@@ -296,7 +345,28 @@ export function FormPrenda({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="etiqueta-campo">Marca (opcional)</span>
-            <input className="campo" value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="Sin marca visible" />
+            <input
+              className="campo"
+              value={marca}
+              onChange={(e) => setMarca(e.target.value)}
+              onFocus={() => setEscribiendoMarca(true)}
+              // Si coincide con una que ya existe (sin importar mayúsculas), queda escrita igual que esa
+              onBlur={() => setTimeout(() => {
+                setEscribiendoMarca(false);
+                if (exacta) setMarca(exacta);
+              }, 150)}
+              placeholder="Sin marca visible"
+              autoComplete="off"
+            />
+            {escribiendoMarca && sugeridas.length > 0 && (
+              <span className="mt-1.5 flex flex-wrap gap-1.5">
+                {sugeridas.map((m) => (
+                  <button key={m} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setMarca(m)} className="chip bg-lavanda text-[12px] font-bold text-violeta">
+                    {m}
+                  </button>
+                ))}
+              </span>
+            )}
           </label>
           <label className="block">
             <span className="etiqueta-campo">Color y material (opcional)</span>
@@ -315,7 +385,7 @@ export function FormPrenda({
             <span className="etiqueta-campo">Precio</span>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-bold text-carbon-500">Gs.</span>
-              <input className="campo pl-12 text-lg font-extrabold text-violeta" inputMode="numeric" value={precioNum ? precioNum.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecio(e.target.value)} placeholder="120.000" />
+              <input className="campo pl-12 text-lg font-extrabold text-violeta" inputMode="numeric" value={precioLista ? precioLista.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecio(e.target.value)} placeholder="120.000" />
             </div>
           </label>
           <label className="block">
@@ -323,9 +393,40 @@ export function FormPrenda({
             <input className="campo" inputMode="numeric" value={parseGs(precioOriginal) ? parseGs(precioOriginal).toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecioOriginal(e.target.value)} placeholder="Para mostrar el ahorro" />
           </label>
         </div>
+        <div className="space-y-3 rounded-2xl border border-carbon/10 p-4">
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-bold text-carbon">Descuento en esta prenda</span>
+              <span className="block text-[12px] text-carbon-500">Se muestra el precio anterior tachado y el % OFF. Lo podés apagar cuando quieras.</span>
+            </span>
+            <input type="checkbox" className="h-5 w-5 accent-violeta" checked={descuentoActivo} onChange={(e) => setDescuentoActivo(e.target.checked)} />
+          </label>
+          {descuentoActivo && (
+            <div className="flex items-center gap-3">
+              <div className="relative w-28">
+                <input className="campo pr-8" inputMode="numeric" value={descuentoPct} onChange={(e) => setDescuentoPct(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="20" aria-label="Porcentaje de descuento" />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">%</span>
+              </div>
+              {conDescuento && precioLista > 0 && (
+                <p className="text-sm">
+                  <span className="text-carbon-300 line-through">{gs(precioLista)}</span>{' '}
+                  <span className="font-extrabold text-violeta">{gs(precioNum)}</span>{' '}
+                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lima">−{pctNum}%</span>
+                </p>
+              )}
+            </div>
+          )}
+          <label className="flex items-center justify-between gap-3 border-t border-carbon/5 pt-3">
+            <span>
+              <span className="block text-sm font-bold text-carbon">Participa en Pasamanos Multiplica</span>
+              <span className="block text-[12px] text-carbon-500">Entra en tu descuento por llevar varias prendas (se configura en Panel → Pasamanos Multiplica).</span>
+            </span>
+            <input type="checkbox" className="h-5 w-5 accent-violeta" checked={multiplica} onChange={(e) => setMultiplica(e.target.checked)} />
+          </label>
+        </div>
         {precioNum > 0 && (
           <div className="flex items-center justify-between rounded-2xl bg-lima/30 px-4 py-3">
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-violeta"><Sparkles className="h-4 w-4" /> Vas a recibir</span>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-violeta"><Sparkles className="h-4 w-4" /> {modoAdmin ? 'El vendedor recibe' : 'Vas a recibir'}</span>
             <span className="text-right">
               <span className="block text-lg font-extrabold text-violeta">{gs(recibe)}</span>
               <span className="block text-[11px] text-carbon-500">
@@ -334,7 +435,7 @@ export function FormPrenda({
             </span>
           </div>
         )}
-        {!inventario && (
+        {!inventario && !modoAdmin && (
           <p className="text-[12px] text-carbon-500">
             Con Habitual o Profesional la comisión baja, tus publicaciones duran 15 días y podés cargar stock de varias unidades.{' '}
             <a href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</a>
@@ -350,6 +451,7 @@ export function FormPrenda({
               <span className="etiqueta-campo">Unidades en stock</span>
               <input className="campo" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ''))} placeholder="1" />
             </label>
+            {!modoAdmin && (<>
             <label className="block">
               <span className="etiqueta-campo">SKU / código (opcional)</span>
               <input className="campo" value={sku} onChange={(e) => setSku(e.target.value)} maxLength={40} placeholder="REM-001" />
@@ -358,15 +460,16 @@ export function FormPrenda({
               <span className="etiqueta-campo">Costo por unidad (opcional)</span>
               <input className="campo" inputMode="numeric" value={costoNum ? costoNum.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setCosto(e.target.value)} placeholder="Gs." />
             </label>
+            </>)}
           </div>
-          <p className="text-[12px] text-carbon-500">
+          {!modoAdmin && <p className="text-[12px] text-carbon-500">
             El SKU y el costo solo los ves vos.
             {costoNum > 0 && precioNum > 0 && (
               <>
                 {' '}Ganancia por unidad después de la comisión: <b className={recibe - costoNum >= 0 ? 'text-ok' : 'text-error'}>{gs(recibe - costoNum)}</b>.
               </>
             )}
-          </p>
+          </p>}
         </section>
       )}
 

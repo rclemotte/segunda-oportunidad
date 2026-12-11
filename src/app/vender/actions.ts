@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { avisarAdmins } from '@/lib/avisos';
 
 export type DatosVendedor = {
   alias: string;
@@ -58,13 +59,30 @@ export async function guardarVendedor(d: DatosVendedor) {
     titular: d.titular.trim(),
     ci_titular: d.ciTitular.trim(),
   };
-  const { data: cuentaExiste } = await supabase.from('cuentas_cobro').select('vendedor_id').eq('vendedor_id', user.id).maybeSingle();
+  const { data: cuentaExiste } = await supabase.from('cuentas_cobro').select('vendedor_id, banco, numero_cuenta, titular').eq('vendedor_id', user.id).maybeSingle();
+  const cuentaCambio = !!cuentaExiste && (cuentaExiste.banco !== cuenta.banco || cuentaExiste.numero_cuenta !== cuenta.numero_cuenta || cuentaExiste.titular !== cuenta.titular);
   const r3 = cuentaExiste
     ? await supabase.from('cuentas_cobro').update(cuenta).eq('vendedor_id', user.id)
     : await supabase.from('cuentas_cobro').insert(cuenta);
   if (r3.error) return { error: r3.error.message };
 
   await supabase.from('perfiles').update({ telefono: d.whatsapp.trim() }).eq('id', user.id);
+
+  if (!existe) {
+    await avisarAdmins({
+      asunto: `Nuevo vendedor para aprobar: ${v.alias}`,
+      titulo: 'Se registró un vendedor nuevo',
+      lineas: [['Tienda', v.alias], ['Ciudad', `${v.ciudad}, ${v.departamento}`], 'Revisá su cédula y su cuenta de cobro para que pueda cobrar.'],
+      boton: { texto: 'Revisar en Admin → Vendedores', ruta: '/admin/vendedores' },
+    });
+  } else if (cuentaCambio) {
+    await avisarAdmins({
+      asunto: `Cuenta de cobro cambiada: ${v.alias}`,
+      titulo: 'Un vendedor cambió su cuenta de cobro',
+      lineas: [['Tienda', v.alias], ['Banco', cuenta.banco], 'Verificala antes de la próxima liquidación.'],
+      boton: { texto: 'Revisar en Admin → Vendedores', ruta: '/admin/vendedores' },
+    });
+  }
 
   revalidatePath('/vender');
   return { ok: true };
@@ -93,4 +111,238 @@ export async function guardarTienda(slug: string, descripcion: string): Promise<
   revalidatePath('/vender/tienda');
   revalidatePath(`/tienda/${data.slug}`);
   return { slug: data.slug };
+}
+
+/** Descuento progresivo de la tienda (0031): % para la 2ª prenda, la 3ª y la 4ª y siguientes (prenda por prenda). */
+export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 = 0): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const a = Math.round(Number(pct2) || 0);
+  const b = Math.round(Number(pct3) || 0);
+  const c = Math.round(Number(pct4) || 0);
+  if ([a, b, c].some((x) => x < 0 || x > 50)) return { error: 'Cada descuento va de 0% a 50%.' };
+  // descuento_4_pct es de 0028: si la migración no corrió, se guardan solo los dos primeros
+  let { error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b, descuento_4_pct: c }).eq('perfil_id', user.id);
+  if (error && /descuento_4_pct/.test(error.message)) {
+    if (c > 0) return { error: 'Falta actualizar la base para el descuento por 4 prendas. Avisá al administrador.' };
+    ({ error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b }).eq('perfil_id', user.id));
+  }
+  if (error) return { error: error.message };
+  revalidatePath('/vender/tienda');
+  return {};
+}
+
+export type DatosMultiplica = {
+  activo: boolean;
+  pct2: number;
+  pct3: number;
+  pct4: number;
+  minimoGs: number;
+  /** yyyy-mm-dd o '' (sin fecha) */
+  desde: string;
+  hasta: string;
+  acumula: boolean;
+};
+
+/** Pasamanos Multiplica (0033): descuento por llevar varias prendas de la tienda, con mínimo, fechas y acumulación. */
+export async function guardarMultiplica(d: DatosMultiplica): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const [a, b, c] = [d.pct2, d.pct3, d.pct4].map((x) => Math.round(Number(x) || 0));
+  if ([a, b, c].some((x) => x < 0 || x > 50)) return { error: 'Cada descuento va de 0% a 50%.' };
+  const minimo = Math.round(Number(d.minimoGs) || 0);
+  if (minimo < 0 || minimo > 100_000_000) return { error: 'Revisá el monto mínimo.' };
+  // Fechas en hora de Paraguay: desde las 00:00 del primer día hasta las 23:59 del último
+  const fecha = (x: string, fin: boolean) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(`${x}T${fin ? '23:59:59' : '00:00:00'}-03:00`).toISOString() : null);
+  const desde = fecha(d.desde, false);
+  const hasta = fecha(d.hasta, true);
+  if (desde && hasta && hasta <= desde) return { error: 'La fecha de fin tiene que ser después de la de inicio.' };
+  const { error } = await supabase
+    .from('vendedores')
+    .update({
+      descuento_2_pct: a,
+      descuento_3_pct: b,
+      descuento_4_pct: c,
+      multiplica_activo: !!d.activo,
+      multiplica_minimo_gs: minimo,
+      multiplica_desde: desde,
+      multiplica_hasta: hasta,
+      multiplica_acumula: !!d.acumula,
+    })
+    .eq('perfil_id', user.id);
+  if (error) return { error: /multiplica_/.test(error.message) ? 'Falta actualizar la base (migración 0033). Avisá al administrador.' : error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+export type DatosMonto = {
+  activo: boolean;
+  acumula: boolean;
+  /** Hasta 3 tramos: desde cuánto (Gs., precios vigentes sin envío) y qué % */
+  tramos: { desde: number; pct: number }[];
+};
+
+/** Descuento por monto mínimo de compra (0035, spec §13): lo paga el vendedor. */
+export async function guardarMonto(d: DatosMonto): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const tramos = (d.tramos ?? [])
+    .map((t) => ({ desde: Math.round(Number(t.desde) || 0), pct: Math.round(Number(t.pct) || 0) }))
+    .filter((t) => t.pct > 0 || t.desde > 0)
+    .sort((a, b) => a.desde - b.desde)
+    .slice(0, 3);
+  for (const t of tramos) {
+    if (t.pct <= 0 || t.pct > 50) return { error: 'Cada descuento va de 1% a 50%.' };
+    if (t.desde <= 0 || t.desde > 100_000_000) return { error: 'Poné desde qué monto vale cada descuento.' };
+  }
+  if (new Set(tramos.map((t) => t.desde)).size !== tramos.length) return { error: 'Dos descuentos no pueden empezar en el mismo monto.' };
+  if (d.activo && !tramos.length) return { error: 'Cargá al menos un descuento para activar la promoción.' };
+  const fila: Record<string, number | boolean> = { monto_activo: !!d.activo && tramos.length > 0, monto_acumula: !!d.acumula };
+  [0, 1, 2].forEach((k) => {
+    fila[`monto_${k + 1}_desde_gs`] = tramos[k]?.desde ?? 0;
+    fila[`monto_${k + 1}_pct`] = tramos[k]?.pct ?? 0;
+  });
+  const { error } = await supabase.from('vendedores').update(fila).eq('perfil_id', user.id);
+  if (error) return { error: /monto_/.test(error.message) ? 'Falta actualizar la base (migración 0035). Avisá al administrador.' : error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+/** Marca qué prendas participan de Pasamanos Multiplica (todas, ninguna o una por una). */
+export async function participarMultiplica(ids: string[], participa: boolean): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  if (!ids.length) return {};
+  const { error } = await supabase.from('prendas').update({ multiplica: participa }).in('id', ids.slice(0, 500)).eq('vendedor_id', user.id);
+  if (error) return { error: error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+// ── Segunda etapa (0036): socios del Club, campañas y cupones de la tienda ──
+
+async function vendedorActual() {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return { supabase, user };
+}
+
+const falta0036 = (m: string) => (/club_|campanas|cupones/.test(m) ? 'Falta actualizar la base (migración 0036). Avisá al administrador.' : m);
+
+/** Descuento para socios de Pasamanos Club: lo paga la tienda */
+export async function guardarClubTienda(d: { activo: boolean; pct: number; minimoGs: number }): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const pct = Math.round(Number(d.pct) || 0);
+  const minimo = Math.round(Number(d.minimoGs) || 0);
+  if (pct < 0 || pct > 50) return { error: 'El descuento va de 1% a 50%.' };
+  if (d.activo && pct < 1) return { error: 'Poné el % para los socios.' };
+  if (minimo < 0 || minimo > 100_000_000) return { error: 'Revisá el monto mínimo.' };
+  const { error } = await supabase.from('vendedores').update({ club_activo: !!d.activo, club_pct: pct, club_minimo_gs: minimo }).eq('perfil_id', user.id);
+  if (error) return { error: falta0036(error.message) };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+export type DatosCampana = {
+  tipo: 'flash' | 'liquidacion';
+  nombre: string;
+  pct: number;
+  /** yyyy-mm-ddThh:mm en hora de Paraguay (flash) */
+  desde: string;
+  hasta: string;
+  diasMin: number;
+  /** vacío = toda la tienda */
+  prendas: string[];
+};
+
+/** Oferta flash (con horario) o liquidación de prendas con más de X días publicadas */
+export async function crearCampana(d: DatosCampana): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const pct = Math.round(Number(d.pct) || 0);
+  if (pct < 1 || pct > 70) return { error: 'El descuento va de 1% a 70%.' };
+  const hora = (x: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x) ? new Date(`${x}:00-03:00`).toISOString() : null);
+  const fila: Record<string, unknown> = { vendedor_id: user.id, tipo: d.tipo, nombre: (d.nombre || '').trim().slice(0, 60), pct, prendas: d.prendas?.length ? d.prendas.slice(0, 500) : null };
+  if (d.tipo === 'flash') {
+    const desde = hora(d.desde);
+    const hasta = hora(d.hasta);
+    if (!desde || !hasta) return { error: 'Elegí el día y la hora de inicio y de fin.' };
+    if (hasta <= desde) return { error: 'El fin tiene que ser después del inicio.' };
+    if (new Date(hasta).getTime() - new Date(desde).getTime() > 7 * 86400_000) return { error: 'Una oferta flash dura como máximo 7 días.' };
+    Object.assign(fila, { desde, hasta });
+  } else {
+    const dias = Math.round(Number(d.diasMin) || 0);
+    if (dias < 1 || dias > 3650) return { error: 'Poné desde cuántos días publicada entra en liquidación.' };
+    fila.dias_min = dias;
+  }
+  const { error } = await supabase.from('campanas').insert(fila);
+  if (error) return { error: falta0036(error.message) };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+export async function cambiarCampana(id: string, accion: 'pausar' | 'activar' | 'borrar'): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const q =
+    accion === 'borrar'
+      ? supabase.from('campanas').delete().eq('id', id).eq('vendedor_id', user.id)
+      : supabase.from('campanas').update({ activo: accion === 'activar' }).eq('id', id).eq('vendedor_id', user.id);
+  const { error } = await q;
+  if (error) return { error: error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+export type DatosCuponTienda = { codigo: string; tipo: 'pct' | 'monto'; valor: number; minimoGs: number; hasta: string; usosMax: number; soloClub: boolean };
+
+/** Cupón de la tienda: lo paga la tienda y vale solo para sus prendas */
+export async function crearCuponTienda(d: DatosCuponTienda): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const codigo = (d.codigo || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (codigo.length < 3 || codigo.length > 30) return { error: 'El código va de 3 a 30 letras o números.' };
+  const valor = Math.round(Number(d.valor) || 0);
+  if (d.tipo === 'pct' ? valor < 1 || valor > 70 : valor < 1000) return { error: d.tipo === 'pct' ? 'El % va de 1 a 70.' : 'El monto mínimo del cupón es Gs. 1.000.' };
+  const hasta = /^\d{4}-\d{2}-\d{2}$/.test(d.hasta) ? new Date(`${d.hasta}T23:59:59-03:00`).toISOString() : null;
+  const { error } = await supabase.from('cupones').insert({
+    codigo,
+    tipo: d.tipo,
+    valor,
+    minimo_gs: Math.max(0, Math.round(Number(d.minimoGs) || 0)),
+    hasta,
+    usos_max: Number(d.usosMax) > 0 ? Math.round(Number(d.usosMax)) : null,
+    solo_club: !!d.soloClub,
+    vendedor_id: user.id,
+    financia: 'vendedor',
+    origen: 'tienda',
+    creado_por: user.id,
+  });
+  if (error) return { error: /duplicate|unique/.test(error.message) ? 'Ese código ya existe. Probá con otro.' : falta0036(error.message) };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+export async function alternarCuponTienda(id: string, activo: boolean): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const { error } = await supabase.from('cupones').update({ activo }).eq('id', id).eq('vendedor_id', user.id);
+  if (error) return { error: error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
 }

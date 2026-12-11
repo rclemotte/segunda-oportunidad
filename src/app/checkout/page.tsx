@@ -32,6 +32,8 @@ export default async function Checkout() {
         cuenta={cuenta}
         nombreInicial={perfil?.nombre ?? ''}
         telefonoInicial={perfil?.telefono ?? ''}
+        departamentoInicial={perfil?.departamento || 'Central'}
+        ciudadInicial={perfil?.ciudad ?? ''}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Prenda, Tienda } from '@/lib/tipos';
-import { COLORES } from '@/lib/catalogo';
+import { COLORES, GENEROS_PERFIL, tienePreferencias, type Preferencias } from '@/lib/catalogo';
 
 export type FiltrosCatalogo = {
   q?: string;
@@ -15,6 +15,8 @@ export type FiltrosCatalogo = {
   estado?: string;
   /** Uno de ORIGENES_PRENDA[].valor (nuevo, outlet, segunda_mano…) */
   origen?: string;
+  /** Calzado de 'mujer' u 'hombre' (incluye los unisex) */
+  genero?: string;
   precioMin?: number;
   precioMax?: number;
   /** Solo prendas cuyo vendedor declaró que no tienen detalles */
@@ -25,23 +27,33 @@ export type FiltrosCatalogo = {
 };
 
 /** Otras prendas de la misma tienda en el mismo talle, para sugerir en la ficha */
-export async function consultarSugerencias(p: { id: string; vendedor_id: string; talle: string }, limite = 8): Promise<Prenda[]> {
+/**
+ * Más prendas del mismo vendedor para la ficha (Pasamanos Multiplica): primero las de su talle, después las de la
+ * misma categoría y, dentro de cada grupo, las de precio más parecido.
+ */
+export async function consultarSugerencias(
+  p: { id: string; vendedor_id: string; talle: string; categoria?: string; precio_gs?: number },
+  limite = 12,
+): Promise<Prenda[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
   const { data, error } = await supabase
     .from('catalogo')
     .select('*')
     .eq('vendedor_id', p.vendedor_id)
-    .eq('talle', p.talle)
     .eq('estado', 'activa')
     .neq('id', p.id)
     .order('publicada_en', { ascending: false })
-    .limit(limite);
+    .limit(60);
   if (error) {
     console.error('sugerencias', error.message);
     return [];
   }
-  return (data ?? []) as Prenda[];
+  const precio = p.precio_gs ?? 0;
+  const puntaje = (x: Prenda) => (x.talle === p.talle ? 0 : x.categoria === p.categoria ? 1 : 2);
+  return ((data ?? []) as Prenda[])
+    .sort((a, b) => puntaje(a) - puntaje(b) || Math.abs(a.precio_gs - precio) - Math.abs(b.precio_gs - precio))
+    .slice(0, limite);
 }
 
 export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda[]> {
@@ -53,6 +65,7 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.talle) consulta = consulta.eq('talle', f.talle);
   if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
   if (f.origen) consulta = consulta.eq('origen', f.origen);
+  if (f.genero === 'mujer' || f.genero === 'hombre') consulta = consulta.in('genero', [f.genero, 'unisex']);
   if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
   if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
   if (f.marca) consulta = consulta.ilike('marca', escaparLike(f.marca.trim()));
@@ -70,12 +83,11 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   else if (grupos.length > 1) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
   else if (f.orden === 'mayor') consulta = consulta.order('precio_gs', { ascending: false });
-  // Por defecto: primero los productos destacados, después las tiendas de planes pagos, después lo más reciente
-  else
-    consulta = consulta
-      .order('destacada', { ascending: false })
-      .order('vendedor_premium', { ascending: false })
-      .order('publicada_en', { ascending: false });
+  // Por defecto: lo más reciente, sin ventaja por plan (así los Ocasionales no quedan enterrados
+  // cuando haya muchas tiendas pagas). Los destacados van aparte, en una franja limitada (consultarDestacados).
+  // Dentro de una tienda sí van primero sus destacados.
+  else if (f.vendedor) consulta = consulta.order('destacada', { ascending: false }).order('publicada_en', { ascending: false });
+  else consulta = consulta.order('publicada_en', { ascending: false });
   const { data, error } = await consulta.limit(f.limite ?? 60);
   if (error) {
     console.error('catalogo', error.message);
@@ -139,4 +151,87 @@ export function normalizarCiudad(c: string) {
 
 export function mismaCiudad(a: string, b: string) {
   return normalizarCiudad(a) === normalizarCiudad(b);
+}
+
+/** Lista para filtros de PostgREST: cada valor entre comillas ("US 8.5", "EUR 38") */
+function listaPgrst(xs: string[]) {
+  return `(${xs.map((x) => `"${x.replace(/["\\]/g, '')}"`).join(',')})`;
+}
+
+/**
+ * "Para vos" (0025): prendas de su talle, para quien busca y de lo que le interesa.
+ * Si con los talles salen pocas, prueba sin talles. Sin preferencias devuelve [].
+ */
+export async function consultarParaVos(p: Preferencias, limite = 10): Promise<Prenda[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !tienePreferencias(p)) return [];
+  const supabase = crearClienteServidor();
+
+  const buscar = async (conTalles: boolean) => {
+    let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa');
+    if (p.intereses.length) consulta = consulta.in('tipo', p.intereses);
+    const grupos: string[] = [];
+    if (p.generos.length) {
+      // Saca las categorías de los otros (Mujer/Hombre/Niños) y el calzado que no es para quien busca
+      const otras = GENEROS_PERFIL.map((g) => g.valor).filter((g) => !p.generos.includes(g));
+      if (otras.length) grupos.push(`categoria.not.in.(${otras.join(',')})`);
+      const generosCalzado = p.generos.filter((g) => g !== 'ninos');
+      if (generosCalzado.length) grupos.push(`categoria.neq.calzados,genero.in.${listaPgrst([...generosCalzado, 'unisex', ''])}`);
+    }
+    if (conTalles) {
+      if (p.talles_ropa.length) grupos.push(`categoria.in.(calzados,accesorios),talle.in.${listaPgrst([...p.talles_ropa, 'Único'])}`);
+      if (p.talles_calzado.length) grupos.push(`categoria.neq.calzados,talle.in.${listaPgrst(p.talles_calzado)}`);
+    }
+    if (grupos.length) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
+    const { data, error } = await consulta.order('publicada_en', { ascending: false }).limit(limite);
+    if (error) {
+      console.error('para vos', error.message);
+      return [];
+    }
+    return (data ?? []) as Prenda[];
+  };
+
+  const conTalles = await buscar(true);
+  if (conTalles.length >= 4 || (!p.talles_ropa.length && !p.talles_calzado.length)) return conTalles;
+  const sinTalles = await buscar(false);
+  return sinTalles.length > conTalles.length ? sinTalles : conTalles;
+}
+
+/**
+ * Franja de destacados (Explorar y portada): como mucho `limite` prendas y una por tienda,
+ * elegidas al azar entre las destacadas de cada tienda, así rotan y ninguna tienda la acapara.
+ */
+export async function consultarDestacados(f: { categoria?: string; tipo?: string } = {}, limite = 8): Promise<Prenda[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const supabase = crearClienteServidor();
+  let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa').eq('destacada', true);
+  if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
+  if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
+  const { data, error } = await consulta.order('publicada_en', { ascending: false }).limit(300);
+  if (error) {
+    console.error('destacados', error.message);
+    return [];
+  }
+  const mezclar = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+  const porTienda = new Map<string, Prenda>();
+  for (const p of mezclar((data ?? []) as Prenda[])) if (!porTienda.has(p.vendedor_id)) porTienda.set(p.vendedor_id, p);
+  return [...porTienda.values()].slice(0, limite);
+}
+
+/** Para las tarjetas de tiendas de la portada: 3 fotos recientes y el descuento de la 2ª prenda de cada tienda. */
+export async function consultarVitrinaTiendas(ids: string[]): Promise<Record<string, { fotos: string[]; pct2: number }>> {
+  const vitrina: Record<string, { fotos: string[]; pct2: number }> = Object.fromEntries(ids.map((id) => [id, { fotos: [], pct2: 0 }]));
+  if (!ids.length || !process.env.NEXT_PUBLIC_SUPABASE_URL) return vitrina;
+  const supabase = crearClienteServidor();
+  const [{ data: prendas }, { data: desc }] = await Promise.all([
+    supabase.from('catalogo').select('vendedor_id, fotos').in('vendedor_id', ids).eq('estado', 'activa').order('publicada_en', { ascending: false }).limit(ids.length * 12),
+    supabase.rpc('descuentos_cantidad', { p_vendedores: ids }),
+  ]);
+  for (const p of (prendas ?? []) as { vendedor_id: string; fotos: string[] | null }[]) {
+    const v = vitrina[p.vendedor_id];
+    if (v && v.fotos.length < 3 && p.fotos?.[0]) v.fotos.push(p.fotos[0]);
+  }
+  for (const d of (desc ?? []) as { vendedor_id: string; pct_2: unknown }[]) {
+    if (vitrina[d.vendedor_id]) vitrina[d.vendedor_id].pct2 = Number(d.pct_2) || 0;
+  }
+  return vitrina;
 }

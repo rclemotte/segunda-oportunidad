@@ -5,8 +5,8 @@
 --   1. La "Transportadora" pasa a ser Multienvíos, con dos opciones en el checkout:
 --        multienvios_domicilio → se lo llevan al comprador a su casa
 --        multienvios_sucursal  → el comprador lo retira en una sucursal de Multienvíos
---      El precio arranca igual que la transportadora (Gs. 20.000) hasta tener las tarifas
---      acordadas con Multienvíos. Se cambia en la tabla tarifas_envio (columna precio_gs).
+--      Precio: Gs. 30.000 por paquete (por vendedor). Se cambia desde Admin → Envíos
+--      (tabla tarifas_envio, columna precio_gs).
 --   2. Tabla sucursales_envio con los 75 puntos de atención de Multienvíos
 --      (copiados de multienvios.com.py/sucursales el 04/12/2026; se editan desde el Table Editor).
 --   3. pedidos.guia_estado: en qué etapa está la guía de Multienvíos
@@ -29,9 +29,7 @@ alter table public.tarifas_envio add column if not exists aliado text;
 alter table public.tarifas_envio add column if not exists requiere_sucursal boolean not null default false;
 
 insert into public.tarifas_envio (codigo, nombre, descripcion, precio_gs, activo, orden, precio_variable, mismo_departamento, aliado, requiere_sucursal)
-select x.codigo, x.nombre, x.descripcion,
-       coalesce((select precio_gs from public.tarifas_envio where codigo = 'transportadora'), 20000),
-       true, x.orden, false, false, 'multienvios', x.requiere_sucursal
+select x.codigo, x.nombre, x.descripcion, 30000, true, x.orden, false, false, 'multienvios', x.requiere_sucursal
 from (values
   ('multienvios_domicilio', 'Multienvíos a domicilio', 'Te lo llevamos a tu casa, en todo el país', 3, false),
   ('multienvios_sucursal', 'Multienvíos · retiro en sucursal', 'Lo retirás en una de sus 75 sucursales en todo el país', 4, true)
@@ -39,7 +37,11 @@ from (values
 on conflict (codigo) do update set
   nombre = excluded.nombre, descripcion = excluded.descripcion, orden = excluded.orden,
   aliado = excluded.aliado, requiere_sucursal = excluded.requiere_sucursal;
--- (si se corre de nuevo, no pisa el precio ni el activo que se hayan cambiado a mano)
+-- (si se corre de nuevo, no pisa el precio ni el activo que se hayan cambiado desde el admin)
+
+-- Si ya estaban cargadas con el precio de ejemplo (Gs. 20.000), pasan a Gs. 30.000
+update public.tarifas_envio set precio_gs = 30000
+where codigo in ('multienvios_domicilio', 'multienvios_sucursal') and precio_gs = 20000;
 
 -- La transportadora genérica queda apagada (no se borra: hay pedidos que la usan)
 update public.tarifas_envio set activo = false where codigo = 'transportadora';
@@ -259,7 +261,7 @@ create trigger pedidos_guia_inicial
   before update of estado on public.pedidos
   for each row execute function public.pedidos_guia_inicial();
 
--- Bandeja de Logística: igual que 0006, con la etapa de la guía
+-- Bandeja de Logística: igual que 0037, con la etapa de la guía
 create or replace function public.pedidos_logistica(p_estados text[])
 returns jsonb
 language plpgsql
@@ -288,15 +290,24 @@ begin
         'nota_logistica', p.nota_logistica,
         'creado_en', p.creado_en,
         'entregado_en', p.entregado_en,
+        'compra_id', c.id,
         'compra_numero', c.numero,
         'comprador_nombre', c.nombre_contacto,
         'comprador_telefono', c.telefono,
         'direccion', c.direccion,
+        'vendedor_id', p.vendedor_id,
         'vendedor_alias', v.alias,
         'vendedor_ciudad', v.ciudad,
         'vendedor_departamento', v.departamento,
         'vendedor_nombre', vp.nombre_completo,
         'vendedor_whatsapp', vp.whatsapp,
+        'vendedor_elegible', public.ent_vendedor_elegible(p.vendedor_id),
+        'entrega', (select to_jsonb(e) from public.entregas e where e.pedido_id = p.id),
+        'codigo_intentos', (select k.intentos_fallidos from public.pedido_codigos k where k.pedido_id = p.id),
+        'eventos', (
+          select coalesce(jsonb_agg(jsonb_build_object('creado_en', ev.creado_en, 'actor_rol', ev.actor_rol, 'tipo', ev.tipo, 'detalle', ev.detalle) order by ev.creado_en), '[]'::jsonb)
+          from public.entrega_eventos ev where ev.pedido_id = p.id
+        ),
         'items', (
           select coalesce(jsonb_agg(jsonb_build_object('titulo', i.titulo, 'talle', i.talle, 'foto', i.foto, 'precio_gs', i.precio_gs)), '[]'::jsonb)
           from public.pedido_items i where i.pedido_id = p.id
