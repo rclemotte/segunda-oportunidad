@@ -48,3 +48,8 @@ export async function resolverEntrega(pedidoId: string, decision: 'liberar' | 'r
   revalidatePath('/admin/entregas');
   return r;
 }
+
+/** Etapa de la guía de Multienvíos (admitida, en tránsito, en sucursal de destino, entregada) */
+export async function etapaGuia(pedidoId: string, etapa: string) {
+  return rpc('actualizar_guia', { p_pedido: pedidoId, p_estado: etapa });
+}

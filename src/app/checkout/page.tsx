@@ -9,6 +9,11 @@ export default async function Checkout() {
   const { supabase, user, perfil } = await requerirSesion('/checkout');
   await requerirContrato(supabase, '/checkout');
   const { data: tarifas } = await supabase.from('tarifas_envio').select('*').eq('activo', true).order('orden');
+  const { data: sucursales } = await supabase
+    .from('sucursales_envio')
+    .select('id, nombre, ciudad, departamento, region, direccion, telefono')
+    .eq('activo', true)
+    .order('orden');
 
   const cuenta = {
     banco: process.env.TRANSFERENCIA_BANCO ?? '',
@@ -23,6 +28,7 @@ export default async function Checkout() {
       <FormCheckout
         usuarioId={user.id}
         tarifas={tarifas ?? []}
+        sucursales={sucursales ?? []}
         cuenta={cuenta}
         nombreInicial={perfil?.nombre ?? ''}
         telefonoInicial={perfil?.telefono ?? ''}

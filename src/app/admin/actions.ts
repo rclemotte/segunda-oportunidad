@@ -319,3 +319,25 @@ export async function contactarCarrito(id: string, conCupon: boolean): Promise<{
   revalidatePath('/admin/carritos');
   return { cupon: (data as string | null) ?? null };
 }
+
+/** Forma de envío: nombre, descripción, precio por paquete y si se ofrece (Admin → Envíos) */
+export async function guardarTarifa(form: FormData) {
+  const supabase = crearClienteServidor();
+  const codigo = String(form.get('codigo') ?? '');
+  const nombre = String(form.get('nombre') ?? '').trim().slice(0, 60);
+  if (!nombre) throw new Error('La forma de envío necesita un nombre');
+  const cambios: Record<string, unknown> = {
+    nombre,
+    descripcion: String(form.get('descripcion') ?? '').trim().slice(0, 140),
+    activo: form.get('activo') === 'on',
+  };
+  if (form.has('precio_gs')) {
+    const precio = Number(String(form.get('precio_gs') ?? '').replace(/\D/g, '') || 0);
+    if (!(precio >= 0 && precio <= 1_000_000)) throw new Error('Precio no válido');
+    cambios.precio_gs = precio;
+  }
+  const { error } = await supabase.from('tarifas_envio').update(cambios).eq('codigo', codigo);
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/envios');
+  revalidatePath('/checkout');
+}

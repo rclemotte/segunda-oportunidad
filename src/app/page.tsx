@@ -146,7 +146,7 @@ export default async function Inicio() {
       <section className="grid gap-3 md:grid-cols-3">
         {[
           { i: ShieldCheck, t: 'Compra protegida', d: 'Le pagás a Pasamanos. El vendedor cobra cuando recibís la prenda.' },
-          { i: Truck, t: 'Te lo llevamos', d: 'Moto Bolt o Uber Envíos si estás en el mismo departamento, o transportadora a todo el país en 24 a 48 h.' },
+          { i: Truck, t: 'Te lo llevamos', d: 'Moto Bolt o Uber Envíos si estás en el mismo departamento, o Multienvíos a todo el país: a tu casa o a una de sus 75 sucursales.' },
           { i: Wallet, t: 'Vendé lo que no usás', d: 'Publicás en dos minutos desde el celular y cobrás por transferencia.' },
         ].map(({ i: I, t, d }) => (
           <div key={t} className="tarjeta flex gap-3 p-5">

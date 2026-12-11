@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bike, Car, Check, Copy, FileCheck2, Gift, Landmark, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
+import { Bike, Car, Check, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { DEPARTAMENTOS } from '@/lib/catalogo';
+import { MULTIENVIOS, type SucursalEnvio } from '@/lib/multienvios';
 import { gs } from '@/lib/format';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -15,14 +16,33 @@ import { crearCompra } from './actions';
 import { calcularGrupos } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 
-type Tarifa = { codigo: string; nombre: string; descripcion: string; precio_gs: number; precio_variable?: boolean; mismo_departamento?: boolean };
+type Tarifa = {
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  precio_gs: number;
+  precio_variable?: boolean;
+  mismo_departamento?: boolean;
+  aliado?: string | null;
+  requiere_sucursal?: boolean;
+};
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
 
-const ICONOS: Record<string, typeof Truck> = { moto_bolt: Bike, uber_envios: Car, transportadora: Truck, delivery: Truck, encomienda: Package, retiro: Store };
+const ICONOS: Record<string, typeof Truck> = {
+  moto_bolt: Bike,
+  uber_envios: Car,
+  transportadora: Truck,
+  multienvios_domicilio: Truck,
+  multienvios_sucursal: Store,
+  delivery: Truck,
+  encomienda: Package,
+  retiro: Store,
+};
 
 export function FormCheckout({
   usuarioId,
   tarifas,
+  sucursales,
   cuenta,
   nombreInicial,
   telefonoInicial,
@@ -31,6 +51,7 @@ export function FormCheckout({
 }: {
   usuarioId: string;
   tarifas: Tarifa[];
+  sucursales: SucursalEnvio[];
   cuenta: Cuenta;
   nombreInicial: string;
   telefonoInicial: string;
@@ -44,6 +65,13 @@ export function FormCheckout({
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
   const [dir, setDir] = useState({ departamento: departamentoInicial, ciudad: ciudadInicial, barrio: '', calle: '', referencia: '' });
+  const [sucursalId, setSucursalId] = useState('');
+  // Datos que pide Multienvíos para admitir y entregar el paquete
+  const [reciboYo, setReciboYo] = useState(true);
+  const [recibe, setRecibe] = useState({ nombre: '', ci: '', telefono: '' });
+  const [ubicacion, setUbicacion] = useState('');
+  const [ubicando, setUbicando] = useState(false);
+  const [errUbicacion, setErrUbicacion] = useState('');
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -66,6 +94,16 @@ export function FormCheckout({
   const tarifa = disponibles.find((t) => t.codigo === elegido) ?? disponibles[0];
   const metodo = tarifa?.codigo ?? '';
   const variable = !!tarifa?.precio_variable;
+  const enSucursal = !!tarifa?.requiere_sucursal;
+  const multi = tarifa?.aliado === 'multienvios';
+  const destinatario = reciboYo ? { nombre, ci: recibe.ci, telefono } : recibe;
+  const sucursal = sucursales.find((s) => s.id === sucursalId);
+  // Sucursales agrupadas por departamento, primero las del departamento del comprador
+  const gruposSucursales = useMemo(() => {
+    const grupos = new Map<string, SucursalEnvio[]>();
+    for (const s of sucursales) grupos.set(s.departamento, [...(grupos.get(s.departamento) ?? []), s]);
+    return Array.from(grupos.entries()).sort(([a], [b]) => (a === dir.departamento ? -1 : b === dir.departamento ? 1 : 0));
+  }, [sucursales, dir.departamento]);
 
   // Descuento por cantidad de cada tienda: mismo cálculo que crear_compra (0026)
   const { escalones, listo: descuentosListos } = useDescuentos(idsVendedores);
@@ -130,8 +168,37 @@ export function FormCheckout({
     if (!nombre.trim()) return 'Escribí tu nombre';
     if (telefono.replace(/\D/g, '').length < 9) return 'Escribí un celular válido (ej. 0981 123 456)';
     if (!metodo) return 'Elegí cómo querés recibirlo';
-    if (!dir.ciudad.trim() || !dir.calle.trim()) return 'Completá ciudad y dirección';
+    if (enSucursal) {
+      if (!sucursal) return 'Elegí la sucursal de Multienvíos donde vas a retirar';
+    } else if (!dir.ciudad.trim() || !dir.calle.trim()) return 'Completá ciudad y dirección';
+    if (multi) {
+      if (!destinatario.nombre.trim()) return `Escribí el nombre de quien ${enSucursal ? 'retira' : 'recibe'} el paquete`;
+      if (!/^\d{5,9}$/.test(destinatario.ci.replace(/\D/g, ''))) return `Escribí la cédula de quien ${enSucursal ? 'retira' : 'recibe'} el paquete (solo números)`;
+      if (destinatario.telefono.replace(/\D/g, '').length < 9) return `Escribí el celular de quien ${enSucursal ? 'retira' : 'recibe'} el paquete`;
+      if (!enSucursal && !ubicacion.trim()) return 'Marcá tu ubicación en el mapa (o pegá un link de Google Maps)';
+    }
     return '';
+  }
+
+  function usarMiUbicacion() {
+    setErrUbicacion('');
+    if (!navigator.geolocation) {
+      setErrUbicacion('Tu navegador no comparte la ubicación: pegá un link de Google Maps.');
+      return;
+    }
+    setUbicando(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setUbicacion(`https://maps.google.com/?q=${latitude.toFixed(6)},${longitude.toFixed(6)}`);
+        setUbicando(false);
+      },
+      () => {
+        setErrUbicacion('No pudimos tomar tu ubicación. Activá el permiso o pegá un link de Google Maps.');
+        setUbicando(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
   }
 
   async function confirmar() {
@@ -156,7 +223,19 @@ export function FormCheckout({
         metodoEnvio: metodo,
         nombre,
         telefono,
-        direccion: dir,
+        direccion: {
+          ...(enSucursal && sucursal
+            ? { ...dir, barrio: '', calle: '', ciudad: sucursal.ciudad, departamento: sucursal.departamento, sucursal_id: sucursal.id }
+            : dir),
+          ...(multi
+            ? {
+                recibe_nombre: destinatario.nombre.trim(),
+                recibe_ci: destinatario.ci.replace(/\D/g, ''),
+                recibe_telefono: destinatario.telefono.trim(),
+                ...(!enSucursal ? { ubicacion: ubicacion.trim() } : {}),
+              }
+            : {}),
+        },
         comprobantePath: path,
         cupon: cuponOk || cuponParcial ? cupon : '',
         usarPuntos: puntosOk,
@@ -199,6 +278,8 @@ export function FormCheckout({
               <Campo label="Ciudad">
                 <input className="campo" value={dir.ciudad} onChange={(e) => setDir({ ...dir, ciudad: e.target.value })} placeholder="Ej. San Lorenzo" />
               </Campo>
+              {!enSucursal && (
+                <>
               <Campo label="Barrio">
                 <input className="campo" value={dir.barrio} onChange={(e) => setDir({ ...dir, barrio: e.target.value })} />
               </Campo>
@@ -210,6 +291,8 @@ export function FormCheckout({
                   <input className="campo" value={dir.referencia} onChange={(e) => setDir({ ...dir, referencia: e.target.value })} placeholder="Casa de rejas verdes, frente a la plaza…" />
                 </Campo>
               </div>
+                </>
+              )}
             </div>
           </section>
 
@@ -230,7 +313,14 @@ export function FormCheckout({
                   </span>
                   <Icono className="h-5 w-5 text-violeta" />
                   <span className="flex-1">
-                    <span className="block font-bold">{t.nombre}</span>
+                    <span className="block font-bold">
+                      {t.nombre}
+                      {t.aliado === 'multienvios' && (
+                        <span className="ml-1.5 whitespace-nowrap rounded-full bg-lima px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">
+                          Aliado
+                        </span>
+                      )}
+                    </span>
                     <span className="block text-[12px] text-carbon-500">{t.descripcion}</span>
                   </span>
                   <span className={`text-right text-sm font-extrabold ${t.precio_gs || t.precio_variable ? 'text-violeta' : 'text-ok'}`}>
@@ -239,6 +329,36 @@ export function FormCheckout({
                 </button>
               );
             })}
+            {enSucursal && (
+              <div className="rounded-2xl bg-fondo p-3">
+                <Campo label="Sucursal de Multienvíos donde retirás">
+                  <select className="campo" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
+                    <option value="">Elegí una sucursal…</option>
+                    {gruposSucursales.map(([depto, lista]) => (
+                      <optgroup key={depto} label={depto}>
+                        {lista.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nombre.startsWith(s.ciudad) ? s.nombre : `${s.ciudad} · ${s.nombre}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </Campo>
+                {sucursal && (
+                  <p className="mt-2 text-[12px] text-carbon-500">
+                    {sucursal.direccion || sucursal.ciudad}
+                    {sucursal.telefono && ` · Tel. ${sucursal.telefono}`}
+                  </p>
+                )}
+                <p className="mt-2 text-[12px] text-carbon-500">
+                  Te avisamos por WhatsApp cuando llegue para que lo retires.{' '}
+                  <a href={MULTIENVIOS.sucursalesUrl} target="_blank" rel="noreferrer" className="underline">
+                    Ver sucursales en el mapa
+                  </a>
+                </p>
+              </div>
+            )}
             {vendedores > 1 && tarifa && (tarifa.precio_gs > 0 || variable) && (
               <Aviso>Tu carrito tiene prendas de {vendedores} vendedores: son {vendedores} envíos.</Aviso>
             )}
@@ -269,6 +389,59 @@ export function FormCheckout({
             </div>
             <p className="text-[12px] text-carbon-500">Te escribimos a este número para confirmar el pago y coordinar la entrega.</p>
           </section>
+
+          {multi && (
+            <section className="tarjeta space-y-3 p-5">
+              <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+                <IdCard className="h-4 w-4" /> ¿Quién {enSucursal ? 'retira' : 'recibe'} el paquete?
+              </h2>
+              <p className="text-[12px] text-carbon-500">Multienvíos necesita estos datos para despachar y entregar tu compra.</p>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={reciboYo} onChange={(e) => setReciboYo(e.target.checked)} className="h-4 w-4 accent-violeta" />
+                {enSucursal ? 'Lo retiro yo' : 'Lo recibo yo'}
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {!reciboYo && (
+                  <>
+                    <Campo label="Nombre y apellido">
+                      <input className="campo" value={recibe.nombre} onChange={(e) => setRecibe({ ...recibe, nombre: e.target.value })} />
+                    </Campo>
+                    <Campo label="Celular (WhatsApp)">
+                      <input className="campo" value={recibe.telefono} onChange={(e) => setRecibe({ ...recibe, telefono: e.target.value })} inputMode="tel" placeholder="0981 123 456" />
+                    </Campo>
+                  </>
+                )}
+                <Campo label="Número de cédula">
+                  <input className="campo" value={recibe.ci} onChange={(e) => setRecibe({ ...recibe, ci: e.target.value })} inputMode="numeric" placeholder="Ej. 4567890" />
+                </Campo>
+              </div>
+              {!enSucursal && (
+                <div className="space-y-2">
+                  <span className="etiqueta-campo">Ubicación en el mapa</span>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button type="button" className="btn-secundario h-11 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
+                      {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
+                    </button>
+                    <input
+                      className="campo h-11 sm:flex-1"
+                      value={ubicacion}
+                      onChange={(e) => setUbicacion(e.target.value)}
+                      placeholder="o pegá un link de Google Maps"
+                    />
+                  </div>
+                  {ubicacion.startsWith('http') && (
+                    <a href={ubicacion} target="_blank" rel="noreferrer" className="text-[12px] font-bold text-violeta underline">
+                      Ver en el mapa
+                    </a>
+                  )}
+                  {errUbicacion && <p className="text-[12px] text-error">{errUbicacion}</p>}
+                  <p className="text-[12px] text-carbon-500">Si estás en otro lugar, abrí Google Maps, marcá tu casa y tocá Compartir → Copiar enlace.</p>
+                </div>
+              )}
+              <p className="text-[12px] text-carbon-500">Estos datos solo los ve el equipo de Pasamanos que coordina tu envío.</p>
+            </section>
+          )}
+
 
           <section className="tarjeta space-y-3 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">

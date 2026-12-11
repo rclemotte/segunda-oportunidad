@@ -230,6 +230,8 @@ const NOMBRES_ENVIO: Record<string, string> = {
   moto_bolt: 'Moto Bolt',
   uber_envios: 'Uber Envíos',
   transportadora: 'Transportadora',
+  multienvios_domicilio: 'Multienvíos a domicilio',
+  multienvios_sucursal: 'Multienvíos · retiro en sucursal',
   delivery: 'Delivery',
   encomienda: 'Encomienda',
   retiro: 'Retiro en punto',

@@ -2,6 +2,7 @@ import { Inbox } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
+import { textoDireccion } from '@/lib/multienvios';
 import { Semaforo } from '@/components/Semaforo';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -75,7 +76,7 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               <div>
                 <p className="text-[12px] font-bold uppercase text-carbon-500">Comprador</p>
                 <p>{p.compras?.nombre_contacto}</p>
-                <p className="text-carbon-500">{nombreEnvio(p.metodo_envio)}: {[dir.calle, dir.barrio, dir.ciudad, dir.departamento].filter(Boolean).join(', ')}</p>
+                <p className="text-carbon-500">{nombreEnvio(p.metodo_envio)}: {textoDireccion(dir)}</p>
                 {dir.referencia && <p className="text-carbon-500">Ref: {dir.referencia}</p>}
                 {p.horario_comprador && <p className="text-carbon-500">Entrega: {p.horario_comprador}</p>}
                 {wComp && <a href={wComp} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">WhatsApp comprador</a>}

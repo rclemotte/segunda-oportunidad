@@ -6,6 +6,7 @@ import { linkWhatsapp } from '@/lib/whatsapp';
 import { Vacio } from '@/components/ui/Vacio';
 import { AutoRefresco, Semaforo } from '@/components/Semaforo';
 import { nombreEnvio } from '@/lib/catalogo';
+import { textoDireccion } from '@/lib/multienvios';
 import { BotonAccion } from './Boton';
 import { aprobarPago, rechazarPago } from './actions';
 
@@ -61,7 +62,7 @@ export default async function PagosPorValidar() {
               <b>{c.nombre_contacto}</b> · <a className="text-violeta underline" href={linkWhatsapp(c.telefono) ?? '#'} target="_blank" rel="noreferrer">{c.telefono}</a>
             </p>
             <p className="text-sm text-carbon-500">
-              {nombreEnvio(c.metodo_envio)} · {[c.direccion.calle, c.direccion.barrio, c.direccion.ciudad, c.direccion.departamento].filter(Boolean).join(', ')}
+              {nombreEnvio(c.metodo_envio)} · {textoDireccion(c.direccion)}
               {c.direccion.referencia && ` (${c.direccion.referencia})`}
             </p>
             <ul className="mt-3 space-y-2">

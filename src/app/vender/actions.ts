@@ -11,6 +11,10 @@ export type DatosVendedor = {
   nombreCompleto: string;
   ciNumero: string;
   whatsapp: string;
+  /** Dónde se retiran sus ventas (Multienvíos lo pide para el retiro a domicilio) */
+  direccionRetiro: string;
+  referenciaRetiro: string;
+  ubicacionRetiro: string;
   ciFrentePath: string | null;
   ciDorsoPath: string | null;
   banco: string;
@@ -27,7 +31,7 @@ export async function guardarVendedor(d: DatosVendedor) {
   } = await supabase.auth.getUser();
   if (!user) return { error: 'Tu sesión expiró.' };
 
-  const req = [d.alias, d.ciudad, d.departamento, d.nombreCompleto, d.ciNumero, d.whatsapp, d.banco, d.numeroCuenta, d.titular, d.ciTitular];
+  const req = [d.alias, d.ciudad, d.departamento, d.nombreCompleto, d.ciNumero, d.whatsapp, d.direccionRetiro, d.banco, d.numeroCuenta, d.titular, d.ciTitular];
   if (req.some((v) => !v?.trim())) return { error: 'Completá todos los campos.' };
   if (/\d{6,}|@|https?:/i.test(d.alias)) return { error: 'El alias no puede tener teléfonos, emails ni links.' };
 
@@ -44,6 +48,9 @@ export async function guardarVendedor(d: DatosVendedor) {
     nombre_completo: d.nombreCompleto.trim(),
     ci_numero: d.ciNumero.trim(),
     whatsapp: d.whatsapp.trim(),
+    direccion_retiro: d.direccionRetiro.trim().slice(0, 200),
+    referencia_retiro: d.referenciaRetiro.trim().slice(0, 200),
+    ubicacion_retiro: /^https?:\/\//i.test(d.ubicacionRetiro.trim()) ? d.ubicacionRetiro.trim().slice(0, 500) : '',
     ...(d.ciFrentePath ? { ci_frente_path: d.ciFrentePath } : {}),
     ...(d.ciDorsoPath ? { ci_dorso_path: d.ciDorsoPath } : {}),
     actualizado_en: new Date().toISOString(),

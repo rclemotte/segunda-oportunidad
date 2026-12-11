@@ -63,6 +63,11 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     );
   }
 
+  // Dirección de retiro (0038). select('*'): si la columna todavía no existe, no se muestra el aviso.
+  const { data: privadoRetiro } = (await supabase.from('vendedores_privado').select('*').eq('perfil_id', user.id).maybeSingle()) as {
+    data: { direccion_retiro?: string | null } | null;
+  };
+  const privadoRetiroCol = privadoRetiro && 'direccion_retiro' in privadoRetiro ? privadoRetiro : null;
   const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }, infoPlan] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
@@ -164,6 +169,11 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
               <span className="underline">Aceptar o rechazar</span>
             </Aviso>
           </Link>
+        )}
+        {privadoRetiroCol && !privadoRetiroCol.direccion_retiro && (
+          <Aviso tipo="alerta">
+            <Link href="/vender/datos" className="underline">Cargá la dirección de retiro</Link> para que el envío pase a buscar tus ventas.
+          </Aviso>
         )}
         {!vendedor.departamento && (
           <Aviso tipo="alerta">

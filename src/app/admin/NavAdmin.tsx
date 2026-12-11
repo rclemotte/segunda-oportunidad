@@ -7,6 +7,7 @@ const TABS = [
   { href: '/admin', label: 'Pagos por validar' },
   { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin/entregas', label: 'Entregas' },
+  { href: '/admin/envios', label: 'Envíos' },
   { href: '/logistica', label: 'Logística ↗' },
   { href: '/admin/vendedores', label: 'Vendedores' },
   { href: '/admin/ventas', label: 'Ventas por vendedor' },
