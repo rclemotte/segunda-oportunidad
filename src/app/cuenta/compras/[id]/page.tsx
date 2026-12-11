@@ -90,8 +90,11 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
 
       <section className="tarjeta mt-4 space-y-2 p-5 text-sm">
         <div className="flex justify-between"><span className="text-carbon-500">Prendas</span><span>{gs(compra.subtotal_gs + (compra.descuento_gs ?? 0))}</span></div>
-        {(compra.descuento_gs ?? 0) > 0 && (
-          <div className="flex justify-between"><span className="text-carbon-500">Descuento por cantidad</span><span className="text-ok">−{gs(compra.descuento_gs!)}</span></div>
+        {(compra.descuento_gs ?? 0) - (compra.aporte_pasamanos_gs ?? 0) > 0 && (
+          <div className="flex justify-between"><span className="text-carbon-500">Descuento de la tienda</span><span className="text-ok">−{gs(compra.descuento_gs! - (compra.aporte_pasamanos_gs ?? 0))}</span></div>
+        )}
+        {(compra.aporte_pasamanos_gs ?? 0) > 0 && (
+          <div className="flex justify-between"><span className="text-carbon-500">Descuento extra Pasamanos</span><span className="text-ok">−{gs(compra.aporte_pasamanos_gs)}</span></div>
         )}
         <div className="flex justify-between">
           <span className="text-carbon-500">Envío · {nombreEnvio(compra.metodo_envio)}</span>
