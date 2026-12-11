@@ -122,6 +122,8 @@ export function VistaCarrito() {
               faltaMinimo={porTienda[g.id]?.faltaMinimo ?? 0}
               minimo={porTienda[g.id]?.minimo ?? 0}
               base={porTienda[g.id]?.base ?? 0}
+              aporte={(porTienda[g.id] as { aporte?: number } | undefined)?.aporte ?? 0}
+              faltaAporte={(porTienda[g.id] as { faltaAporte?: number } | undefined)?.faltaAporte ?? 0}
             />
           </div>
         ))}
@@ -135,8 +137,17 @@ export function VistaCarrito() {
         {calculo.descuento > 0 && (
           <div className="flex justify-between text-sm">
             <span className="text-carbon-500">Descuento por llevar varias</span>
-            <span className="font-semibold text-ok">−{gs(calculo.descuento)}</span>
+            <span className="font-semibold text-ok">−{gs(calculo.descuento - (calculo.aporte ?? 0))}</span>
           </div>
+        )}
+        {(calculo.aporte ?? 0) > 0 && (
+          <div className="flex justify-between text-sm">
+            <span className="text-carbon-500">Descuento extra Pasamanos</span>
+            <span className="font-semibold text-ok">−{gs(calculo.aporte)}</span>
+          </div>
+        )}
+        {calculo.descuento > 0 && (
+          <p className="text-right text-[12px] font-bold text-ok">Estás ahorrando {gs(calculo.descuento)} en esta compra</p>
         )}
         <div className="flex justify-between text-sm">
           <span className="text-carbon-500">Envío</span>
@@ -171,6 +182,8 @@ function PieTienda({
   faltaMinimo,
   minimo,
   base,
+  aporte,
+  faltaAporte,
 }: {
   escalones: Escalones | undefined;
   descuento: number;
@@ -181,6 +194,9 @@ function PieTienda({
   faltaMinimo: number;
   minimo: number;
   base: number;
+  /** Aporte de Pasamanos en esta tienda (0034) y cuánto falta para que aporte */
+  aporte: number;
+  faltaAporte: number;
 }) {
   // Barra de progreso: 1ª, 2ª, 3ª, 4ª+ con el % que eligió la tienda
   const logradas = faltaMinimo > 0 ? 0 : cantidad;
@@ -217,6 +233,12 @@ function PieTienda({
         <p className="flex justify-between font-bold text-ok">
           <span>Ahorrás en esta tienda</span>
           <span>−{gs(descuento)}</span>
+        </p>
+      )}
+      {aporte > 0 && <p className="-mt-1 text-[12px] text-carbon-500">Incluye {gs(aporte)} de descuento extra que pone Pasamanos.</p>}
+      {faltaMinimo === 0 && faltaAporte > 0 && descuento > 0 && (
+        <p className="flex items-center gap-1.5 font-semibold text-violeta">
+          <Tag className="h-4 w-4 shrink-0" /> Sumá {gs(faltaAporte)} más en prendas de esta tienda y Pasamanos te agrega otro descuento
         </p>
       )}
       {siguiente && faltaMinimo === 0 && (

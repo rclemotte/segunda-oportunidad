@@ -51,6 +51,10 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   const conDescuentoPropio = (prenda.descuento_pct ?? 0) > 0;
   const participa = prenda.multiplica !== false && (escalonesTienda?.acumula !== false || !conDescuentoPropio);
   const escalones = participa ? escalonesTienda : undefined;
+  // Lo que suma Pasamanos (0034): solo si la tienda califica y hay presupuesto
+  const { data: pmData } = participa ? await supabase.rpc('pm_oferta_tiendas', { p_vendedores: [prenda.vendedor_id] }) : { data: null };
+  const pmFila = ((pmData ?? []) as { pm_2: number; pm_3: number; pm_4: number; pm_minimo_gs: number }[])[0];
+  const aportePm = pmFila ? { pct_2: Number(pmFila.pm_2) || 0, pct_3: Number(pmFila.pm_3) || 0, pct_4: Number(pmFila.pm_4) || 0, minimo_gs: Number(pmFila.pm_minimo_gs) || 0 } : undefined;
   // Ofertas de precio: apagadas desde Admin → Promociones (0033). Las aceptadas se respetan.
   const { data: ofertasOn, error: errOfertas } = await supabase.rpc('ofertas_habilitadas');
   const ofertasActivas = errOfertas ? true : ofertasOn !== false;
@@ -192,7 +196,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
           </div>
 
           {!esMia && prenda.estado === 'activa' && tieneDescuento(escalones) && (
-            <ModuloMultiplica escalones={escalones!} urlVendedor={urlVendedor} />
+            <ModuloMultiplica escalones={escalones!} aporte={aportePm} urlVendedor={urlVendedor} />
           )}
           {!esMia && prenda.estado === 'activa' && !tieneDescuento(escalones) && sugerencias.length > 0 && (
             <Link href={urlVendedor} className="btn-secundario w-full">

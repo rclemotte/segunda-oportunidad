@@ -102,7 +102,7 @@ export function calcularGrupos(carrito: ItemCarrito[], escalones: Record<string,
   });
   const bruto = grupos.reduce((s, g) => s + g.bruto, 0);
   const descuento = grupos.reduce((s, g) => s + g.descuento, 0);
-  return { grupos, lineas, bruto, descuento, neto: bruto - descuento };
+  return { grupos, lineas, bruto, descuento, aporte: 0, neto: bruto - descuento };
 }
 
 /** Una línea de public.cotizar_carrito (0033): el cálculo de la base, igual al de crear_compra */
@@ -116,6 +116,11 @@ export type LineaCotizada = {
   posicion: number | null;
   minimo_gs: number;
   base_minimo_gs: number;
+  /** Aporte de Pasamanos (0034): % y monto de la prenda, por qué no aporta ('ok', 'minimo', 'presupuesto'…) y su mínimo */
+  pm_pct?: number;
+  pm_gs?: number;
+  pm_motivo?: string;
+  pm_minimo_gs?: number | null;
 };
 
 export type GrupoCotizado = {
@@ -130,16 +135,24 @@ export type GrupoCotizado = {
   base: number;
   /** Cuánto falta para el mínimo (0 si ya llegó o no hay mínimo) */
   faltaMinimo: number;
+  /** Descuento que pone la tienda y el que suma Pasamanos (descuento = los dos) */
+  descuentoTienda: number;
+  aporte: number;
+  /** Cuánto falta para que Pasamanos sume su descuento (0 si ya llegó o no aplica) */
+  faltaAporte: number;
 };
 
 /** Agrupa la cotización de la base por tienda. Devuelve también el precio vigente de cada prenda. */
 export function resumirCotizacion(filas: LineaCotizada[]) {
-  const lineas: Record<string, Linea & { precio: number }> = {};
+  const lineas: Record<string, Linea & { precio: number; tienda?: number; pasamanos?: number }> = {};
   const porTienda = new Map<string, GrupoCotizado>();
   for (const f of filas) {
     const precio = Number(f.precio) || 0;
-    const descuento = Number(f.descuento) || 0;
-    lineas[f.prenda_id] = { pct: Number(f.pct) || 0, descuento, final: precio - descuento, posicion: f.posicion ?? 0, precio };
+    const dv = Number(f.descuento) || 0;
+    const dp = Number(f.pm_gs) || 0;
+    const descuento = dv + dp;
+    const pct = precio ? Math.round((descuento / precio) * 1000) / 10 : 0;
+    lineas[f.prenda_id] = { pct, descuento, final: precio - descuento, posicion: f.posicion ?? 0, precio, tienda: dv, pasamanos: dp };
     const g = porTienda.get(f.vendedor_id) ?? {
       vendedor_id: f.vendedor_id,
       bruto: 0,
@@ -149,9 +162,14 @@ export function resumirCotizacion(filas: LineaCotizada[]) {
       minimo: Number(f.minimo_gs) || 0,
       base: Number(f.base_minimo_gs) || 0,
       faltaMinimo: 0,
+      descuentoTienda: 0,
+      aporte: 0,
+      faltaAporte: f.pm_minimo_gs ? Math.max(0, Number(f.pm_minimo_gs) - (Number(f.base_minimo_gs) || 0)) : 0,
     };
     g.bruto += precio;
     g.descuento += descuento;
+    g.descuentoTienda += dv;
+    g.aporte += dp;
     g.neto = g.bruto - g.descuento;
     if (f.participa) g.cantidad += 1;
     g.faltaMinimo = Math.max(0, g.minimo - g.base);
@@ -160,5 +178,6 @@ export function resumirCotizacion(filas: LineaCotizada[]) {
   const grupos = [...porTienda.values()];
   const bruto = grupos.reduce((s, g) => s + g.bruto, 0);
   const descuento = grupos.reduce((s, g) => s + g.descuento, 0);
-  return { grupos, lineas, bruto, descuento, neto: bruto - descuento };
+  const aporte = grupos.reduce((s, g) => s + g.aporte, 0);
+  return { grupos, lineas, bruto, descuento, aporte, neto: bruto - descuento };
 }

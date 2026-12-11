@@ -24,6 +24,9 @@ type Venta = {
   estado: string;
   subtotal_gs: number;
   comision_gs: number;
+  /** Descuento que puso el vendedor y el que aportó Pasamanos (0031/0034) */
+  descuento_gs?: number;
+  aporte_pasamanos_gs?: number;
   metodo_envio: string;
   ciudad_destino: string;
   guia: string | null;
@@ -64,7 +67,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
       .from('pedidos')
-      .select('id, estado, subtotal_gs, comision_gs, metodo_envio, ciudad_destino, guia, horario_vendedor, creado_en, pedido_items(id, titulo, talle, foto)')
+      .select('*, pedido_items(id, titulo, talle, foto)')
       .eq('vendedor_id', user.id)
       .neq('estado', 'pago_en_revision')
       .order('creado_en', { ascending: false })
@@ -309,8 +312,19 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                     </p>
                     <p className="text-sm">
                       <span className="font-extrabold text-violeta">{gs(v.subtotal_gs - v.comision_gs)}</span>{' '}
-                      <span className="text-[12px] text-carbon-500">para vos (vendiste {gs(v.subtotal_gs)})</span>
+                      <span className="text-[12px] text-carbon-500">para vos (vendiste {gs(v.subtotal_gs)} · comisión {gs(v.comision_gs)})</span>
                     </p>
+                    {((v.descuento_gs ?? 0) > 0 || (v.aporte_pasamanos_gs ?? 0) > 0) && (
+                      <p className="text-[12px] text-carbon-500">
+                        {(v.descuento_gs ?? 0) > 0 && <>Tu descuento: {gs(v.descuento_gs!)}</>}
+                        {(v.aporte_pasamanos_gs ?? 0) > 0 && (
+                          <>
+                            {(v.descuento_gs ?? 0) > 0 && ' · '}
+                            <b className="text-ok">Pasamanos aportó {gs(v.aporte_pasamanos_gs!)}</b> (no se te descuenta)
+                          </>
+                        )}
+                      </p>
+                    )}
                   </div>
                   <Etiqueta tono={e?.tono}>{e?.nombre}</Etiqueta>
                 </div>

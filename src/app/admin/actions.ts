@@ -185,3 +185,49 @@ export async function guardarOfertasActivas(form: FormData) {
   revalidatePath('/admin/promociones');
   revalidatePath('/prenda/[id]', 'page');
 }
+
+/** Parámetros del aporte de Pasamanos y del motor de rentabilidad (0034). Solo claves pm_*. */
+const CLAVES_PM = [
+  'pm_activo',
+  'pm_aporte_2_pct',
+  'pm_aporte_3_pct',
+  'pm_aporte_4_pct',
+  'pm_minimo_gs',
+  'pm_tope_pedido_pct',
+  'pm_margen_min_pct',
+  'pm_procesamiento_pct',
+  'pm_iva_pct',
+  'pm_costos_gs',
+  'pm_presupuesto_mensual_gs',
+  'pm_presupuesto_semanal_gs',
+  'pm_presupuesto_diario_gs',
+  'pm_tope_comprador_mes_gs',
+] as const;
+
+export async function guardarParametrosPm(form: FormData) {
+  const supabase = crearClienteServidor();
+  for (const clave of CLAVES_PM) {
+    if (clave === 'pm_activo') continue;
+    const crudo = String(form.get(clave) ?? '').trim();
+    if (crudo === '') continue;
+    // Montos en Gs. con puntos de miles; porcentajes con coma o punto decimal
+    const valor = clave.endsWith('_gs') ? Number(crudo.replace(/\./g, '')) : Number(crudo.replace(',', '.'));
+    if (!Number.isFinite(valor) || valor < 0) throw new Error(`Revisá el valor de ${clave}`);
+    const { error } = await supabase.rpc('admin_guardar_pm', { p_clave: clave, p_valor: valor });
+    if (error) throw new Error(error.message);
+  }
+  // Planes que reciben el aporte
+  for (const codigo of ['ninguno', 'emprende', 'pro', 'business']) {
+    const { error } = await supabase.from('planes').update({ aporte_pasamanos: form.get(`plan_${codigo}`) === 'on' }).eq('codigo', codigo);
+    if (error && !/aporte_pasamanos/.test(error.message)) throw new Error(error.message);
+  }
+  revalidatePath('/admin/promociones');
+}
+
+/** Interruptor inmediato del aporte de Pasamanos */
+export async function guardarAporteActivo(form: FormData) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('admin_guardar_pm', { p_clave: 'pm_activo', p_valor: String(form.get('activo')) === '1' ? 1 : 0 });
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/promociones');
+}
