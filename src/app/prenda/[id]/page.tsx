@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck, Tag } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, ShieldCheck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
@@ -12,9 +12,10 @@ import type { Oferta } from '@/lib/ofertas';
 import { BotonFavorito } from '@/components/BotonFavorito';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
-import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { consultarSugerencias } from '@/lib/consultas';
-import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { leerEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { ModuloMultiplica } from './ModuloMultiplica';
+import { TarjetaPrenda } from '@/components/TarjetaPrenda';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,9 +43,18 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   // El admin ve un atajo para editar la publicación de cualquier vendedor
   const esAdmin = !!user && !esMia && (await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle()).data?.rol === 'admin';
   const sugerencias = await consultarSugerencias(prenda);
-  // Descuento por cantidad de la tienda (0026); si la migración no corrió, no se muestra
-  const { data: desc } = await supabase.rpc('descuentos_cantidad', { p_vendedores: [prenda.vendedor_id] });
-  const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
+  // Pasamanos Multiplica de la tienda (0033; si la migración no corrió, los escalones de 0031)
+  let { data: desc, error: errDesc } = await supabase.rpc('multiplica_tiendas', { p_vendedores: [prenda.vendedor_id] });
+  if (errDesc) ({ data: desc } = await supabase.rpc('descuentos_cantidad', { p_vendedores: [prenda.vendedor_id] }));
+  const escalonesTienda = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
+  // La prenda participa si está en Multiplica y (la tienda acumula o la prenda no tiene descuento propio)
+  const conDescuentoPropio = (prenda.descuento_pct ?? 0) > 0;
+  const participa = prenda.multiplica !== false && (escalonesTienda?.acumula !== false || !conDescuentoPropio);
+  const escalones = participa ? escalonesTienda : undefined;
+  // Ofertas de precio: apagadas desde Admin → Promociones (0033). Las aceptadas se respetan.
+  const { data: ofertasOn, error: errOfertas } = await supabase.rpc('ofertas_habilitadas');
+  const ofertasActivas = errOfertas ? true : ofertasOn !== false;
+  const urlVendedor = prenda.vendedor_alias ? `/tienda/${prenda.vendedor_slug || prenda.vendedor_id}` : `/buscar?vendedor=${prenda.vendedor_id}`;
 
   // Ofertas: las del comprador por esta prenda, o cuántas pendientes tiene el vendedor
   let ofertas: Oferta[] = [];
@@ -99,15 +109,15 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             <h1 className="text-2xl font-extrabold leading-tight text-carbon md:text-3xl">{prenda.titulo}</h1>
             <p className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
-              {prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
+              {conDescuentoPropio && prenda.precio_lista_gs ? (
+                <>
+                  <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_lista_gs)}</span>
+                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[12px] font-bold text-lima">−{prenda.descuento_pct}%</span>
+                </>
+              ) : prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
                 <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_original_gs)}{prenda.origen && prenda.origen !== 'segunda_mano' ? '' : ' nuevo'}</span>
               )}
             </p>
-            {!esMia && tieneDescuento(escalones) && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-lima px-3 py-1 text-[12px] font-bold text-violeta">
-                <Tag className="h-3.5 w-3.5" /> Llevá más de esta tienda: {textoEscalones(escalones!)}
-              </p>
-            )}
           </div>
 
           <div>
@@ -181,10 +191,20 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             </p>
           </div>
 
-          {!esMia && prenda.estado === 'activa' && (
+          {!esMia && prenda.estado === 'activa' && tieneDescuento(escalones) && (
+            <ModuloMultiplica escalones={escalones!} urlVendedor={urlVendedor} />
+          )}
+          {!esMia && prenda.estado === 'activa' && !tieneDescuento(escalones) && sugerencias.length > 0 && (
+            <Link href={urlVendedor} className="btn-secundario w-full">
+              Ver más productos del vendedor
+            </Link>
+          )}
+
+          {/* Ofertas apagadas: solo se muestra si ya tiene una oferta aceptada (se respeta) */}
+          {!esMia && prenda.estado === 'activa' && (ofertasActivas || ofertas[0]?.estado === 'aceptada') && (
             <PanelOferta prenda={itemCarrito} ultima={ofertas[0] ?? null} hechas={ofertas.length} logueado={!!user} />
           )}
-          {esMia && pendientesVendedor > 0 && (
+          {esMia && ofertasActivas && pendientesVendedor > 0 && (
             <Link href="/vender/ofertas" className="flex items-center justify-between rounded-2xl bg-lima px-4 py-3 text-sm font-bold text-violeta">
               {pendientesVendedor === 1 ? 'Tenés 1 oferta por esta prenda' : `Tenés ${pendientesVendedor} ofertas por esta prenda`}
               <span>Responder →</span>
@@ -210,10 +230,23 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
       {sugerencias.length > 0 && (
         <section className="mb-20 mt-10 md:mb-0">
-          <h2 className="mb-3 text-lg font-extrabold text-carbon">
-            Más de {prenda.vendedor_alias ?? 'esta tienda'} en talle {prenda.talle}
-          </h2>
-          <GrillaPrendas prendas={sugerencias} />
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-extrabold text-carbon">
+              Más de {prenda.vendedor_alias ?? 'este vendedor'}
+              {tieneDescuento(escalones) && <span className="block text-[13px] font-semibold text-violeta">Sumalas a tu compra y ahorrá más</span>}
+            </h2>
+            <Link href={urlVendedor} className="shrink-0 text-[13px] font-bold text-violeta underline">
+              Ver todo
+            </Link>
+          </div>
+          {/* Carrusel: primero su talle, después la misma categoría y precio parecido */}
+          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+            {sugerencias.map((s) => (
+              <div key={s.id} className="w-[42%] shrink-0 snap-start sm:w-[30%] md:w-[19%]">
+                <TarjetaPrenda prenda={s} />
+              </div>
+            ))}
+          </div>
         </section>
       )}
     </div>

@@ -123,7 +123,7 @@ export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 
   const a = Math.round(Number(pct2) || 0);
   const b = Math.round(Number(pct3) || 0);
   const c = Math.round(Number(pct4) || 0);
-  if ([a, b, c].some((x) => x < 0 || x > 20)) return { error: 'Cada descuento va de 0% a 20%.' };
+  if ([a, b, c].some((x) => x < 0 || x > 50)) return { error: 'Cada descuento va de 0% a 50%.' };
   // descuento_4_pct es de 0028: si la migración no corrió, se guardan solo los dos primeros
   let { error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b, descuento_4_pct: c }).eq('perfil_id', user.id);
   if (error && /descuento_4_pct/.test(error.message)) {
@@ -132,5 +132,65 @@ export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 
   }
   if (error) return { error: error.message };
   revalidatePath('/vender/tienda');
+  return {};
+}
+
+export type DatosMultiplica = {
+  activo: boolean;
+  pct2: number;
+  pct3: number;
+  pct4: number;
+  minimoGs: number;
+  /** yyyy-mm-dd o '' (sin fecha) */
+  desde: string;
+  hasta: string;
+  acumula: boolean;
+};
+
+/** Pasamanos Multiplica (0033): descuento por llevar varias prendas de la tienda, con mínimo, fechas y acumulación. */
+export async function guardarMultiplica(d: DatosMultiplica): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const [a, b, c] = [d.pct2, d.pct3, d.pct4].map((x) => Math.round(Number(x) || 0));
+  if ([a, b, c].some((x) => x < 0 || x > 50)) return { error: 'Cada descuento va de 0% a 50%.' };
+  const minimo = Math.round(Number(d.minimoGs) || 0);
+  if (minimo < 0 || minimo > 100_000_000) return { error: 'Revisá el monto mínimo.' };
+  // Fechas en hora de Paraguay: desde las 00:00 del primer día hasta las 23:59 del último
+  const fecha = (x: string, fin: boolean) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(`${x}T${fin ? '23:59:59' : '00:00:00'}-03:00`).toISOString() : null);
+  const desde = fecha(d.desde, false);
+  const hasta = fecha(d.hasta, true);
+  if (desde && hasta && hasta <= desde) return { error: 'La fecha de fin tiene que ser después de la de inicio.' };
+  const { error } = await supabase
+    .from('vendedores')
+    .update({
+      descuento_2_pct: a,
+      descuento_3_pct: b,
+      descuento_4_pct: c,
+      multiplica_activo: !!d.activo,
+      multiplica_minimo_gs: minimo,
+      multiplica_desde: desde,
+      multiplica_hasta: hasta,
+      multiplica_acumula: !!d.acumula,
+    })
+    .eq('perfil_id', user.id);
+  if (error) return { error: /multiplica_/.test(error.message) ? 'Falta actualizar la base (migración 0033). Avisá al administrador.' : error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+/** Marca qué prendas participan de Pasamanos Multiplica (todas, ninguna o una por una). */
+export async function participarMultiplica(ids: string[], participa: boolean): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  if (!ids.length) return {};
+  const { error } = await supabase.from('prendas').update({ multiplica: participa }).in('id', ids.slice(0, 500)).eq('vendedor_id', user.id);
+  if (error) return { error: error.message };
+  revalidatePath('/vender/multiplica');
   return {};
 }

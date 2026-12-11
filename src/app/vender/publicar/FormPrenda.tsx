@@ -74,6 +74,10 @@ export function FormPrenda({
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial?.precioGs ? String(inicial.precioGs) : '');
   const [precioOriginal, setPrecioOriginal] = useState(inicial?.precioOriginalGs ? String(inicial.precioOriginalGs) : '');
+  // Descuento individual (0033): el vendedor lo prende y apaga cuando quiera
+  const [descuentoPct, setDescuentoPct] = useState(inicial?.descuentoPct ? String(inicial.descuentoPct) : '');
+  const [descuentoActivo, setDescuentoActivo] = useState(!!inicial?.descuentoActivo);
+  const [multiplica, setMultiplica] = useState(inicial?.multiplica !== false);
   const [stock, setStock] = useState(String(inicial?.stock ?? 1));
   const [sku, setSku] = useState(inicial?.sku ?? '');
   const [costo, setCosto] = useState(inicial?.costoGs ? String(inicial.costoGs) : '');
@@ -83,7 +87,11 @@ export function FormPrenda({
   // Baja los modelos de revisión de fotos mientras el vendedor completa el formulario
   useEffect(() => precargarModeracion(), []);
 
-  const precioNum = parseGs(precio);
+  const precioLista = parseGs(precio);
+  const pctNum = Math.min(90, Math.max(0, parseInt(descuentoPct, 10) || 0));
+  const conDescuento = descuentoActivo && pctNum > 0;
+  // Precio de venta: con el descuento individual aplicado
+  const precioNum = conDescuento ? Math.round((precioLista * (100 - pctNum)) / 100) : precioLista;
   const recibe = Math.max(0, precioNum - Math.round((precioNum * comisionPct) / 100));
   const costoNum = parseGs(costo);
   const stockNum = Math.max(0, parseInt(stock, 10) || 0);
@@ -156,7 +164,8 @@ export function FormPrenda({
     if (!origen) return setError('Contanos si es nuevo, outlet, liquidación o de segunda mano.');
     if (!estado) return setError('Elegí el estado de la prenda.');
     if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
-    if (precioNum < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
+    if (precioLista < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
+    if (precioNum < 5000) return setError('Con el descuento el precio queda por debajo de Gs. 5.000.');
     if (!inicial?.id && stockNum < 1) return setError('Cargá al menos una unidad en stock.');
     const dudosas = fotos.filter((f) => f.dudosa || f.revisar);
     if (
@@ -180,8 +189,11 @@ export function FormPrenda({
       estadoPrenda: estado,
       detalles,
       detallesNota,
-      precioGs: precioNum,
+      precioGs: precioLista,
       precioOriginalGs: parseGs(precioOriginal) || null,
+      descuentoPct: pctNum,
+      descuentoActivo: conDescuento,
+      multiplica,
       fotos: fotos.map((f) => f.path),
       revisarFotos: dudosas.length > 0,
       motivoRevision: dudosas.map((f) => f.motivo).filter(Boolean)[0] ?? '',
@@ -373,12 +385,43 @@ export function FormPrenda({
             <span className="etiqueta-campo">Precio</span>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-bold text-carbon-500">Gs.</span>
-              <input className="campo pl-12 text-lg font-extrabold text-violeta" inputMode="numeric" value={precioNum ? precioNum.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecio(e.target.value)} placeholder="120.000" />
+              <input className="campo pl-12 text-lg font-extrabold text-violeta" inputMode="numeric" value={precioLista ? precioLista.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecio(e.target.value)} placeholder="120.000" />
             </div>
           </label>
           <label className="block">
             <span className="etiqueta-campo">{nuevo ? 'Precio antes (opcional)' : 'Precio original nuevo (opcional)'}</span>
             <input className="campo" inputMode="numeric" value={parseGs(precioOriginal) ? parseGs(precioOriginal).toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setPrecioOriginal(e.target.value)} placeholder="Para mostrar el ahorro" />
+          </label>
+        </div>
+        <div className="space-y-3 rounded-2xl border border-carbon/10 p-4">
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-bold text-carbon">Descuento en esta prenda</span>
+              <span className="block text-[12px] text-carbon-500">Se muestra el precio anterior tachado y el % OFF. Lo podés apagar cuando quieras.</span>
+            </span>
+            <input type="checkbox" className="h-5 w-5 accent-violeta" checked={descuentoActivo} onChange={(e) => setDescuentoActivo(e.target.checked)} />
+          </label>
+          {descuentoActivo && (
+            <div className="flex items-center gap-3">
+              <div className="relative w-28">
+                <input className="campo pr-8" inputMode="numeric" value={descuentoPct} onChange={(e) => setDescuentoPct(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="20" aria-label="Porcentaje de descuento" />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">%</span>
+              </div>
+              {conDescuento && precioLista > 0 && (
+                <p className="text-sm">
+                  <span className="text-carbon-300 line-through">{gs(precioLista)}</span>{' '}
+                  <span className="font-extrabold text-violeta">{gs(precioNum)}</span>{' '}
+                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lima">−{pctNum}%</span>
+                </p>
+              )}
+            </div>
+          )}
+          <label className="flex items-center justify-between gap-3 border-t border-carbon/5 pt-3">
+            <span>
+              <span className="block text-sm font-bold text-carbon">Participa en Pasamanos Multiplica</span>
+              <span className="block text-[12px] text-carbon-500">Entra en tu descuento por llevar varias prendas (se configura en Panel → Pasamanos Multiplica).</span>
+            </span>
+            <input type="checkbox" className="h-5 w-5 accent-violeta" checked={multiplica} onChange={(e) => setMultiplica(e.target.checked)} />
           </label>
         </div>
         {precioNum > 0 && (

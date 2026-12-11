@@ -28,16 +28,17 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
 
   // Con talles e intereses cargados y sin filtros, Explorar muestra primero lo de su talle y lo que le interesa
-  const sinFiltros = !['q', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const sinFiltros = !['q', 'vendedor', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
   const prefs = process.env.NEXT_PUBLIC_SUPABASE_URL ? limpiarPreferencias((await obtenerSesion()).perfil) : limpiarPreferencias(null);
   const conPerfil = sinFiltros && tienePreferencias(prefs);
   const modoParaVos = conPerfil && sp.todo !== '1';
 
   // Franja de destacados: sin búsqueda de texto ni filtros finos, solo por categoría y tipo
-  const conFranja = !['q', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const conFranja = !['q', 'vendedor', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
   const [todas, marcas, paraVos, destacados] = await Promise.all([
     consultarCatalogo({
       q: sp.q,
+      vendedor: sp.vendedor && /^[0-9a-f-]{36}$/i.test(sp.vendedor) ? sp.vendedor : undefined,
       categoria: sp.categoria,
       tipo,
       marca: sp.marca,
@@ -66,6 +67,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
   // Filtros aplicados desde el panel, para mostrarlos como pastillas que se pueden quitar
   const pastillas: { texto: string; quitar: Partial<ParamsBusqueda> }[] = [];
+  if (sp.vendedor) pastillas.push({ texto: 'De un mismo vendedor', quitar: { vendedor: undefined } });
   if (sp.marca) pastillas.push({ texto: sp.marca, quitar: { marca: undefined } });
   if (sp.talle) pastillas.push({ texto: `Talle ${sp.talle}`, quitar: { talle: undefined } });
   if (sp.color) pastillas.push({ texto: COLORES.find((c) => c.valor === sp.color)?.nombre ?? sp.color, quitar: { color: undefined } });

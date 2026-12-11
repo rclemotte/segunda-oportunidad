@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import { leerEscalones, type Escalones } from '@/lib/descuentos';
+import { leerEscalones, resumirCotizacion, type Escalones, type LineaCotizada } from '@/lib/descuentos';
 
-/** Escalones vigentes de las tiendas indicadas (respeta si el plan del vendedor lo permite). */
+/** Promoción Multiplica vigente de las tiendas indicadas (0033; si la migración no corrió, los escalones de 0031). */
 export function useDescuentos(idsVendedores: string[]) {
   const [escalones, setEscalones] = useState<Record<string, Escalones>>({});
   const [listo, setListo] = useState(false);
@@ -15,16 +15,43 @@ export function useDescuentos(idsVendedores: string[]) {
       return;
     }
     setListo(false);
-    crearClienteNavegador()
-      .rpc('descuentos_cantidad', { p_vendedores: clave.split(',') })
-      .then(({ data }) => {
+    const supabase = crearClienteNavegador();
+    const ids = clave.split(',');
+    supabase
+      .rpc('multiplica_tiendas', { p_vendedores: ids })
+      .then(async ({ data, error }) => {
+        const filas = error ? (await supabase.rpc('descuentos_cantidad', { p_vendedores: ids })).data : data;
         const r: Record<string, Escalones> = {};
-        for (const d of (data ?? []) as { vendedor_id: string; pct_2: number; pct_3: number; pct_4?: number }[]) {
-          r[d.vendedor_id] = leerEscalones(d);
-        }
+        for (const d of (filas ?? []) as ({ vendedor_id: string; pct_2?: unknown } & Record<string, unknown>)[]) r[d.vendedor_id] = leerEscalones(d);
         setEscalones(r);
         setListo(true);
       });
   }, [clave]);
   return { escalones, listo };
+}
+
+/**
+ * Cotización del carrito hecha en la base (public.cotizar_carrito, 0033): precios vigentes, prendas que participan,
+ * mínimo de cada tienda y descuento por prenda. Es el mismo cálculo que usa crear_compra.
+ * `null` mientras carga o si la migración no corrió (en ese caso se usa el cálculo local).
+ */
+export function useCotizacion(idsPrendas: string[]) {
+  const [cotizacion, setCotizacion] = useState<ReturnType<typeof resumirCotizacion> | null>(null);
+  const [listo, setListo] = useState(false);
+  const clave = [...idsPrendas].sort().join(',');
+  useEffect(() => {
+    if (!clave) {
+      setCotizacion(null);
+      setListo(true);
+      return;
+    }
+    setListo(false);
+    crearClienteNavegador()
+      .rpc('cotizar_carrito', { p_prendas: clave.split(',') })
+      .then(({ data, error }) => {
+        setCotizacion(error ? null : resumirCotizacion((data ?? []) as LineaCotizada[]));
+        setListo(true);
+      });
+  }, [clave]);
+  return { cotizacion, listo };
 }
