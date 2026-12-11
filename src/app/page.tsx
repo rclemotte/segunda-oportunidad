@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { ArrowRight, Ruler, ShieldCheck, Shirt, Sparkles, Truck, Wallet } from 'lucide-react';
 import { CATEGORIAS, ORIGENES_PRENDA, limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalogo';
-import { consultarCatalogo, consultarParaVos, consultarTiendas } from '@/lib/consultas';
+import { consultarCatalogo, consultarParaVos, consultarTiendas, consultarVitrinaTiendas } from '@/lib/consultas';
 import { obtenerSesion } from '@/lib/sesion';
 import { ciudadDelComprador } from '@/lib/ciudad';
-import { GrillaTiendas } from '@/components/TarjetaTienda';
+import { VitrinaTiendas } from '@/components/TarjetaTienda';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { IconoCategoria } from '@/components/IconoCategoria';
 import { Figura } from '@/components/Logo';
@@ -21,13 +21,14 @@ export default async function Inicio() {
   const prefs = limpiarPreferencias(sesion.perfil);
   const [prendas, tiendasCiudad, destacadas, paraVos] = await Promise.all([
     consultarCatalogo({ limite: 10 }),
-    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 6 }) : Promise.resolve([]),
-    consultarTiendas({ soloPremium: true, limite: 6 }),
+    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 8 }) : Promise.resolve([]),
+    consultarTiendas({ soloPremium: true, limite: 8 }),
     consultarParaVos(prefs),
   ]);
   const resumenPrefs = [...prefs.talles_ropa.map((t) => `Talle ${t}`), ...prefs.talles_calzado, ...prefs.intereses.slice(0, 3).map(nombreTipo)].join(' · ');
   // Tiendas de tu ciudad (Premium); si no sabemos tu ciudad o no hay, las destacadas de todo el país
   const tiendas = tiendasCiudad.length ? tiendasCiudad : destacadas;
+  const vitrina = await consultarVitrinaTiendas(tiendas.map((t) => t.id));
   const tituloTiendas = tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas';
 
   return (
@@ -131,10 +132,13 @@ export default async function Inicio() {
       {tiendas.length > 0 && (
         <section>
           <div className="mb-3 flex items-end justify-between">
-            <h2 className="text-xl font-extrabold text-violeta">{tituloTiendas}</h2>
-            <Link href="/tiendas" className="text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>
+            <div>
+              <h2 className="text-xl font-extrabold text-violeta">{tituloTiendas}</h2>
+              <p className="text-[12px] text-carbon-500">Negocios y personas verificadas de todo el país</p>
+            </div>
+            <Link href="/tiendas" className="shrink-0 text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>
           </div>
-          <GrillaTiendas tiendas={tiendas} />
+          <VitrinaTiendas tiendas={tiendas} vitrina={vitrina} />
         </section>
       )}
 

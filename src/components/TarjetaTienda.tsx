@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { urlFoto } from '@/lib/storage';
 import { BadgeCheck, MapPin, Store } from 'lucide-react';
 import type { Tienda } from '@/lib/tipos';
 
@@ -28,6 +29,55 @@ export function GrillaTiendas({ tiendas }: { tiendas: Tienda[] }) {
       {tiendas.map((t) => (
         <TarjetaTienda key={t.id} tienda={t} />
       ))}
+    </div>
+  );
+}
+
+/** Portada: carrusel en el celular y hasta 4 tarjetas con fotos en la computadora. */
+export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrina: Record<string, { fotos: string[]; pct2: number }> }) {
+  return (
+    <div className="sin-scroll -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:px-0">
+      {tiendas.map((t, i) => {
+        const v = vitrina[t.id] ?? { fotos: [], pct2: 0 };
+        const fotos = [...v.fotos, ...Array(3).fill(null)].slice(0, 3) as (string | null)[];
+        return (
+          <Link
+            key={t.id}
+            href={`/tienda/${t.slug || t.id}`}
+            className={`tarjeta w-[78%] shrink-0 snap-start overflow-hidden p-0 transition hover:shadow-lg md:w-auto ${i >= 4 ? 'md:hidden' : ''}`}
+          >
+            <div className="grid h-32 grid-cols-3 gap-0.5 bg-lavanda">
+              {fotos.map((f, k) =>
+                f ? (
+                  <img key={k} src={urlFoto(f)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : (
+                  <span key={k} className="grid place-items-center text-violeta/30">
+                    <Store className="h-6 w-6" />
+                  </span>
+                ),
+              )}
+            </div>
+            <div className="relative px-4 pb-4 pt-7">
+              <span className="absolute -top-6 left-4 grid h-12 w-12 place-items-center rounded-2xl border-4 border-white bg-violeta text-lg font-extrabold uppercase text-lima">
+                {t.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
+              </span>
+              <p className="flex items-center gap-1 truncate font-bold text-violeta">
+                {t.alias}
+                {t.verificada && <BadgeCheck className="h-4 w-4 shrink-0 text-ok" aria-label="Vendedor verificado" />}
+              </p>
+              <p className="flex items-center gap-1 text-[12px] text-carbon-500">
+                <MapPin className="h-3 w-3" /> {t.ciudad} · {t.prendas_activas} {t.prendas_activas === 1 ? 'producto' : 'productos'}
+              </p>
+              {(t.fundadora || v.pct2 > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {t.fundadora && <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lima">★ Tienda Fundadora</span>}
+                  {v.pct2 > 0 && <span className="rounded-full bg-lima px-2 py-0.5 text-[11px] font-bold text-violeta">2ª prenda −{v.pct2}%</span>}
+                </div>
+              )}
+            </div>
+          </Link>
+        );
+      })}
     </div>
   );
 }

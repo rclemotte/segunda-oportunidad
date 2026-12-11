@@ -206,3 +206,22 @@ export async function consultarDestacados(f: { categoria?: string; tipo?: string
   for (const p of mezclar((data ?? []) as Prenda[])) if (!porTienda.has(p.vendedor_id)) porTienda.set(p.vendedor_id, p);
   return [...porTienda.values()].slice(0, limite);
 }
+
+/** Para las tarjetas de tiendas de la portada: 3 fotos recientes y el descuento de la 2ª prenda de cada tienda. */
+export async function consultarVitrinaTiendas(ids: string[]): Promise<Record<string, { fotos: string[]; pct2: number }>> {
+  const vitrina: Record<string, { fotos: string[]; pct2: number }> = Object.fromEntries(ids.map((id) => [id, { fotos: [], pct2: 0 }]));
+  if (!ids.length || !process.env.NEXT_PUBLIC_SUPABASE_URL) return vitrina;
+  const supabase = crearClienteServidor();
+  const [{ data: prendas }, { data: desc }] = await Promise.all([
+    supabase.from('catalogo').select('vendedor_id, fotos').in('vendedor_id', ids).eq('estado', 'activa').order('publicada_en', { ascending: false }).limit(ids.length * 12),
+    supabase.rpc('descuentos_cantidad', { p_vendedores: ids }),
+  ]);
+  for (const p of (prendas ?? []) as { vendedor_id: string; fotos: string[] | null }[]) {
+    const v = vitrina[p.vendedor_id];
+    if (v && v.fotos.length < 3 && p.fotos?.[0]) v.fotos.push(p.fotos[0]);
+  }
+  for (const d of (desc ?? []) as { vendedor_id: string; pct_2: unknown }[]) {
+    if (vitrina[d.vendedor_id]) vitrina[d.vendedor_id].pct2 = Number(d.pct_2) || 0;
+  }
+  return vitrina;
+}
