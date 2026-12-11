@@ -58,3 +58,27 @@ export async function requerirSocio() {
   if (!(await esSocio(s.supabase))) redirect('/admin');
   return s;
 }
+
+/**
+ * Panel de transportadora (0039): personas de una transportadora (Multienvíos) o Logística/admin.
+ * `subrol` es la función dentro de la transportadora; Logística y admin entran como 'logistica'.
+ */
+export async function requerirTransportadora() {
+  const s = await requerirSesion('/transportadora');
+  const interno = s.perfil?.rol === 'logistica' || s.perfil?.rol === 'admin';
+  const { data } = await s.supabase
+    .from('transportadora_usuarios')
+    .select('transportadora_id, subrol, activo, transportadoras(nombre)')
+    .eq('perfil_id', s.user.id)
+    .eq('activo', true)
+    .maybeSingle();
+  const fila = data as { transportadora_id: string; subrol: string; transportadoras: { nombre: string } | null } | null;
+  if (!fila && !interno) redirect('/');
+  return {
+    ...s,
+    transportadora: fila?.transportadora_id ?? 'multienvios',
+    nombreTransportadora: fila?.transportadoras?.nombre ?? 'Multienvíos',
+    subrol: fila && !interno ? fila.subrol : 'logistica',
+    interno,
+  };
+}

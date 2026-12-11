@@ -7,7 +7,19 @@ import { Logo } from './Logo';
 import { useTienda } from './TiendaProvider';
 import { useState } from 'react';
 
-export function Encabezado({ logueado, esAdmin, esLogistica, avisos = 0 }: { logueado: boolean; esAdmin: boolean; esLogistica: boolean; avisos?: number }) {
+export function Encabezado({
+  logueado,
+  esAdmin,
+  esLogistica,
+  esTransportadora = false,
+  avisos = 0,
+}: {
+  logueado: boolean;
+  esAdmin: boolean;
+  esLogistica: boolean;
+  esTransportadora?: boolean;
+  avisos?: number;
+}) {
   const { carrito, favoritos } = useTienda();
   const router = useRouter();
   const params = useSearchParams();
@@ -30,6 +42,7 @@ export function Encabezado({ logueado, esAdmin, esLogistica, avisos = 0 }: { log
           <Link href="/vender" className="hover:text-violeta">Vender</Link>
           <Link href="/como-funciona" className="hover:text-violeta">Cómo funciona</Link>
           {esLogistica && <Link href="/logistica" className="text-violeta">Logística</Link>}
+          {esTransportadora && <Link href="/transportadora" className="text-violeta">Envíos</Link>}
           {esAdmin && <Link href="/admin" className="text-violeta">Admin</Link>}
         </nav>
 

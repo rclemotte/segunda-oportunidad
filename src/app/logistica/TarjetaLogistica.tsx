@@ -7,6 +7,7 @@ import { ESTADOS_PEDIDO, PASOS_LOGISTICA, envioEsVariable, nombreEnvio } from '@
 import { fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { linkWhatsapp } from '@/lib/whatsapp';
+import { diaCorto, nombreEstadoEnvio } from '@/lib/envios';
 import { ETAPAS_GUIA, MULTIENVIOS, esMultienvios, esRetiroEnSucursal, nombreEtapaGuia, textoDireccion } from '@/lib/multienvios';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Semaforo } from '@/components/Semaforo';
@@ -14,7 +15,18 @@ import { aprobarEntrega, envioGenerado, etapaGuia, guardarNota, horarioComprador
 import type { PedidoLogistica } from './tipos';
 import { BloqueEntrega } from './BloqueEntrega';
 
-export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { pedido: PedidoLogistica; firmados?: Record<string, string>; sitio?: string }) {
+export function TarjetaLogistica({
+  pedido: p,
+  firmados = {},
+  sitio = '',
+  envioTr = null,
+}: {
+  pedido: PedidoLogistica;
+  firmados?: Record<string, string>;
+  sitio?: string;
+  /** Envío por el panel de la transportadora (0039) */
+  envioTr?: { codigo: string; estado: string; retiro_programado_para: string | null } | null;
+}) {
   const router = useRouter();
   const [pendiente, start] = useTransition();
   const [texto, setTexto] = useState('');
@@ -119,8 +131,17 @@ export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { ped
           Compra #{p.compra_numero} · {envio}
         </h2>
         <Etiqueta tono={e?.tono}>{e?.nombre ?? p.estado}</Etiqueta>
-        {enCurso && <Semaforo desde={p.estado_desde} />}
+        {enCurso && !envioTr && <Semaforo desde={p.estado_desde} />}
       </div>
+
+      {envioTr && (
+        <p className="mt-2 rounded-xl bg-lavanda px-3 py-2 text-sm text-violeta">
+          <b>Automático por el panel de Multienvíos</b> · {envioTr.codigo} · {nombreEstadoEnvio(envioTr.estado)}
+          {envioTr.retiro_programado_para && <> · retiro {diaCorto(envioTr.retiro_programado_para)}</>}.{' '}
+          {envioTr.estado === 'preparando' ? 'Esperando que el vendedor marque "Paquete listo".' : 'No hace falta coordinar por WhatsApp.'}{' '}
+          <a href={`/transportadora?q=${envioTr.codigo}`} className="font-bold underline">Ver en el panel</a>
+        </p>
+      )}
 
       {enCurso && (
         <ol className="mt-3 grid grid-cols-4 gap-1.5 text-[11px] font-bold">

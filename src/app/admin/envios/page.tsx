@@ -37,6 +37,7 @@ export default async function EnviosAdmin() {
           <a href={MULTIENVIOS.sucursalesUrl} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">
             Ver sus sucursales
           </a>
+          . Tarifa acordada: hasta 5 kg por paquete; si el vendedor declara más, el envío queda &quot;a cotizar&quot; (se cambia en Horarios y feriados).
         </p>
       </div>
 

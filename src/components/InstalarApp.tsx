@@ -13,7 +13,7 @@ export type Plataforma = 'ios' | 'android' | 'otro';
 const CLAVE = 'pm-instalar-oculto-hasta';
 const DIAS_AHORA_NO = 7;
 // Rutas de trabajo donde el aviso molesta
-const RUTAS_SIN_AVISO = ['/admin', '/logistica', '/vender/caja', '/checkout', '/auth'];
+const RUTAS_SIN_AVISO = ['/admin', '/logistica', '/transportadora', '/vender/caja', '/checkout', '/auth'];
 
 let eventoGuardado: EventoInstalar | null = null;
 

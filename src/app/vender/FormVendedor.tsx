@@ -8,6 +8,8 @@ import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { Aviso } from '@/components/ui/Aviso';
 import { DEPARTAMENTOS } from '@/lib/catalogo';
 import { guardarVendedor, type DatosVendedor } from './actions';
+import { MapaPin } from '@/components/envios/Mapa';
+import { coordsDeLink, linkMapa } from '@/lib/envios';
 
 type Inicial = Partial<Omit<DatosVendedor, 'ciFrentePath' | 'ciDorsoPath'>> & { tieneCi?: boolean };
 
@@ -37,6 +39,12 @@ export function FormVendedor({
     direccionRetiro: inicial.direccionRetiro ?? '',
     referenciaRetiro: inicial.referenciaRetiro ?? '',
     ubicacionRetiro: inicial.ubicacionRetiro ?? '',
+    barrioRetiro: inicial.barrioRetiro ?? '',
+    numeroRetiro: inicial.numeroRetiro ?? '',
+    horariosRetiro: inicial.horariosRetiro ?? '',
+    instruccionesRetiro: inicial.instruccionesRetiro ?? '',
+    latRetiro: inicial.latRetiro ?? coordsDeLink(inicial.ubicacionRetiro)?.lat ?? null,
+    lngRetiro: inicial.lngRetiro ?? coordsDeLink(inicial.ubicacionRetiro)?.lng ?? null,
     banco: inicial.banco ?? '',
     tipoCuenta: inicial.tipoCuenta ?? ('caja_ahorro' as DatosVendedor['tipoCuenta']),
     numeroCuenta: inicial.numeroCuenta ?? '',
@@ -54,7 +62,7 @@ export function FormVendedor({
     setUbicando(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setD((x) => ({ ...x, ubicacionRetiro: `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}` }));
+        setD((x) => ({ ...x, ubicacionRetiro: linkMapa(pos.coords.latitude, pos.coords.longitude), latRetiro: pos.coords.latitude, lngRetiro: pos.coords.longitude }));
         setUbicando(false);
       },
       () => {
@@ -72,6 +80,7 @@ export function FormVendedor({
       if (!d.nombreCompleto.trim() || !d.ciNumero.trim() || !d.whatsapp.trim()) return 'Completá nombre, cédula y WhatsApp.';
       if (!d.alias.trim() || !d.ciudad.trim() || !d.departamento) return 'Elegí un nombre de tienda, tu departamento y tu ciudad.';
       if (!d.direccionRetiro.trim()) return 'Escribí la dirección donde retiramos tus ventas.';
+      if (!d.horariosRetiro.trim()) return 'Contanos qué días y en qué horario pueden pasar a retirar.';
       if (d.ubicacionRetiro.trim() && !/^https?:\/\//i.test(d.ubicacionRetiro.trim())) return 'La ubicación tiene que ser un link de Google Maps.';
     }
     if (p === 2 && !inicial.tieneCi && (!frente || !dorso)) return 'Subí la foto de la cédula de frente y de dorso.';
@@ -137,16 +146,40 @@ export function FormVendedor({
           <Campo label="Dirección donde retiramos tus ventas">
             <input className="campo" value={d.direccionRetiro} onChange={set('direccionRetiro')} placeholder="Calle, número y barrio" maxLength={200} />
           </Campo>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Campo label="Número de casa (opcional)"><input className="campo" value={d.numeroRetiro} onChange={set('numeroRetiro')} placeholder="Ej. 1234 o s/n" maxLength={20} /></Campo>
+            <Campo label="Barrio (opcional)"><input className="campo" value={d.barrioRetiro} onChange={set('barrioRetiro')} placeholder="Ej. San Vicente" maxLength={60} /></Campo>
+          </div>
           <Campo label="Referencia (opcional)">
             <input className="campo" value={d.referenciaRetiro} onChange={set('referenciaRetiro')} placeholder="Casa de rejas verdes, frente a la plaza…" maxLength={200} />
           </Campo>
+          <Campo label="Días y horarios en que pueden retirar">
+            <input className="campo" value={d.horariosRetiro} onChange={set('horariosRetiro')} placeholder="Ej. Lunes a viernes de 8 a 17, sábados de 8 a 12" maxLength={120} />
+          </Campo>
+          <Campo label="Instrucciones para quien retira (opcional)">
+            <input className="campo" value={d.instruccionesRetiro} onChange={set('instruccionesRetiro')} placeholder="Tocar timbre 2, preguntar por Ana…" maxLength={200} />
+          </Campo>
           <div>
-            <span className="etiqueta-campo">Ubicación en el mapa (opcional, ayuda al que retira)</span>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <span className="etiqueta-campo">Ubicación en el mapa: mové el pin hasta tu puerta</span>
+            <MapaPin
+              lat={d.latRetiro}
+              lng={d.lngRetiro}
+              alto={240}
+              onChange={(lat, lng) => setD((x) => ({ ...x, latRetiro: lat, lngRetiro: lng, ubicacionRetiro: linkMapa(lat, lng) }))}
+            />
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <button type="button" className="btn-secundario h-11 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
                 {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
               </button>
-              <input className="campo h-11 sm:flex-1" value={d.ubicacionRetiro} onChange={set('ubicacionRetiro')} placeholder="o pegá un link de Google Maps" />
+              <input
+                className="campo h-11 sm:flex-1"
+                value={d.ubicacionRetiro}
+                onChange={(e) => {
+                  const c = coordsDeLink(e.target.value);
+                  setD({ ...d, ubicacionRetiro: e.target.value, ...(c ? { latRetiro: c.lat, lngRetiro: c.lng } : {}) });
+                }}
+                placeholder="o pegá un link de Google Maps"
+              />
             </div>
           </div>
           <Aviso tipo="protegido">Tu nombre, cédula, teléfono y dirección quedan con nosotros. El comprador solo ve tu ciudad, y el nombre de tu tienda si tenés suscripción.</Aviso>

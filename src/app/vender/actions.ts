@@ -15,6 +15,13 @@ export type DatosVendedor = {
   direccionRetiro: string;
   referenciaRetiro: string;
   ubicacionRetiro: string;
+  /** 0039: datos completos para la solicitud de retiro */
+  barrioRetiro: string;
+  numeroRetiro: string;
+  horariosRetiro: string;
+  instruccionesRetiro: string;
+  latRetiro: number | null;
+  lngRetiro: number | null;
   ciFrentePath: string | null;
   ciDorsoPath: string | null;
   banco: string;
@@ -55,7 +62,18 @@ export async function guardarVendedor(d: DatosVendedor) {
     ...(d.ciDorsoPath ? { ci_dorso_path: d.ciDorsoPath } : {}),
     actualizado_en: new Date().toISOString(),
   };
-  const r2 = await supabase.from('vendedores_privado').upsert(privado);
+  const coordOk = (n: number | null, min: number, max: number) => (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? Number(n.toFixed(6)) : null);
+  const retiro = {
+    barrio_retiro: (d.barrioRetiro ?? '').trim().slice(0, 60),
+    numero_retiro: (d.numeroRetiro ?? '').trim().slice(0, 20),
+    horarios_retiro: (d.horariosRetiro ?? '').trim().slice(0, 120),
+    instrucciones_retiro: (d.instruccionesRetiro ?? '').trim().slice(0, 200),
+    lat_retiro: coordOk(d.latRetiro, -28, -19),
+    lng_retiro: coordOk(d.lngRetiro, -63, -54),
+  };
+  let r2 = await supabase.from('vendedores_privado').upsert({ ...privado, ...retiro });
+  // Si la migración 0039 todavía no corrió, se guarda sin los datos nuevos
+  if (r2.error && /column|schema cache/i.test(r2.error.message)) r2 = await supabase.from('vendedores_privado').upsert(privado);
   if (r2.error) return { error: r2.error.message };
 
   const cuenta = {

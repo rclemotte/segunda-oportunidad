@@ -10,6 +10,13 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormEntrega } from './FormEntrega';
 import { FormCodigo } from './FormCodigo';
+import { FormPaquete } from './FormPaquete';
+import Link from 'next/link';
+import QRCode from 'qrcode';
+import { FileDown } from 'lucide-react';
+import { ESTADOS_ENVIO, diaCorto } from '@/lib/envios';
+import { Seguimiento } from '@/components/envios/Seguimiento';
+import { sitioPublico } from '@/lib/entregasServidor';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Informar entrega' };
@@ -26,6 +33,21 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
     .maybeSingle();
   if (!v) notFound();
   const { data: e } = await supabase.from('entregas').select('*').eq('pedido_id', v.id).maybeSingle();
+  // Envío por transportadora (0039). Si la migración no corrió, la consulta falla y se sigue como antes.
+  const { data: envio } = await supabase
+    .from('envios')
+    .select('id, codigo, estado, modalidad, retiro_programado_para, guia_transportadora, a_cotizar, envio_eventos(estado, tipo, nota, creado_en)')
+    .eq('pedido_id', v.id)
+    .eq('tipo', 'ida')
+    .maybeSingle();
+  const { data: privado } = envio?.estado === 'preparando'
+    ? await supabase.from('vendedores_privado').select('direccion_retiro, horarios_retiro').eq('perfil_id', user.id).maybeSingle()
+    : { data: null };
+  const { data: ajustePeso } = await supabase.from('ajustes').select('valor').eq('clave', 'log_peso_max_kg').maybeSingle();
+  const qr = envio && envio.estado !== 'preparando'
+    ? await QRCode.toDataURL(`${sitioPublico()}/transportadora?q=${envio.codigo}`, { margin: 1, width: 360 })
+    : null;
+  const eventosEnvio = ((envio?.envio_eventos ?? []) as { estado: string | null; tipo: string; nota: string | null; creado_en: string }[]).sort((a, b) => a.creado_en.localeCompare(b.creado_en));
   const entrega = e as Entrega | null;
   const est = ESTADOS_PEDIDO[v.estado];
   const abierto = ABIERTOS.includes(v.estado);
@@ -51,6 +73,47 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
         </ul>
       </section>
 
+      {envio && (
+        <section className="tarjeta mt-4 p-4 text-sm">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-extrabold text-violeta">Envío por Multienvíos</h2>
+            <Etiqueta tono={ESTADOS_ENVIO[envio.estado]?.tono}>{ESTADOS_ENVIO[envio.estado]?.nombre}</Etiqueta>
+          </div>
+          {envio.estado === 'preparando' ? (
+            <>
+              <p className="text-carbon-500">
+                Armá el paquete con las prendas, cerralo bien y marcá <b>Paquete listo</b>. Recién ahí le pedimos el retiro a Multienvíos: las solicitudes hasta las 12:00
+                se retiran en el día operativo; después, al siguiente.
+              </p>
+              {privado && (!privado.direccion_retiro || !privado.horarios_retiro) ? (
+                <div className="mt-3">
+                  <Aviso tipo="alerta">
+                    Antes completá tu dirección y tus horarios de retiro en <Link href="/vender/datos" className="font-bold underline">Mis datos</Link>.
+                  </Aviso>
+                </div>
+              ) : (
+                <FormPaquete pedidoId={v.id} usuarioId={user.id} pesoMax={Number(ajustePeso?.valor ?? 5)} />
+              )}
+            </>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+              <div className="space-y-2">
+                <p className="font-mono text-2xl font-extrabold tracking-wider text-violeta">{envio.codigo}</p>
+                {envio.retiro_programado_para && <p>Retiro: <b>{diaCorto(envio.retiro_programado_para)}</b></p>}
+                {envio.guia_transportadora && <p>Guía Multienvíos: <b>{envio.guia_transportadora}</b></p>}
+                {envio.a_cotizar && <p className="text-alerta">Paquete de más de 5 kg: la tarifa queda a cotizar.</p>}
+                <p className="text-carbon-500">Escribí el código en el paquete o pegá la etiqueta. Si no tenés impresora, mostrá el QR desde tu celular a quien retira.</p>
+                <a href={`/api/etiqueta/${envio.codigo}`} target="_blank" rel="noreferrer" className="btn-secundario h-11 px-4">
+                  <FileDown className="h-4 w-4" /> Descargar etiqueta PDF
+                </a>
+                <div className="pt-2"><Seguimiento estado={envio.estado} modalidad={envio.modalidad} eventos={eventosEnvio} mostrarNotas /></div>
+              </div>
+              {qr && <img src={qr} alt={`QR del envío ${envio.codigo}`} className="h-44 w-44 justify-self-center rounded-xl border border-violeta/10" />}
+            </div>
+          )}
+        </section>
+      )}
+
       {entrega && (
         <section className="tarjeta mt-4 space-y-1 p-4 text-sm">
           <div className="flex items-center justify-between">
@@ -70,7 +133,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
         </section>
       )}
 
-      {abierto && (!entrega || !['revision', 'reclamo', 'liberada', 'cancelada'].includes(entrega.estado)) && (
+      {abierto && !envio && (!entrega || !['revision', 'reclamo', 'liberada', 'cancelada'].includes(entrega.estado)) && (
         <section className="tarjeta mt-4 p-4">
           <h2 className="font-extrabold text-violeta">¿El comprador te dio su código?</h2>
           <p className="mt-1 text-sm text-carbon-500">
@@ -80,7 +143,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
         </section>
       )}
 
-      {puedeInformar && (
+      {puedeInformar && !envio && (
         <section className="tarjeta mt-4 p-4">
           <h2 className="font-extrabold text-violeta">{entrega ? 'Agregar evidencia' : 'Informar entrega'}</h2>
           <p className="mt-1 text-sm text-carbon-500">
