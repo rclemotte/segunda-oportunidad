@@ -11,8 +11,10 @@ import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
-import { calcularGrupos, conAporte, pctPosicion, siguienteEscalon, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { calcularGrupos, conAporte, pctPosicion, siguienteEscalon, siguienteTramo, textoEscalones, textoTramos, tieneDescuento, type Escalones, type TramosMonto } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
+import { useRecomendaciones } from '@/lib/useRecomendaciones';
+import { Recomendados } from './Recomendados';
 
 export function VistaCarrito() {
   const { carrito, quitar, listo } = useTienda();
@@ -43,7 +45,8 @@ export function VistaCarrito() {
     return [...m.values()];
   }, [carrito]);
 
-  const { escalones } = useDescuentos(grupos.map((g) => g.id));
+  const { escalones, montos } = useDescuentos(grupos.map((g) => g.id));
+  const { prendas: sugeridas, prefs } = useRecomendaciones(grupos.map((g) => g.id));
   const disponibles = carrito.filter((i) => !noDisponibles.includes(i.id));
   // El cálculo lo hace la base (cotizar_carrito, el mismo de la compra); si no responde, el local
   const { cotizacion } = useCotizacion(disponibles.map((i) => i.id));
@@ -51,9 +54,22 @@ export function VistaCarrito() {
   const calculo = cotizacion ?? {
     ...local,
     lineas: Object.fromEntries(Object.entries(local.lineas).map(([id, l]) => [id, { ...l, precio: l.final + l.descuento }])),
-    grupos: local.grupos.map((g) => ({ ...g, minimo: 0, base: g.bruto, faltaMinimo: 0 })),
+    grupos: local.grupos.map((g) => ({ ...g, minimo: 0, base: g.bruto, faltaMinimo: 0, monto: 0, montoPct: 0, montoBase: g.bruto })),
   };
   const porTienda = Object.fromEntries(calculo.grupos.map((g) => [g.vendedor_id, g]));
+  const descuentoTiendas = calculo.descuento - (calculo.aporte ?? 0);
+
+  // La próxima meta de cada tienda: mínimo de su promoción, aporte de Pasamanos o el próximo tramo por monto
+  const metaDe = (id: string) => {
+    const g = porTienda[id] as (typeof calculo.grupos)[number] & { faltaAporte?: number; montoBase?: number };
+    if (!g) return { falta: 0, meta: '' };
+    const opciones: { falta: number; meta: string }[] = [];
+    if (tieneDescuento(escalones[id]) && g.faltaMinimo > 0) opciones.push({ falta: g.faltaMinimo, meta: 'desbloquear sus descuentos' });
+    if (g.faltaMinimo === 0 && (g.faltaAporte ?? 0) > 0) opciones.push({ falta: g.faltaAporte!, meta: 'el descuento extra de Pasamanos' });
+    const tr = siguienteTramo(montos[id], g.montoBase ?? g.bruto);
+    if (tr) opciones.push({ falta: tr.faltan, meta: `${tr.pct}% OFF en toda la tienda` });
+    return opciones.sort((a, b) => a.falta - b.falta)[0] ?? { falta: 0, meta: '' };
+  };
 
   if (!listo) return null;
 
@@ -77,6 +93,11 @@ export function VistaCarrito() {
         {grupos.map((g) => (
           <div key={g.id} className="tarjeta p-4">
             <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-carbon-500">Vende {g.alias}</p>
+            {montos[g.id] && (
+              <p className="mb-2 mr-1 inline-flex items-center gap-1.5 rounded-full bg-lavanda px-3 py-1 text-[12px] font-bold text-violeta">
+                <Tag className="h-3.5 w-3.5" /> {textoTramos(montos[g.id], gs)}
+              </p>
+            )}
             {tieneDescuento(escalones[g.id]) && (
               <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-lima px-3 py-1 text-[12px] font-bold text-violeta">
                 <Tag className="h-3.5 w-3.5" /> Llevá más y pagá menos: {textoEscalones(escalones[g.id])}
@@ -99,9 +120,7 @@ export function VistaCarrito() {
                         <p className="flex flex-wrap items-baseline gap-x-2">
                           <span className="font-extrabold text-violeta">{gs(calculo.lineas[i.id].final)}</span>
                           <span className="text-[12px] text-carbon-500 line-through">{gs(calculo.lineas[i.id].precio)}</span>
-                          <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
-                            {calculo.lineas[i.id].posicion}ª prenda −{calculo.lineas[i.id].pct}%
-                          </span>
+                          <EtiquetaLinea l={calculo.lineas[i.id]} />
                         </p>
                       ) : (
                         <p className="font-extrabold text-violeta">{gs(calculo.lineas[i.id]?.precio ?? i.precio_gs)}</p>
@@ -127,6 +146,18 @@ export function VistaCarrito() {
               base={porTienda[g.id]?.base ?? 0}
               aporte={(porTienda[g.id] as { aporte?: number } | undefined)?.aporte ?? 0}
               faltaAporte={(porTienda[g.id] as { faltaAporte?: number } | undefined)?.faltaAporte ?? 0}
+              tramos={montos[g.id]}
+              monto={(porTienda[g.id] as { monto?: number } | undefined)?.monto ?? 0}
+              montoPct={(porTienda[g.id] as { montoPct?: number } | undefined)?.montoPct ?? 0}
+              montoBase={(porTienda[g.id] as { montoBase?: number } | undefined)?.montoBase ?? 0}
+            />
+            <Recomendados
+              vendedorId={g.id}
+              alias={g.alias}
+              prendas={sugeridas}
+              prefs={prefs}
+              tallesCarrito={g.items.map((i) => i.talle)}
+              {...metaDe(g.id)}
             />
           </div>
         ))}
@@ -137,10 +168,10 @@ export function VistaCarrito() {
           <span className="text-carbon-500">Subtotal ({disponibles.length} prendas)</span>
           <span className="font-semibold">{gs(calculo.bruto)}</span>
         </div>
-        {calculo.descuento > 0 && (
+        {descuentoTiendas > 0 && (
           <div className="flex justify-between text-sm">
-            <span className="text-carbon-500">Descuento por llevar varias</span>
-            <span className="font-semibold text-ok">−{gs(calculo.descuento - (calculo.aporte ?? 0))}</span>
+            <span className="text-carbon-500">Descuento de las tiendas</span>
+            <span className="font-semibold text-ok">−{gs(descuentoTiendas)}</span>
           </div>
         )}
         {(calculo.aporte ?? 0) > 0 && (
@@ -187,6 +218,10 @@ function PieTienda({
   base,
   aporte,
   faltaAporte,
+  tramos,
+  monto,
+  montoPct,
+  montoBase,
 }: {
   escalones: Escalones | undefined;
   descuento: number;
@@ -200,7 +235,13 @@ function PieTienda({
   /** Aporte de Pasamanos en esta tienda (0034) y cuánto falta para que aporte */
   aporte: number;
   faltaAporte: number;
+  /** Descuento por monto mínimo (0035): tramos de la tienda, lo que se descuenta, su % y la suma que cuenta */
+  tramos: TramosMonto | undefined;
+  monto: number;
+  montoPct: number;
+  montoBase: number;
 }) {
+  const proximo = siguienteTramo(tramos, montoBase);
   // Barra de progreso: 1ª, 2ª, 3ª, 4ª+ con el % que eligió la tienda
   const logradas = faltaMinimo > 0 ? 0 : cantidad;
   const niveles = [1, 2, 3, 4].map((pos) => ({ pos, pct: pctPosicion(escalones, pos) }));
@@ -232,6 +273,22 @@ function PieTienda({
       {minimo > 0 && faltaMinimo === 0 && descuento > 0 && (
         <p className="font-bold text-violeta">¡Felicitaciones! Ya desbloqueaste los descuentos de esta tienda.</p>
       )}
+      {monto > 0 && (
+        <p className="font-bold text-violeta">¡Desbloqueaste {montoPct}% OFF por monto en esta tienda!</p>
+      )}
+      {proximo && (
+        <div className="rounded-2xl bg-lavanda/60 p-3">
+          <p className="font-bold text-violeta">
+            Te faltan {gs(proximo.faltan)} para {proximo.pct}% OFF {monto > 0 ? 'en vez del ' + montoPct + '%' : 'en esta tienda'}
+          </p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+            <div className="h-full rounded-full bg-violeta" style={{ width: `${Math.min(100, Math.round((montoBase / Math.max(proximo.desde, 1)) * 100))}%` }} />
+          </div>
+          {tramos && !tramos.acumula && tieneDescuento(escalones) && (
+            <p className="mt-1 text-[11px] text-carbon-500">No se suma al descuento por varias prendas: te aplicamos el que más te conviene.</p>
+          )}
+        </div>
+      )}
       {descuento > 0 && (
         <p className="flex justify-between font-bold text-ok">
           <span>Ahorrás en esta tienda</span>
@@ -262,5 +319,17 @@ function PieTienda({
         </p>
       )}
     </div>
+  );
+}
+
+/** Qué descuento tiene la prenda: posición (Multiplica), monto mínimo y/o el extra de Pasamanos */
+function EtiquetaLinea({ l }: { l: { posicion: number; pct: number; montoPct?: number; progresivoPct?: number; pasamanos?: number } }) {
+  const partes: string[] = [];
+  if ((l.progresivoPct ?? 0) > 0 || (l.pasamanos ?? 0) > 0) partes.push(`${l.posicion}ª prenda`);
+  if ((l.montoPct ?? 0) > 0) partes.push(`${l.montoPct}% por monto`);
+  return (
+    <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
+      {partes.join(' + ') || 'Descuento'} · −{l.pct}%
+    </span>
   );
 }

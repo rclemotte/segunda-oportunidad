@@ -327,7 +327,7 @@ function Resumen({
       </div>
       {descuento > 0 && (
         <div className="flex justify-between">
-          <span className="text-carbon-500">Descuento por cantidad</span>
+          <span className="text-carbon-500">Descuentos</span>
           <span className="font-semibold text-ok">−{gs(descuento)}</span>
         </div>
       )}

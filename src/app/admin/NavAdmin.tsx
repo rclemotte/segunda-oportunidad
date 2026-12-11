@@ -12,6 +12,7 @@ const TABS = [
   { href: '/admin/suscripciones', label: 'Suscripciones' },
   { href: '/admin/planes', label: 'Planes' },
   { href: '/admin/promociones', label: 'Promociones' },
+  { href: '/admin/reportes', label: 'Reportes' },
   { href: '/admin/mayoristas', label: 'Mayoristas' },
   { href: '/admin/liquidaciones', label: 'Liquidaciones' },
   { href: '/admin/prendas', label: 'Prendas' },

@@ -231,3 +231,13 @@ export async function guardarAporteActivo(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath('/admin/promociones');
 }
+
+/** Admin → Reportes: horas sin cambios para contar un carrito como abandonado (0035) */
+export async function guardarHorasAbandono(form: FormData) {
+  const supabase = crearClienteServidor();
+  const horas = Math.round(Number(String(form.get('horas') ?? '').replace(',', '.')));
+  if (!Number.isFinite(horas) || horas < 1 || horas > 720) throw new Error('Poné entre 1 y 720 horas');
+  const { error } = await supabase.rpc('admin_guardar_pm', { p_clave: 'pm_carrito_abandono_horas', p_valor: horas });
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/reportes');
+}

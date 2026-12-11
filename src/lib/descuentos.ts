@@ -129,6 +129,10 @@ export type LineaCotizada = {
   pm_gs?: number;
   pm_motivo?: string;
   pm_minimo_gs?: number | null;
+  /** Descuento por monto mínimo de la tienda (0035): % y monto de la prenda, y la suma que cuenta para el tramo */
+  monto_pct?: number;
+  monto_gs?: number;
+  monto_base_gs?: number;
 };
 
 export type GrupoCotizado = {
@@ -148,19 +152,25 @@ export type GrupoCotizado = {
   aporte: number;
   /** Cuánto falta para que Pasamanos sume su descuento (0 si ya llegó o no aplica) */
   faltaAporte: number;
+  /** Descuento por monto mínimo (0035, ya incluido en descuentoTienda), su % y la suma que cuenta para el tramo */
+  monto: number;
+  montoPct: number;
+  montoBase: number;
 };
 
 /** Agrupa la cotización de la base por tienda. Devuelve también el precio vigente de cada prenda. */
 export function resumirCotizacion(filas: LineaCotizada[]) {
-  const lineas: Record<string, Linea & { precio: number; tienda?: number; pasamanos?: number }> = {};
+  const lineas: Record<string, Linea & { precio: number; tienda?: number; pasamanos?: number; montoPct?: number; progresivoPct?: number }> = {};
   const porTienda = new Map<string, GrupoCotizado>();
   for (const f of filas) {
     const precio = Number(f.precio) || 0;
-    const dv = Number(f.descuento) || 0;
+    const dm = Number(f.monto_gs) || 0;
+    const dv = (Number(f.descuento) || 0) + dm;
     const dp = Number(f.pm_gs) || 0;
     const descuento = dv + dp;
     const pct = precio ? Math.round((descuento / precio) * 1000) / 10 : 0;
-    lineas[f.prenda_id] = { pct, descuento, final: precio - descuento, posicion: f.posicion ?? 0, precio, tienda: dv, pasamanos: dp };
+    lineas[f.prenda_id] = { pct, descuento, final: precio - descuento, posicion: f.posicion ?? 0, precio, tienda: dv, pasamanos: dp,
+      montoPct: dm ? Number(f.monto_pct) || 0 : 0, progresivoPct: Number(f.pct) || 0 };
     const g = porTienda.get(f.vendedor_id) ?? {
       vendedor_id: f.vendedor_id,
       bruto: 0,
@@ -173,11 +183,16 @@ export function resumirCotizacion(filas: LineaCotizada[]) {
       descuentoTienda: 0,
       aporte: 0,
       faltaAporte: f.pm_minimo_gs ? Math.max(0, Number(f.pm_minimo_gs) - (Number(f.base_minimo_gs) || 0)) : 0,
+      monto: 0,
+      montoPct: 0,
+      montoBase: Number(f.monto_base_gs) || 0,
     };
     g.bruto += precio;
     g.descuento += descuento;
     g.descuentoTienda += dv;
     g.aporte += dp;
+    g.monto += dm;
+    if (dm) g.montoPct = Number(f.monto_pct) || 0;
     g.neto = g.bruto - g.descuento;
     if (f.participa) g.cantidad += 1;
     g.faltaMinimo = Math.max(0, g.minimo - g.base);
@@ -188,4 +203,30 @@ export function resumirCotizacion(filas: LineaCotizada[]) {
   const descuento = grupos.reduce((s, g) => s + g.descuento, 0);
   const aporte = grupos.reduce((s, g) => s + g.aporte, 0);
   return { grupos, lineas, bruto, descuento, aporte, neto: bruto - descuento };
+}
+
+/** Descuento por monto mínimo de una tienda (0035, spec §13): hasta 3 tramos, lo paga el vendedor */
+export type TramosMonto = {
+  acumula: boolean;
+  tramos: { desde: number; pct: number }[];
+};
+
+/** Lee una fila de public.monto_tiendas */
+export function leerTramos(d: Record<string, unknown>): TramosMonto {
+  const tramos = [1, 2, 3]
+    .map((k) => ({ desde: Number(d[`desde_${k}`]) || 0, pct: Number(d[`pct_${k}`]) || 0 }))
+    .filter((t) => t.pct > 0 && t.desde > 0)
+    .sort((a, b) => a.desde - b.desde);
+  return { acumula: d.acumula === true, tramos };
+}
+
+/** "5% OFF desde Gs. 150.000 · 10% desde Gs. 300.000" */
+export function textoTramos(t: TramosMonto | undefined, gs: (n: number) => string) {
+  return (t?.tramos ?? []).map((x, k) => `${x.pct}%${k === 0 ? ' OFF' : ''} desde ${gs(x.desde)}`).join(' · ');
+}
+
+/** El próximo tramo que todavía no alcanzó (null si ya está en el último o no hay) */
+export function siguienteTramo(t: TramosMonto | undefined, base: number) {
+  const x = (t?.tramos ?? []).find((tr) => tr.desde > base);
+  return x ? { faltan: x.desde - base, pct: x.pct, desde: x.desde } : null;
 }
