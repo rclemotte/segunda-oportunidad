@@ -5,8 +5,12 @@ import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen } from '@/lib/catalogo'
 import { urlFoto } from '@/lib/storage';
 import { BotonFavorito } from './BotonFavorito';
 
-export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
+export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
   const vendida = prenda.estado !== 'activa';
+  const rebaja =
+    conPorcentaje && prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs
+      ? Math.round((1 - prenda.precio_gs / prenda.precio_original_gs) * 100)
+      : 0;
   return (
     <Link href={`/prenda/${prenda.id}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-lavanda">
@@ -20,6 +24,9 @@ export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
         {/* Solo lo que el vendedor marcó con la estrella (el plan ya no marca todas sus prendas) */}
         {!vendida && prenda.destacada && (
           <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacado</span>
+        )}
+        {!vendida && rebaja >= 5 && (
+          <span className="absolute left-2 top-2 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">−{rebaja}%</span>
         )}
         {vendida && (
           <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">
@@ -47,17 +54,17 @@ export function TarjetaPrenda({ prenda }: { prenda: Prenda }) {
  * `dosFilas`: muestra solo dos filas en cualquier pantalla (4 en celular, 6 en tablet, 10 en
  * escritorio). Pasar al menos 10 prendas; las que sobran se esconden con CSS.
  */
-export function GrillaPrendas({ prendas, dosFilas = false }: { prendas: Prenda[]; dosFilas?: boolean }) {
+export function GrillaPrendas({ prendas, dosFilas = false, conPorcentaje = false }: { prendas: Prenda[]; dosFilas?: boolean; conPorcentaje?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
       {prendas.map((p, i) => {
         const oculta = !dosFilas ? '' : i >= 10 ? 'hidden' : i >= 6 ? 'hidden lg:block' : i >= 4 ? 'hidden sm:block' : '';
         return oculta ? (
           <div key={p.id} className={oculta}>
-            <TarjetaPrenda prenda={p} />
+            <TarjetaPrenda prenda={p} conPorcentaje={conPorcentaje} />
           </div>
         ) : (
-          <TarjetaPrenda key={p.id} prenda={p} />
+          <TarjetaPrenda key={p.id} prenda={p} conPorcentaje={conPorcentaje} />
         );
       })}
     </div>

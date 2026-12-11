@@ -120,18 +120,6 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
             </div>
           ))}
         </div>
-        {sociosResumen.length === 2 && (() => {
-          const [a, b] = sociosResumen;
-          const dif = Math.abs((a.puso - a.cobro) - (b.puso - b.cobro));
-          if (!dif) return <p className="mt-3 text-sm text-carbon-500">Los dos pusieron lo mismo.</p>;
-          const mas = a.puso - a.cobro > b.puso - b.cobro ? a : b;
-          const menos = mas === a ? b : a;
-          return (
-            <p className="mt-3 text-sm text-carbon-500">
-              {mas.persona} puso {gs(dif)} más. Para quedar parejos en efectivo, {menos.persona} tendría que poner {gs(dif / 2)}.
-            </p>
-          );
-        })()}
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">

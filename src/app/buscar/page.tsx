@@ -137,6 +137,9 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
               Borrar filtros
             </Link>
           )}
+          {!pastillas.length && marcas.length > 0 && (
+            <span className="shrink-0 self-center pr-1 text-[13px] font-extrabold text-violeta">Marcas en tendencia</span>
+          )}
           {!pastillas.length &&
             marcas.slice(0, 8).map((m) => (
               <Chip key={m.marca} href={armarUrl(actual, { marca: m.marca })}>
