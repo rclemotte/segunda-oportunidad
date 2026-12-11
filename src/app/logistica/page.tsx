@@ -6,6 +6,7 @@ import { Vacio } from '@/components/ui/Vacio';
 import { AutoRefresco } from '@/components/Semaforo';
 import { TarjetaLogistica } from './TarjetaLogistica';
 import type { PedidoLogistica } from './tipos';
+import { firmarEvidencias, sitioPublico } from '@/lib/entregasServidor';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Logística' };
@@ -18,11 +19,14 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
   });
   const todos = (data ?? []) as PedidoLogistica[];
   const paso = PASOS_LOGISTICA.find((p) => p.estado === searchParams.paso);
+  const verEntregas = searchParams.paso === 'entrega';
+  const conEntrega = todos.filter((p) => p.entrega && !['liberada', 'cancelada'].includes(p.entrega.estado));
   // Los que más esperan, primero
-  const pedidos = (paso ? todos.filter((p) => p.estado === paso.estado) : todos).sort((a, b) =>
+  const pedidos = (verEntregas ? conEntrega : paso ? todos.filter((p) => p.estado === paso.estado) : todos).sort((a, b) =>
     verEntregados ? (b.entregado_en ?? '').localeCompare(a.entregado_en ?? '') : a.estado_desde.localeCompare(b.estado_desde),
   );
   const cuenta = (estado: string) => todos.filter((p) => p.estado === estado).length;
+  const firmados = await firmarEvidencias(supabase, pedidos);
 
   return (
     <div className="contenedor pt-4 md:pt-8">
@@ -41,6 +45,9 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
             {i + 1}. {p.corto}{!verEntregados && ` (${cuenta(p.estado)})`}
           </Link>
         ))}
+        <Link href="/logistica?paso=entrega" className={`chip shrink-0 ${verEntregas ? 'chip-activo' : ''}`}>
+          Entregas informadas{!verEntregados && ` (${conEntrega.length})`}
+        </Link>
         <Link href="/logistica?paso=entregados" className={`chip shrink-0 ${verEntregados ? 'chip-activo' : ''}`}>
           Entregados
         </Link>
@@ -56,7 +63,7 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
           />
         )}
         {pedidos.map((p) => (
-          <TarjetaLogistica key={p.id} pedido={p} />
+          <TarjetaLogistica key={p.id} pedido={p} firmados={firmados} sitio={sitioPublico()} />
         ))}
       </div>
     </div>

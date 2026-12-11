@@ -35,11 +35,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   let logueado = false;
   let esAdmin = false;
   let esLogistica = false;
+  let avisos = 0;
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    const { user, perfil } = await obtenerSesion();
+    const { supabase, user, perfil } = await obtenerSesion();
     logueado = !!user;
     esAdmin = perfil?.rol === 'admin';
     esLogistica = perfil?.rol === 'logistica' || esAdmin;
+    if (user) {
+      // Avisos sin leer (0037). Si la tabla no existe todavía, queda en 0.
+      const { count } = await supabase.from('notificaciones').select('id', { count: 'exact', head: true }).eq('usuario_id', user.id).is('leida_en', null);
+      avisos = count ?? 0;
+    }
   }
 
   return (
@@ -47,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <TiendaProvider>
           <Suspense>
-            <Encabezado logueado={logueado} esAdmin={esAdmin} esLogistica={esLogistica} />
+            <Encabezado logueado={logueado} esAdmin={esAdmin} esLogistica={esLogistica} avisos={avisos} />
           </Suspense>
           <main className="pb-28 md:pb-12">{children}</main>
           <Pie />

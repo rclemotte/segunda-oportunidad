@@ -334,6 +334,11 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                   <p className="mt-2 text-[12px] text-carbon-500">Retiro acordado: <b>{v.horario_vendedor}</b>. Tené el paquete listo.</p>
                 )}
                 {v.guia && <p className="mt-2 text-[12px] text-carbon-500">Guía: {v.guia}</p>}
+                {(ESTADOS_EN_CURSO.includes(v.estado) || v.estado === 'preparar_envio') && (
+                  <Link href={`/vender/ventas/${v.id}`} className="btn-secundario mt-3 h-10 w-full text-sm">
+                    <Package className="h-4 w-4" /> Informar entrega o cargar código
+                  </Link>
+                )}
               </li>
             );
           })}

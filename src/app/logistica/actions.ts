@@ -30,3 +30,21 @@ export async function aprobarEntrega(pedidoId: string) {
 export async function guardarNota(pedidoId: string, nota: string) {
   return rpc('anotar_pedido', { p_pedido: pedidoId, p_nota: nota });
 }
+
+export async function verificarEvidencia(pedidoId: string, ok: boolean, nota: string) {
+  return rpc('verificar_evidencia_entrega', { p_pedido: pedidoId, p_ok: ok, p_nota: nota || null });
+}
+
+export async function codigoLogistica(pedidoId: string, codigo: string) {
+  return rpc('validar_codigo_entrega', { p_pedido: pedidoId, p_codigo: codigo });
+}
+
+export async function registrarWhatsapp(pedidoId: string) {
+  return rpc('registrar_whatsapp_entrega', { p_pedido: pedidoId });
+}
+
+export async function resolverEntrega(pedidoId: string, decision: 'liberar' | 'revision' | 'cancelar' | 'nota', nota: string) {
+  const r = await rpc('resolver_entrega', { p_pedido: pedidoId, p_decision: decision, p_nota: nota });
+  revalidatePath('/admin/entregas');
+  return r;
+}
