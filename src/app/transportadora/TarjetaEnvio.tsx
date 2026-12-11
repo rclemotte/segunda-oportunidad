@@ -7,7 +7,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { fechaHora, gs } from '@/lib/format';
 import { linkWhatsapp } from '@/lib/whatsapp';
-import { ESTADOS_ENVIO, INCIDENCIAS, diaCorto, linkMapa, nombreEstadoEnvio, puede, puedeEstado, siguientes, type EnvioPanel } from '@/lib/envios';
+import { ESTADOS_ENVIO, INCIDENCIAS, RECORRIDO, diaCorto, linkMapa, nombreEstadoEnvio, puede, puedeEstado, siguientes, type EnvioPanel } from '@/lib/envios';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { actualizarEstado, confirmarPaquete, entregarConCodigo, guardarGuia } from './actions';
 
@@ -51,7 +51,12 @@ export function TarjetaEnvio({
   const [historial, setHistorial] = useState(false);
   const est = ESTADOS_ENVIO[e.estado];
   const abierto = !CERRADOS.includes(e.estado);
-  const proximos = siguientes(e.estado, e.modalidad).filter((s) => puedeEstado(subrol, s));
+  // Después de una incidencia se sigue desde el último paso normal (y una entrega fallida se puede reintentar)
+  const ultimoNormal = [...e.eventos].reverse().find((ev) => ev.tipo === 'estado' && ev.estado && (RECORRIDO as readonly string[]).includes(ev.estado))?.estado ?? 'solicitud_recibida';
+  const base = ESTADOS_ENVIO[e.estado]?.incidencia ? ultimoNormal : e.estado;
+  const proximos = [...(e.estado === 'entrega_fallida' || e.estado === 'retrasado' ? [base] : []), ...siguientes(base, e.modalidad)]
+    .filter((s, i, a) => s !== 'solicitud_recibida' && a.indexOf(s) === i)
+    .filter((s) => puedeEstado(subrol, s));
   const principal = proximos[0];
   const otrosEstados = [...proximos.slice(1), ...INCIDENCIAS.filter((s) => s !== e.estado && puedeEstado(subrol, s))];
   const r = e.remitente;

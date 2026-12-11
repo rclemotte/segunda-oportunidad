@@ -46,28 +46,39 @@ export default async function PanelTransportadora({ searchParams }: { searchPara
     <div>
       <AutoRefresco segundos={90} />
 
-      <form className="tarjeta grid gap-2 p-3 text-sm sm:grid-cols-2 lg:grid-cols-8" action="/transportadora">
+      <form className="tarjeta space-y-2 p-3 text-sm" action="/transportadora">
         {searchParams.b && <input type="hidden" name="b" value={searchParams.b} />}
-        <input name="q" defaultValue={searchParams.q} placeholder="Código PM, guía, Nº pedido o nombre" className="campo h-10 lg:col-span-2" />
-        <input name="desde" type="date" defaultValue={searchParams.desde} className="campo h-10" aria-label="Desde" />
-        <input name="hasta" type="date" defaultValue={searchParams.hasta} className="campo h-10" aria-label="Hasta" />
-        <select name="depto" defaultValue={searchParams.depto ?? ''} className="campo h-10" aria-label="Departamento">
-          <option value="">Todos los departamentos</option>
-          {DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}
-        </select>
-        <input name="ciudad" defaultValue={searchParams.ciudad} placeholder="Ciudad" className="campo h-10" />
-        <select name="sucursal" defaultValue={searchParams.sucursal ?? ''} className="campo h-10" aria-label="Sucursal de destino">
-          <option value="">Todas las sucursales</option>
-          {(sucursales ?? []).map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
-        </select>
         <div className="flex gap-2">
-          <select name="modalidad" defaultValue={searchParams.modalidad ?? ''} className="campo h-10 flex-1" aria-label="Modalidad">
-            <option value="">Domicilio y sucursal</option>
-            <option value="domicilio">A domicilio</option>
-            <option value="sucursal">Retiro en sucursal</option>
-          </select>
-          <button className="btn-primario h-10 px-4">Filtrar</button>
+          <input name="q" defaultValue={searchParams.q} placeholder="Código PM, guía, Nº de pedido o nombre" className="campo h-10 flex-1" />
+          <button className="btn-primario h-10 px-4">Buscar</button>
         </div>
+        <details open={!!(searchParams.desde || searchParams.hasta || searchParams.depto || searchParams.ciudad || searchParams.sucursal || searchParams.modalidad)}>
+          <summary className="cursor-pointer text-[12px] font-bold text-violeta">Más filtros: fecha, ciudad, departamento, sucursal, modalidad</summary>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="flex items-center gap-2">
+              <span className="w-12 text-[12px] text-carbon-500">Desde</span>
+              <input name="desde" type="date" defaultValue={searchParams.desde} className="campo h-10 flex-1" />
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="w-12 text-[12px] text-carbon-500">Hasta</span>
+              <input name="hasta" type="date" defaultValue={searchParams.hasta} className="campo h-10 flex-1" />
+            </label>
+            <select name="depto" defaultValue={searchParams.depto ?? ''} className="campo h-10" aria-label="Departamento">
+              <option value="">Todos los departamentos</option>
+              {DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}
+            </select>
+            <input name="ciudad" defaultValue={searchParams.ciudad} placeholder="Ciudad" className="campo h-10" />
+            <select name="sucursal" defaultValue={searchParams.sucursal ?? ''} className="campo h-10" aria-label="Sucursal de destino">
+              <option value="">Todas las sucursales de destino</option>
+              {(sucursales ?? []).map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+            </select>
+            <select name="modalidad" defaultValue={searchParams.modalidad ?? ''} className="campo h-10" aria-label="Modalidad">
+              <option value="">Domicilio y sucursal</option>
+              <option value="domicilio">A domicilio</option>
+              <option value="sucursal">Retiro en sucursal</option>
+            </select>
+          </div>
+        </details>
       </form>
 
       <nav className="sin-scroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
