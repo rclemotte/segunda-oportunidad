@@ -7,6 +7,8 @@ import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
+import type { Entrega } from '@/lib/entregas';
+import { EntregaComprador } from './EntregaComprador';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +35,18 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const ep = ESTADOS_PAGO[compra.estado_pago];
   const pedidos = (compra.pedidos ?? []) as Pedido[];
   const soporte = process.env.NEXT_PUBLIC_WHATSAPP_SOPORTE;
+
+  // Confirmación de entrega (0037): código y estado. Si la migración no corrió, no se muestra nada.
+  const ids = pedidos.map((p) => p.id);
+  const [{ data: codigos }, { data: entregas }] = ids.length
+    ? await Promise.all([
+        supabase.from('pedido_codigos').select('pedido_id, codigo').in('pedido_id', ids),
+        supabase.from('entregas').select('pedido_id, estado, informada_en, entregado_declarado_en, respuesta, revision_hasta').in('pedido_id', ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const codigoDe = new Map(((codigos ?? []) as { pedido_id: string; codigo: string }[]).map((c) => [c.pedido_id, c.codigo]));
+  const entregaDe = new Map(((entregas ?? []) as (Pick<Entrega, 'estado' | 'informada_en' | 'entregado_declarado_en' | 'respuesta' | 'revision_hasta'> & { pedido_id: string })[]).map((x) => [x.pedido_id, x]));
+  const hayMigracion = codigos !== null;
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
@@ -83,6 +97,9 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
               </ul>
               {p.horario_comprador && <p className="mt-2 text-sm text-carbon-500">Entrega acordada: <b>{p.horario_comprador}</b></p>}
               {p.guia && <p className="mt-1 text-sm text-carbon-500">Seguimiento: <b>{p.guia}</b></p>}
+              {hayMigracion && compra.estado_pago === 'aprobado' && (
+                <EntregaComprador pedidoId={p.id} estadoPedido={p.estado} codigo={codigoDe.get(p.id) ?? null} entrega={entregaDe.get(p.id) ?? null} />
+              )}
             </section>
           );
         })}

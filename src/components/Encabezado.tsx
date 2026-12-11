@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Heart, Search, ShoppingBag, User } from 'lucide-react';
+import { Bell, Heart, Search, ShoppingBag, User } from 'lucide-react';
 import { Logo } from './Logo';
 import { useTienda } from './TiendaProvider';
 import { useState } from 'react';
 
-export function Encabezado({ logueado, esAdmin, esLogistica }: { logueado: boolean; esAdmin: boolean; esLogistica: boolean }) {
+export function Encabezado({ logueado, esAdmin, esLogistica, avisos = 0 }: { logueado: boolean; esAdmin: boolean; esLogistica: boolean; avisos?: number }) {
   const { carrito, favoritos } = useTienda();
   const router = useRouter();
   const params = useSearchParams();
@@ -46,6 +46,12 @@ export function Encabezado({ logueado, esAdmin, esLogistica }: { logueado: boole
         </form>
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
+          {logueado && (
+            <Link href="/cuenta/avisos" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda" aria-label="Avisos">
+              <Bell className="h-[22px] w-[22px] text-violeta" />
+              {avisos > 0 && <Punto n={avisos} />}
+            </Link>
+          )}
           <Link href="/favoritos" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda" aria-label="Favoritos">
             <Heart className="h-[22px] w-[22px] text-violeta" />
             {favoritos.length > 0 && <Punto n={favoritos.length} />}

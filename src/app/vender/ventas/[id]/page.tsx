@@ -1,0 +1,99 @@
+import { notFound } from 'next/navigation';
+import { CheckCircle2, Clock } from 'lucide-react';
+import { requerirSesion } from '@/lib/sesion';
+import { fechaHora, gs } from '@/lib/format';
+import { ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
+import { ACREDITADA_POR, ESTADOS_ENTREGA, type Entrega } from '@/lib/entregas';
+import { urlFoto } from '@/lib/storage';
+import { Aviso } from '@/components/ui/Aviso';
+import { Etiqueta } from '@/components/ui/Etiqueta';
+import { Titulo } from '@/components/ui/Titulo';
+import { FormEntrega } from './FormEntrega';
+import { FormCodigo } from './FormCodigo';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Informar entrega' };
+
+const ABIERTOS = ['coordinar_vendedor', 'coordinar_comprador', 'generar_envio', 'en_camino', 'preparar_envio'];
+
+export default async function VentaEntrega({ params }: { params: { id: string } }) {
+  const { supabase, user } = await requerirSesion(`/vender/ventas/${params.id}`);
+  const { data: v } = await supabase
+    .from('pedidos')
+    .select('id, estado, metodo_envio, ciudad_destino, guia, subtotal_gs, comision_gs, creado_en, entregado_en, vendedor_id, pedido_items(id, titulo, talle, foto)')
+    .eq('id', params.id)
+    .eq('vendedor_id', user.id)
+    .maybeSingle();
+  if (!v) notFound();
+  const { data: e } = await supabase.from('entregas').select('*').eq('pedido_id', v.id).maybeSingle();
+  const entrega = e as Entrega | null;
+  const est = ESTADOS_PEDIDO[v.estado];
+  const abierto = ABIERTOS.includes(v.estado);
+  const puedeInformar = abierto && (!entrega || ['informada', 'pendiente', 'escalada'].includes(entrega.estado));
+  const items = v.pedido_items as { id: string; titulo: string; talle: string; foto: string | null }[];
+
+  return (
+    <div className="contenedor max-w-2xl pt-4 md:pt-8">
+      <Titulo titulo="Entrega de tu venta" subtitulo={`${fechaHora(v.creado_en)} · ${nombreEnvio(v.metodo_envio)}`} volver="/vender#ventas" />
+
+      <section className="tarjeta p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-[12px] font-bold uppercase text-carbon-500">Para vos {gs(v.subtotal_gs - v.comision_gs)}</p>
+          <Etiqueta tono={est?.tono}>{est?.nombre}</Etiqueta>
+        </div>
+        <ul className="flex flex-wrap gap-2">
+          {items.map((i) => (
+            <li key={i.id} className="flex items-center gap-2 rounded-xl bg-fondo p-1.5 pr-3 text-sm">
+              <img src={urlFoto(i.foto)} alt="" className="h-10 w-8 rounded-lg object-cover" />
+              <span><span className="block font-semibold leading-tight">{i.titulo}</span><span className="text-[12px] text-carbon-500">Talle {i.talle}</span></span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {entrega && (
+        <section className="tarjeta mt-4 space-y-1 p-4 text-sm">
+          <div className="flex items-center justify-between">
+            <p className="font-extrabold text-violeta">Estado de la entrega</p>
+            <Etiqueta tono={ESTADOS_ENTREGA[entrega.estado].tono}>{ESTADOS_ENTREGA[entrega.estado].nombre}</Etiqueta>
+          </div>
+          {entrega.informada_en && <p className="text-carbon-500">Informaste la entrega el {fechaHora(entrega.informada_en)}. Le avisamos al comprador {entrega.recordatorios} {entrega.recordatorios === 1 ? 'vez' : 'veces'}.</p>}
+          {entrega.archivos.length > 0 && <p className="text-carbon-500">Evidencias adjuntas: {entrega.archivos.length}{entrega.viaje_id ? ` · viaje ${entrega.viaje_id}` : ''}</p>}
+          {entrega.evidencia_verificada && <p className="flex items-center gap-1 text-ok"><CheckCircle2 className="h-4 w-4" /> Logística verificó tu evidencia</p>}
+          {entrega.acreditada_en && <p className="text-carbon-500">Recepción acreditada por {ACREDITADA_POR[entrega.acreditada_por ?? ''] ?? '—'} el {fechaHora(entrega.acreditada_en)}.</p>}
+          {entrega.estado === 'revision' && entrega.revision_hasta && (
+            <p className="flex items-center gap-1 text-violeta"><Clock className="h-4 w-4" /> El comprador tiene hasta las {fechaHora(entrega.revision_hasta)} para revisar. Si no hay reclamos, se libera tu saldo.</p>
+          )}
+          {entrega.estado === 'reclamo' && <Aviso tipo="error">El comprador reportó un problema. Tu saldo queda retenido hasta que el equipo lo revise.</Aviso>}
+          {['pendiente', 'escalada'].includes(entrega.estado) && entrega.motivo && <p className="text-carbon-500">{entrega.motivo}. Tu saldo queda retenido mientras lo revisamos.</p>}
+          {entrega.estado === 'liberada' && <p className="font-bold text-ok">Entrega confirmada: el saldo ya está disponible para la próxima liquidación.</p>}
+        </section>
+      )}
+
+      {abierto && (!entrega || !['revision', 'reclamo', 'liberada', 'cancelada'].includes(entrega.estado)) && (
+        <section className="tarjeta mt-4 p-4">
+          <h2 className="font-extrabold text-violeta">¿El comprador te dio su código?</h2>
+          <p className="mt-1 text-sm text-carbon-500">
+            Cada compra tiene un código de 6 dígitos que solo ve el comprador. Si te lo da al recibir, cargalo acá y la entrega queda confirmada.
+          </p>
+          <FormCodigo pedidoId={v.id} />
+        </section>
+      )}
+
+      {puedeInformar && (
+        <section className="tarjeta mt-4 p-4">
+          <h2 className="font-extrabold text-violeta">{entrega ? 'Agregar evidencia' : 'Informar entrega'}</h2>
+          <p className="mt-1 text-sm text-carbon-500">
+            Si el comprador no tiene el código a mano, informá la entrega con todo lo que tengas. Le avisamos para que confirme. Que el viaje figure
+            como finalizado no alcanza: sumá un comprobante o una foto de la entrega.
+          </p>
+          <FormEntrega pedidoId={v.id} usuarioId={user.id} yaInformada={!!entrega?.informada_en} />
+        </section>
+      )}
+
+      {!abierto && !entrega && v.estado === 'entregado' && (
+        <div className="mt-4"><Aviso tipo="ok">Entrega confirmada el {fechaHora(v.entregado_en)}.</Aviso></div>
+      )}
+    </div>
+  );
+}
