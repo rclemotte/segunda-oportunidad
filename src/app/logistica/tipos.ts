@@ -24,6 +24,9 @@ export type PedidoLogistica = {
   vendedor_departamento: string | null;
   vendedor_nombre: string | null;
   vendedor_whatsapp: string | null;
+  vendedor_direccion?: string | null;
+  vendedor_referencia?: string | null;
+  vendedor_ubicacion?: string | null;
   compra_id?: string;
   vendedor_id?: string;
   // 0037: confirmación de entrega

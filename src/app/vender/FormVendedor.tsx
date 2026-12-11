@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, CheckCircle2, Landmark, Loader2, Lock, User } from 'lucide-react';
+import { Camera, CheckCircle2, Landmark, Loader2, LocateFixed, Lock, User } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { Aviso } from '@/components/ui/Aviso';
@@ -34,6 +34,9 @@ export function FormVendedor({
     nombreCompleto: inicial.nombreCompleto ?? '',
     ciNumero: inicial.ciNumero ?? '',
     whatsapp: inicial.whatsapp ?? '',
+    direccionRetiro: inicial.direccionRetiro ?? '',
+    referenciaRetiro: inicial.referenciaRetiro ?? '',
+    ubicacionRetiro: inicial.ubicacionRetiro ?? '',
     banco: inicial.banco ?? '',
     tipoCuenta: inicial.tipoCuenta ?? ('caja_ahorro' as DatosVendedor['tipoCuenta']),
     numeroCuenta: inicial.numeroCuenta ?? '',
@@ -44,6 +47,23 @@ export function FormVendedor({
   const [dorso, setDorso] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [ubicando, setUbicando] = useState(false);
+
+  function usarMiUbicacion() {
+    if (!navigator.geolocation) return setError('Tu navegador no comparte la ubicación: pegá un link de Google Maps.');
+    setUbicando(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setD((x) => ({ ...x, ubicacionRetiro: `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}` }));
+        setUbicando(false);
+      },
+      () => {
+        setError('No pudimos tomar tu ubicación. Activá el permiso o pegá un link de Google Maps.');
+        setUbicando(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
 
   const set = (k: keyof typeof d) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setD({ ...d, [k]: e.target.value });
 
@@ -51,6 +71,8 @@ export function FormVendedor({
     if (p === 1) {
       if (!d.nombreCompleto.trim() || !d.ciNumero.trim() || !d.whatsapp.trim()) return 'Completá nombre, cédula y WhatsApp.';
       if (!d.alias.trim() || !d.ciudad.trim() || !d.departamento) return 'Elegí un nombre de tienda, tu departamento y tu ciudad.';
+      if (!d.direccionRetiro.trim()) return 'Escribí la dirección donde retiramos tus ventas.';
+      if (d.ubicacionRetiro.trim() && !/^https?:\/\//i.test(d.ubicacionRetiro.trim())) return 'La ubicación tiene que ser un link de Google Maps.';
     }
     if (p === 2 && !inicial.tieneCi && (!frente || !dorso)) return 'Subí la foto de la cédula de frente y de dorso.';
     if (p === 3 && (!d.banco || !d.numeroCuenta.trim() || !d.titular.trim() || !d.ciTitular.trim())) return 'Completá los datos de la cuenta.';
@@ -112,7 +134,22 @@ export function FormVendedor({
               {DEPARTAMENTOS.map((x) => <option key={x}>{x}</option>)}
             </select>
           </Campo>
-          <Aviso tipo="protegido">Tu nombre, cédula y teléfono quedan con nosotros. El comprador solo ve tu ciudad, y el nombre de tu tienda si tenés suscripción.</Aviso>
+          <Campo label="Dirección donde retiramos tus ventas">
+            <input className="campo" value={d.direccionRetiro} onChange={set('direccionRetiro')} placeholder="Calle, número y barrio" maxLength={200} />
+          </Campo>
+          <Campo label="Referencia (opcional)">
+            <input className="campo" value={d.referenciaRetiro} onChange={set('referenciaRetiro')} placeholder="Casa de rejas verdes, frente a la plaza…" maxLength={200} />
+          </Campo>
+          <div>
+            <span className="etiqueta-campo">Ubicación en el mapa (opcional, ayuda al que retira)</span>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button type="button" className="btn-secundario h-11 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
+                {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
+              </button>
+              <input className="campo h-11 sm:flex-1" value={d.ubicacionRetiro} onChange={set('ubicacionRetiro')} placeholder="o pegá un link de Google Maps" />
+            </div>
+          </div>
+          <Aviso tipo="protegido">Tu nombre, cédula, teléfono y dirección quedan con nosotros. El comprador solo ve tu ciudad, y el nombre de tu tienda si tenés suscripción.</Aviso>
         </section>
       )}
 

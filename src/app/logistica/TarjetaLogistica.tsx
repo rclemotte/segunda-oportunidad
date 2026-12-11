@@ -37,6 +37,7 @@ export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { ped
   // Quién recibe o retira (lo pide el checkout para Multienvíos) y su ubicación en el mapa
   const recibeNombre = d.recibe_nombre || p.comprador_nombre;
   const recibeTel = d.recibe_telefono || p.comprador_telefono;
+  const mapaVendedor = p.vendedor_ubicacion && /^https?:\/\//i.test(p.vendedor_ubicacion) ? p.vendedor_ubicacion : null;
   const mapa = d.ubicacion && /^https?:\/\//i.test(d.ubicacion) ? d.ubicacion : null;
   const enCurso = indice >= 0;
 
@@ -71,12 +72,14 @@ export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { ped
           `Nombre: ${p.vendedor_nombre ?? p.vendedor_alias}`,
           `WhatsApp: ${p.vendedor_whatsapp ?? ''}`,
           `Ciudad / zona: ${[p.vendedor_ciudad, p.vendedor_departamento].filter(Boolean).join(', ')}`,
-          'Dirección: ',
+          `Dirección: ${p.vendedor_direccion ?? ''}`,
+          p.vendedor_referencia ? `Referencia: ${p.vendedor_referencia}` : '',
+          mapaVendedor ? `Ubicación: ${mapaVendedor}` : '',
           `Horario: ${p.horario_vendedor ?? ''}`,
           `Destino: ${destino}`,
           `Destinatario: ${recibeNombre}${d.recibe_ci ? ` (CI ${d.recibe_ci})` : ''} · ${recibeTel}`,
           `Notas: ${p.items.length} ${p.items.length === 1 ? 'prenda' : 'prendas'}, compra #${p.compra_numero}`,
-        ].join('\n'),
+        ].filter(Boolean).join('\n'),
       )
     : null;
   const wEntrega =
@@ -147,6 +150,19 @@ export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { ped
           <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase text-carbon-500"><Store className="h-4 w-4" /> Vendedor · retiro</p>
           <p className="mt-1 font-bold">{p.vendedor_alias} <span className="font-normal text-carbon-500">({p.vendedor_nombre ?? 'sin nombre'})</span></p>
           <p className="text-carbon-500">{[p.vendedor_ciudad, p.vendedor_departamento].filter(Boolean).join(', ')}</p>
+          {p.vendedor_direccion ? (
+            <p className="flex items-start gap-1 text-carbon-500">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {p.vendedor_direccion}
+              {p.vendedor_referencia && ` (Ref: ${p.vendedor_referencia})`}
+            </p>
+          ) : (
+            <p className="text-[12px] text-error">Sin dirección de retiro cargada</p>
+          )}
+          {mapaVendedor && (
+            <a href={mapaVendedor} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">
+              Ver ubicación del vendedor
+            </a>
+          )}
           {p.horario_vendedor && <p className="mt-1 flex items-center gap-1"><Clock className="h-4 w-4 text-violeta" /> {p.horario_vendedor}</p>}
           {wVendedor ? (
             <a href={wVendedor} target="_blank" rel="noreferrer" className="btn-secundario mt-2 h-10 w-full text-sm">
@@ -223,7 +239,7 @@ export function TarjetaLogistica({ pedido: p, firmados = {}, sitio = '' }: { ped
                   <a href={wRetiro} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-3 text-sm">
                     <Truck className="h-4 w-4" /> Pedir retiro a Multienvíos
                   </a>
-                  <span>Completá la dirección del vendedor. Lo pedido hasta las {MULTIENVIOS.horaCorteRetiro} se retira en el día.</span>
+                  <span>{p.vendedor_direccion ? '' : 'Completá la dirección del vendedor. '}Lo pedido hasta las {MULTIENVIOS.horaCorteRetiro} se retira en el día.</span>
                 </div>
               )}
               <div className="flex flex-col gap-2 sm:flex-row">

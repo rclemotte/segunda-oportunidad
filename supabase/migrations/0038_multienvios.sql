@@ -16,6 +16,9 @@
 --      compras.direccion: recibe_nombre, recibe_ci, recibe_telefono (quién recibe o retira) y,
 --      para la entrega a domicilio, ubicacion (link de Google Maps). Solo los ven el comprador,
 --      el admin y Logística (los vendedores no leen compras).
+--   5. Dirección de retiro de cada vendedor (vendedores_privado.direccion_retiro, referencia
+--      y ubicación en el mapa). La carga el vendedor en "Mis datos"; Logística la ve y va en
+--      el mensaje de retiro a Multienvíos.
 --
 -- No toca crear_compra: la sucursal y los datos de quien recibe viajan dentro de
 -- compras.direccion y un trigger los valida y completa.
@@ -45,6 +48,16 @@ where codigo in ('multienvios_domicilio', 'multienvios_sucursal') and precio_gs 
 
 -- La transportadora genérica queda apagada (no se borra: hay pedidos que la usan)
 update public.tarifas_envio set activo = false where codigo = 'transportadora';
+
+-- ─────────────────────────────────────────────────────────────
+-- Dirección de retiro del vendedor (privada: el vendedor, admin y Logística)
+-- ─────────────────────────────────────────────────────────────
+alter table public.vendedores_privado add column if not exists direccion_retiro text not null default '';
+alter table public.vendedores_privado add column if not exists referencia_retiro text not null default '';
+alter table public.vendedores_privado add column if not exists ubicacion_retiro text not null default '';
+alter table public.vendedores_privado drop constraint if exists vendedores_privado_ubicacion_retiro_check;
+alter table public.vendedores_privado add constraint vendedores_privado_ubicacion_retiro_check
+  check (ubicacion_retiro = '' or ubicacion_retiro ~* '^https?://');
 
 -- ─────────────────────────────────────────────────────────────
 -- Sucursales de Multienvíos
@@ -301,6 +314,9 @@ begin
         'vendedor_departamento', v.departamento,
         'vendedor_nombre', vp.nombre_completo,
         'vendedor_whatsapp', vp.whatsapp,
+        'vendedor_direccion', vp.direccion_retiro,
+        'vendedor_referencia', vp.referencia_retiro,
+        'vendedor_ubicacion', vp.ubicacion_retiro,
         'vendedor_elegible', public.ent_vendedor_elegible(p.vendedor_id),
         'entrega', (select to_jsonb(e) from public.entregas e where e.pedido_id = p.id),
         'codigo_intentos', (select k.intentos_fallidos from public.pedido_codigos k where k.pedido_id = p.id),
