@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { avisarAdmins } from '@/lib/avisos';
 
 export type DatosVendedor = {
   alias: string;
@@ -58,13 +59,30 @@ export async function guardarVendedor(d: DatosVendedor) {
     titular: d.titular.trim(),
     ci_titular: d.ciTitular.trim(),
   };
-  const { data: cuentaExiste } = await supabase.from('cuentas_cobro').select('vendedor_id').eq('vendedor_id', user.id).maybeSingle();
+  const { data: cuentaExiste } = await supabase.from('cuentas_cobro').select('vendedor_id, banco, numero_cuenta, titular').eq('vendedor_id', user.id).maybeSingle();
+  const cuentaCambio = !!cuentaExiste && (cuentaExiste.banco !== cuenta.banco || cuentaExiste.numero_cuenta !== cuenta.numero_cuenta || cuentaExiste.titular !== cuenta.titular);
   const r3 = cuentaExiste
     ? await supabase.from('cuentas_cobro').update(cuenta).eq('vendedor_id', user.id)
     : await supabase.from('cuentas_cobro').insert(cuenta);
   if (r3.error) return { error: r3.error.message };
 
   await supabase.from('perfiles').update({ telefono: d.whatsapp.trim() }).eq('id', user.id);
+
+  if (!existe) {
+    await avisarAdmins({
+      asunto: `Nuevo vendedor para aprobar: ${v.alias}`,
+      titulo: 'Se registró un vendedor nuevo',
+      lineas: [['Tienda', v.alias], ['Ciudad', `${v.ciudad}, ${v.departamento}`], 'Revisá su cédula y su cuenta de cobro para que pueda cobrar.'],
+      boton: { texto: 'Revisar en Admin → Vendedores', ruta: '/admin/vendedores' },
+    });
+  } else if (cuentaCambio) {
+    await avisarAdmins({
+      asunto: `Cuenta de cobro cambiada: ${v.alias}`,
+      titulo: 'Un vendedor cambió su cuenta de cobro',
+      lineas: [['Tienda', v.alias], ['Banco', cuenta.banco], 'Verificala antes de la próxima liquidación.'],
+      boton: { texto: 'Revisar en Admin → Vendedores', ruta: '/admin/vendedores' },
+    });
+  }
 
   revalidatePath('/vender');
   return { ok: true };
@@ -95,7 +113,7 @@ export async function guardarTienda(slug: string, descripcion: string): Promise<
   return { slug: data.slug };
 }
 
-/** Descuento por cantidad de la tienda (0026, 0028): % al llevar 2, 3 o más y 4 o más prendas. */
+/** Descuento progresivo de la tienda (0031): % para la 2ª prenda, la 3ª y la 4ª y siguientes (prenda por prenda). */
 export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 = 0): Promise<{ error?: string }> {
   const supabase = crearClienteServidor();
   const {
@@ -106,8 +124,6 @@ export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 
   const b = Math.round(Number(pct3) || 0);
   const c = Math.round(Number(pct4) || 0);
   if ([a, b, c].some((x) => x < 0 || x > 20)) return { error: 'Cada descuento va de 0% a 20%.' };
-  if (b > 0 && b < a) return { error: 'El descuento por 3 prendas no puede ser menor que el de 2.' };
-  if (c > 0 && c < Math.max(a, b)) return { error: 'El descuento por 4 o más prendas no puede ser menor que los anteriores.' };
   // descuento_4_pct es de 0028: si la migración no corrió, se guardan solo los dos primeros
   let { error } = await supabase.from('vendedores').update({ descuento_2_pct: a, descuento_3_pct: b, descuento_4_pct: c }).eq('perfil_id', user.id);
   if (error && /descuento_4_pct/.test(error.message)) {

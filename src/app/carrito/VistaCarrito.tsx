@@ -11,7 +11,7 @@ import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
-import { calcularGrupos, siguienteEscalon, textoEscalones, tieneDescuento } from '@/lib/descuentos';
+import { calcularGrupos, pctPosicion, siguienteEscalon, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { useDescuentos } from '@/lib/useDescuentos';
 
 export function VistaCarrito() {
@@ -88,6 +88,14 @@ export function VistaCarrito() {
                       <p className="text-[12px] text-carbon-500">Talle {i.talle}</p>
                       {fuera ? (
                         <p className="text-sm font-bold text-error">Ya no está disponible</p>
+                      ) : calculo.lineas[i.id]?.descuento ? (
+                        <p className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="font-extrabold text-violeta">{gs(calculo.lineas[i.id].final)}</span>
+                          <span className="text-[12px] text-carbon-500 line-through">{gs(i.precio_gs)}</span>
+                          <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
+                            {calculo.lineas[i.id].posicion}ª prenda −{calculo.lineas[i.id].pct}%
+                          </span>
+                        </p>
                       ) : (
                         <p className="font-extrabold text-violeta">{gs(i.precio_gs)}</p>
                       )}
@@ -100,8 +108,8 @@ export function VistaCarrito() {
               })}
             </ul>
             <PieTienda
+              escalones={escalones[g.id]}
               descuento={porTienda[g.id]?.descuento ?? 0}
-              pct={porTienda[g.id]?.pct ?? 0}
               siguiente={siguienteEscalon(escalones[g.id], porTienda[g.id]?.cantidad ?? 0)}
               cantidad={porTienda[g.id]?.cantidad ?? 0}
             />
@@ -145,19 +153,48 @@ export function VistaCarrito() {
   );
 }
 
-function PieTienda({ descuento, pct, siguiente, cantidad }: { descuento: number; pct: number; siguiente: { faltan: number; pct: number } | null; cantidad: number }) {
+function PieTienda({
+  escalones,
+  descuento,
+  siguiente,
+  cantidad,
+}: {
+  escalones: Escalones | undefined;
+  descuento: number;
+  siguiente: { faltan: number; pct: number; posicion: number } | null;
+  cantidad: number;
+}) {
   if (!cantidad) return null;
+  // Barra de progreso: 1ª, 2ª, 3ª, 4ª+ con el % que eligió la tienda
+  const niveles = [1, 2, 3, 4].map((pos) => ({ pos, pct: pctPosicion(escalones, pos) }));
   return (
     <div className="mt-1 space-y-1.5 border-t border-carbon/5 pt-3 text-[13px]">
+      {tieneDescuento(escalones) && (
+        <div className="pb-1">
+          <div className="grid grid-cols-4 gap-1">
+            {niveles.map((n) => (
+              <div key={n.pos} className="text-center">
+                <div className={`h-2 rounded-full ${cantidad >= n.pos ? 'bg-violeta' : 'bg-lavanda'}`} />
+                <p className={`mt-1 text-[11px] font-bold ${cantidad >= n.pos ? 'text-violeta' : 'text-carbon-500'}`}>
+                  {n.pos === 4 ? '4ª o más' : `${n.pos}ª`} · {n.pct ? `−${n.pct}%` : 'normal'}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {descuento > 0 && (
         <p className="flex justify-between font-bold text-ok">
-          <span>Descuento de la tienda ({pct}%)</span>
+          <span>Ahorrás en esta tienda</span>
           <span>−{gs(descuento)}</span>
         </p>
       )}
       {siguiente && (
         <p className="flex items-center gap-1.5 font-semibold text-violeta">
-          <Tag className="h-4 w-4 shrink-0" /> Sumá {siguiente.faltan} {siguiente.faltan === 1 ? 'prenda más' : 'prendas más'} de esta tienda y ahorrás {siguiente.pct}%
+          <Tag className="h-4 w-4 shrink-0" />
+          {siguiente.faltan === 1
+            ? `¡Agregá otra prenda de esta tienda y obtené ${siguiente.pct}% OFF en ella!`
+            : `Sumá ${siguiente.faltan} prendas más de esta tienda: la ${siguiente.posicion}ª tiene ${siguiente.pct}% OFF`}
         </p>
       )}
       {cantidad > 1 ? (

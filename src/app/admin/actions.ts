@@ -148,3 +148,30 @@ export async function guardarTopeComision(form: FormData) {
   revalidatePath('/admin/planes');
   revalidatePath('/vender', 'layout');
 }
+
+// ─── Faltas de vendedores (0030) ───
+export async function registrarFalta(vendedorId: string, nota: string) {
+  return rpc('registrar_falta', { p_vendedor: vendedorId, p_pedido: null, p_motivo: 'sin_stock', p_nota: nota ?? '' });
+}
+
+/** Cancela el pedido porque el vendedor ya no tenía la prenda y le registra una falta. */
+export async function cancelarSinStock(pedidoId: string, vendedorId: string, nota: string) {
+  const supabase = crearClienteServidor();
+  const c = await supabase.rpc('cancelar_pedido', { p_pedido: pedidoId });
+  if (c.error) return { error: c.error.message };
+  const f = await supabase.rpc('registrar_falta', { p_vendedor: vendedorId, p_pedido: pedidoId, p_motivo: 'sin_stock', p_nota: nota ?? '' });
+  revalidatePath('/admin', 'layout');
+  return { error: f.error ? `Se canceló el pedido, pero no se registró la falta: ${f.error.message}` : undefined };
+}
+
+export async function anularFalta(faltaId: string, motivo: string) {
+  return rpc('anular_falta', { p_falta: faltaId, p_motivo: motivo ?? '' });
+}
+
+export async function levantarSuspension(vendedorId: string) {
+  return rpc('levantar_suspension', { p_vendedor: vendedorId });
+}
+
+export async function hacerFundadora(vendedorId: string) {
+  return rpc('hacer_fundadora', { p_vendedor: vendedorId });
+}

@@ -45,3 +45,16 @@ export async function requerirLogistica() {
   if (s.perfil?.rol !== 'logistica' && s.perfil?.rol !== 'admin') redirect('/');
   return s;
 }
+
+/** Socio de Pasamanos (0029): solo ellos ven Admin → Finanzas. Falso si la migración no corrió. */
+export async function esSocio(supabase: ReturnType<typeof crearClienteServidor>): Promise<boolean> {
+  const { data, error } = await supabase.rpc('es_socio');
+  if (error) return false;
+  return data === true;
+}
+
+export async function requerirSocio() {
+  const s = await requerirAdmin();
+  if (!(await esSocio(s.supabase))) redirect('/admin');
+  return s;
+}

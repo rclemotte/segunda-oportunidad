@@ -55,7 +55,14 @@ export default async function PaginaTienda({ params }: { params: { slug: string 
             <p className="flex items-center gap-1 text-sm text-white/75">
               <MapPin className="h-3.5 w-3.5" /> {tienda.ciudad} · {tienda.prendas_activas} {tienda.prendas_activas === 1 ? 'producto' : 'productos'}
             </p>
-            {tienda.premium && <span className="mt-2 inline-block rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Tienda destacada</span>}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {tienda.fundadora && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-lima px-2.5 py-1 text-[11px] font-bold text-lima">
+                  <Star className="h-3 w-3" /> Tienda Fundadora
+                </span>
+              )}
+              {tienda.premium && <span className="inline-block rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Tienda destacada</span>}
+            </div>
           </div>
         </div>
         {tienda.descripcion && <p className="mt-4 whitespace-pre-line text-sm text-white/85">{tienda.descripcion}</p>}

@@ -7,7 +7,7 @@ import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
-import { cancelarPedido } from '../actions';
+import { cancelarPedido, cancelarSinStock } from '../actions';
 
 type Pedido = {
   id: string;
@@ -89,6 +89,13 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href="/logistica" className="btn-secundario h-10 px-4 text-sm">Abrir en Logística</a>
                 <BotonAccion accion={cancelarPedido} args={[p.id]} texto="Cancelar" clase="btn-peligro h-10 px-4 text-sm" confirmar="¿Cancelar este pedido? El reembolso al comprador se hace a mano." />
+                <BotonAccion
+                  accion={cancelarSinStock}
+                  args={[p.id, p.vendedor_id]}
+                  texto="Cancelar: no tenía la prenda (falta)"
+                  clase="btn-peligro h-10 px-4 text-sm"
+                  pedirTexto={`Se cancela el pedido y ${p.vendedores?.alias ?? 'el vendedor'} suma una falta (1 amonestación, 2 suspensión de 7 días, 3 suspensión definitiva). Nota para el vendedor (opcional):`}
+                />
               </div>
             )}
           </article>
