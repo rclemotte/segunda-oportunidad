@@ -3,6 +3,7 @@ import type { Prenda } from '@/lib/tipos';
 import { gs } from '@/lib/format';
 import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
+import { Store } from 'lucide-react';
 import { BotonFavorito } from './BotonFavorito';
 
 export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
@@ -12,41 +13,52 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
       ? Math.round((1 - prenda.precio_gs / prenda.precio_original_gs) * 100)
       : 0;
   return (
-    <Link href={`/prenda/${prenda.id}`} className="group block">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-lavanda">
-        <img
-          src={urlFoto(prenda.fotos[0])}
-          alt={prenda.titulo}
-          loading="lazy"
-          className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${vendida ? 'opacity-60' : ''}`}
-        />
-        <BotonFavorito id={prenda.id} className="absolute right-2 top-2" />
-        {/* Solo lo que el vendedor marcó con la estrella (el plan ya no marca todas sus prendas) */}
-        {!vendida && prenda.destacada && (
-          <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacado</span>
-        )}
-        {!vendida && rebaja >= 5 && (
-          <span className="absolute left-2 top-2 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">−{rebaja}%</span>
-        )}
-        {vendida && (
-          <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">
-            {prenda.estado === 'reservada' ? 'Reservada' : prenda.estado === 'vendida' ? 'Vendida' : 'No disponible'}
-          </span>
-        )}
-      </div>
-      <div className="px-1 pt-2">
-        <p className="truncate text-[14px] font-bold text-carbon">{prenda.titulo}</p>
-        <p className="truncate text-[12px] text-carbon-500">
-          Talle {prenda.talle} · {esOrigenNuevo(prenda.origen) ? nombreOrigen(prenda.origen) : nombreEstadoPrenda(prenda.estado_prenda)}
-        </p>
-        <p className="mt-0.5 flex items-baseline gap-1.5">
-          <span className="text-[15px] font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
-          {prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
-            <span className="text-[11px] text-carbon-300 line-through">{gs(prenda.precio_original_gs)}</span>
+    <div className="group">
+      <Link href={`/prenda/${prenda.id}`} className="block">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-lavanda">
+          <img
+            src={urlFoto(prenda.fotos[0])}
+            alt={prenda.titulo}
+            loading="lazy"
+            className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${vendida ? 'opacity-60' : ''}`}
+          />
+          <BotonFavorito id={prenda.id} className="absolute right-2 top-2" />
+          {/* Solo lo que el vendedor marcó con la estrella (el plan ya no marca todas sus prendas) */}
+          {!vendida && prenda.destacada && (
+            <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacado</span>
           )}
-        </p>
-      </div>
-    </Link>
+          {!vendida && rebaja >= 5 && (
+            <span className="absolute left-2 top-2 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">−{rebaja}%</span>
+          )}
+          {vendida && (
+            <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">
+              {prenda.estado === 'reservada' ? 'Reservada' : prenda.estado === 'vendida' ? 'Vendida' : 'No disponible'}
+            </span>
+          )}
+        </div>
+        <div className="px-1 pt-2">
+          <p className="truncate text-[14px] font-bold text-carbon">{prenda.titulo}</p>
+          <p className="truncate text-[12px] text-carbon-500">
+            Talle {prenda.talle} · {esOrigenNuevo(prenda.origen) ? nombreOrigen(prenda.origen) : nombreEstadoPrenda(prenda.estado_prenda)}
+          </p>
+          <p className="mt-0.5 flex items-baseline gap-1.5">
+            <span className="text-[15px] font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
+            {prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
+              <span className="text-[11px] text-carbon-300 line-through">{gs(prenda.precio_original_gs)}</span>
+            )}
+          </p>
+        </div>
+      </Link>
+      {/* Con plan pago (muestra tienda) se ve de qué tienda es; con Ocasional la vista no trae el nombre */}
+      {prenda.vendedor_alias && (
+        <Link
+          href={`/tienda/${prenda.vendedor_slug || prenda.vendedor_id}`}
+          className="mx-1 mt-1 flex items-center gap-1 text-[12px] font-semibold text-violeta hover:underline"
+        >
+          <Store className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{prenda.vendedor_alias}</span>
+        </Link>
+      )}
+    </div>
   );
 }
 
