@@ -12,6 +12,9 @@ export type DatosCompra = {
   telefono: string;
   direccion: { departamento: string; ciudad: string; barrio: string; calle: string; referencia: string };
   comprobantePath: string;
+  /** Cupón (0036) y si usa sus puntos */
+  cupon?: string;
+  usarPuntos?: boolean;
 };
 
 export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -28,6 +31,9 @@ export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: strin
     p_telefono: d.telefono.trim(),
     p_direccion: d.direccion,
     p_comprobante_path: d.comprobantePath,
+    // Solo se mandan si hay cupón o puntos: así la compra sigue andando aunque la 0036 no se haya corrido
+    ...(d.cupon ? { p_cupon: d.cupon } : {}),
+    ...(d.usarPuntos ? { p_usar_puntos: true } : {}),
   });
   if (error) return { ok: false, error: error.message };
 

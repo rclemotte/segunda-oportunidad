@@ -7,6 +7,9 @@ import { Titulo } from '@/components/ui/Titulo';
 import { FormMultiplica } from './FormMultiplica';
 import { Participantes } from './Participantes';
 import { FormMonto } from './FormMonto';
+import { Campanas, ClubTienda, CuponesTienda, type CampanaFila, type CuponFila } from './PromosTienda';
+import { gs } from '@/lib/format';
+import { ShoppingCart } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pasamanos Multiplica' };
@@ -26,10 +29,17 @@ export default async function Multiplica() {
     .eq('estado', 'activa')
     .order('precio_gs', { ascending: false })
     .limit(500);
+  // Segunda etapa (0036): campañas, cupones de la tienda y carritos abandonados con sus prendas
+  const [{ data: campanas }, { data: cupones }, { data: abandonados }] = await Promise.all([
+    supabase.from('campanas').select('id, tipo, nombre, pct, desde, hasta, dias_min, prendas, activo').eq('vendedor_id', user.id).order('creado_en', { ascending: false }),
+    supabase.from('cupones').select('id, codigo, tipo, valor, minimo_gs, hasta, usos_max, solo_club, activo, cupon_usos(estado)').eq('vendedor_id', user.id).order('creado_en', { ascending: false }),
+    supabase.rpc('carritos_con_mis_prendas'),
+  ]);
+  const ab = ((abandonados ?? []) as { carritos: number; prendas: number; valor_gs: number }[])[0];
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
-      <Titulo titulo="Pasamanos Multiplica" subtitulo="Descuentos por llevar varias prendas y por monto" volver="/vender" />
+      <Titulo titulo="Pasamanos Multiplica" subtitulo="Tus promociones: varias prendas, monto, flash, cupones y socios" volver="/vender" />
       {plan.descuento_cantidad ? (
         <div className="space-y-6">
           <FormMultiplica
@@ -63,6 +73,17 @@ export default async function Multiplica() {
           Con tu plan no podés ofrecer descuento por llevar varias prendas. <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
         </Aviso>
       )}
+      {ab && ab.carritos > 0 && (
+        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+          <ShoppingCart className="mt-0.5 h-5 w-5 shrink-0" />
+          <p className="text-sm">
+            <b>
+              {ab.carritos === 1 ? '1 comprador dejó' : `${ab.carritos} compradores dejaron`} {ab.prendas === 1 ? '1 prenda tuya' : `${ab.prendas} prendas tuyas`} en el carrito
+            </b>{' '}
+            ({gs(Number(ab.valor_gs))}). Una oferta flash o un cupón puede ayudarlos a decidirse.
+          </p>
+        </div>
+      )}
       <div className="mt-6">
         <FormMonto
           inicial={{
@@ -74,6 +95,21 @@ export default async function Multiplica() {
           }}
         />
       </div>
+      {campanas && (
+        <div className="mt-6 space-y-6">
+          <Campanas
+            campanas={(campanas ?? []) as CampanaFila[]}
+            prendas={((prendas ?? []) as { id: string; titulo: string; precio_gs: number }[]).map((p) => ({ id: p.id, titulo: p.titulo, precio: p.precio_gs }))}
+          />
+          <CuponesTienda
+            cupones={((cupones ?? []) as (Omit<CuponFila, 'usos'> & { cupon_usos?: { estado: string }[] })[]).map((c) => ({
+              ...c,
+              usos: (c.cupon_usos ?? []).filter((u) => u.estado === 'usado').length,
+            }))}
+          />
+          <ClubTienda inicial={{ activo: v.club_activo === true, pct: Number(v.club_pct ?? 0), minimoGs: Number(v.club_minimo_gs ?? 0) }} />
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Lock, ShoppingBag, Tag, Trash2, Truck } from 'lucide-react';
+import { ArrowRight, Lock, ShoppingBag, Sparkles, Tag, Ticket, Trash2, Truck } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { gs } from '@/lib/format';
@@ -14,6 +14,7 @@ import { Vacio } from '@/components/ui/Vacio';
 import { calcularGrupos, conAporte, pctPosicion, siguienteEscalon, siguienteTramo, textoEscalones, textoTramos, tieneDescuento, type Escalones, type TramosMonto } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 import { useRecomendaciones } from '@/lib/useRecomendaciones';
+import { useClub } from '@/lib/useClub';
 import { Recomendados } from './Recomendados';
 
 export function VistaCarrito() {
@@ -47,6 +48,7 @@ export function VistaCarrito() {
 
   const { escalones, montos } = useDescuentos(grupos.map((g) => g.id));
   const { prendas: sugeridas, prefs } = useRecomendaciones(grupos.map((g) => g.id));
+  const club = useClub(grupos.map((g) => g.id));
   const disponibles = carrito.filter((i) => !noDisponibles.includes(i.id));
   // El cálculo lo hace la base (cotizar_carrito, el mismo de la compra); si no responde, el local
   const { cotizacion } = useCotizacion(disponibles.map((i) => i.id));
@@ -54,7 +56,7 @@ export function VistaCarrito() {
   const calculo = cotizacion ?? {
     ...local,
     lineas: Object.fromEntries(Object.entries(local.lineas).map(([id, l]) => [id, { ...l, precio: l.final + l.descuento }])),
-    grupos: local.grupos.map((g) => ({ ...g, minimo: 0, base: g.bruto, faltaMinimo: 0, monto: 0, montoPct: 0, montoBase: g.bruto })),
+    grupos: local.grupos.map((g) => ({ ...g, minimo: 0, base: g.bruto, faltaMinimo: 0, monto: 0, montoPct: 0, montoBase: g.bruto, club: 0, clubPct: 0 })),
   };
   const porTienda = Object.fromEntries(calculo.grupos.map((g) => [g.vendedor_id, g]));
   const descuentoTiendas = calculo.descuento - (calculo.aporte ?? 0);
@@ -85,6 +87,15 @@ export function VistaCarrito() {
   return (
     <>
       <Titulo titulo="Mi carrito" subtitulo={`${carrito.length} ${carrito.length === 1 ? 'prenda' : 'prendas'}`} volver="/buscar" />
+      {club.cupon && (
+        <Link href={`/checkout?cupon=${club.cupon}`} className="mb-3 flex items-center gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+          <Ticket className="h-5 w-5 shrink-0" />
+          <span className="flex-1 text-sm">
+            <b>Te guardamos un cupón: {club.cupon}.</b> Usalo al pagar esta compra.
+          </span>
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      )}
       <div className="mb-4">
         <Aviso tipo="alerta">Cada prenda es única. Se reserva para vos cuando confirmás la compra con el comprobante.</Aviso>
       </div>
@@ -151,6 +162,29 @@ export function VistaCarrito() {
               montoPct={(porTienda[g.id] as { montoPct?: number } | undefined)?.montoPct ?? 0}
               montoBase={(porTienda[g.id] as { montoBase?: number } | undefined)?.montoBase ?? 0}
             />
+            {club.tiendas[g.id] && (
+              (porTienda[g.id] as { club?: number } | undefined)?.club ? (
+                <p className="mt-2 flex items-center gap-1.5 text-[13px] font-bold text-violeta">
+                  <Sparkles className="h-4 w-4 shrink-0" /> Incluye {club.tiendas[g.id].pct}% OFF por ser socio de Pasamanos Club
+                </p>
+              ) : club.socio ? (
+                club.tiendas[g.id].minimo > (porTienda[g.id]?.bruto ?? 0) && (
+                  <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-violeta">
+                    <Sparkles className="h-4 w-4 shrink-0" /> Socios: {club.tiendas[g.id].pct}% OFF desde {gs(club.tiendas[g.id].minimo)}. Te faltan{' '}
+                    {gs(club.tiendas[g.id].minimo - (porTienda[g.id]?.bruto ?? 0))}
+                  </p>
+                )
+              ) : (
+                <Link href="/cuenta/club" className="mt-2 flex items-center gap-1.5 rounded-2xl bg-lavanda/60 px-3 py-2 text-[13px] font-semibold text-violeta">
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">
+                    Los socios de Pasamanos Club tienen {club.tiendas[g.id].pct}% OFF en esta tienda
+                    {club.tiendas[g.id].minimo ? ` desde ${gs(club.tiendas[g.id].minimo)}` : ''}. Unite gratis
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )
+            )}
             <Recomendados
               vendedorId={g.id}
               alias={g.alias}
@@ -196,7 +230,7 @@ export function VistaCarrito() {
             Quitar las no disponibles
           </button>
         ) : (
-          <Link href="/checkout" className="btn-primario mt-2 w-full">
+          <Link href={club.cupon ? `/checkout?cupon=${club.cupon}` : '/checkout'} className="btn-primario mt-2 w-full">
             Continuar a la entrega <ArrowRight className="h-4 w-4" />
           </Link>
         )}
@@ -323,10 +357,11 @@ function PieTienda({
 }
 
 /** Qué descuento tiene la prenda: posición (Multiplica), monto mínimo y/o el extra de Pasamanos */
-function EtiquetaLinea({ l }: { l: { posicion: number; pct: number; montoPct?: number; progresivoPct?: number; pasamanos?: number } }) {
+function EtiquetaLinea({ l }: { l: { posicion: number; pct: number; montoPct?: number; progresivoPct?: number; pasamanos?: number; clubPct?: number } }) {
   const partes: string[] = [];
   if ((l.progresivoPct ?? 0) > 0 || (l.pasamanos ?? 0) > 0) partes.push(`${l.posicion}ª prenda`);
   if ((l.montoPct ?? 0) > 0) partes.push(`${l.montoPct}% por monto`);
+  if ((l.clubPct ?? 0) > 0) partes.push(`${l.clubPct}% socios`);
   return (
     <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
       {partes.join(' + ') || 'Descuento'} · −{l.pct}%

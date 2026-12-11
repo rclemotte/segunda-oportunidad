@@ -63,6 +63,9 @@ export async function registrarse(_: unknown, fd: FormData) {
         departamento,
         ciudad,
         ...preferencias,
+        // Pasamanos Club y avisos por WhatsApp (0036): el perfil los toma de acá
+        club: fd.get('club') === 'on',
+        acepta_whatsapp: fd.get('acepta_whatsapp') === 'on',
         ...(plan ? { plan_elegido: plan, uso: fd.get('uso') === 'ambos' ? 'ambos' : 'vender' } : { uso: 'comprar' }),
       },
       emailRedirectTo: `${origen}/auth/callback?next=${encodeURIComponent(next)}`,

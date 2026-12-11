@@ -133,6 +133,9 @@ export type LineaCotizada = {
   monto_pct?: number;
   monto_gs?: number;
   monto_base_gs?: number;
+  /** Beneficio para socios de Pasamanos Club que pone la tienda (0036) */
+  club_pct?: number;
+  club_gs?: number;
 };
 
 export type GrupoCotizado = {
@@ -156,21 +159,25 @@ export type GrupoCotizado = {
   monto: number;
   montoPct: number;
   montoBase: number;
+  /** Beneficio de socios del Club (0036, ya incluido en descuentoTienda) */
+  club: number;
+  clubPct: number;
 };
 
 /** Agrupa la cotización de la base por tienda. Devuelve también el precio vigente de cada prenda. */
 export function resumirCotizacion(filas: LineaCotizada[]) {
-  const lineas: Record<string, Linea & { precio: number; tienda?: number; pasamanos?: number; montoPct?: number; progresivoPct?: number }> = {};
+  const lineas: Record<string, Linea & { precio: number; tienda?: number; pasamanos?: number; montoPct?: number; progresivoPct?: number; clubPct?: number }> = {};
   const porTienda = new Map<string, GrupoCotizado>();
   for (const f of filas) {
     const precio = Number(f.precio) || 0;
     const dm = Number(f.monto_gs) || 0;
-    const dv = (Number(f.descuento) || 0) + dm;
+    const dc = Number(f.club_gs) || 0;
+    const dv = (Number(f.descuento) || 0) + dm + dc;
     const dp = Number(f.pm_gs) || 0;
     const descuento = dv + dp;
     const pct = precio ? Math.round((descuento / precio) * 1000) / 10 : 0;
     lineas[f.prenda_id] = { pct, descuento, final: precio - descuento, posicion: f.posicion ?? 0, precio, tienda: dv, pasamanos: dp,
-      montoPct: dm ? Number(f.monto_pct) || 0 : 0, progresivoPct: Number(f.pct) || 0 };
+      montoPct: dm ? Number(f.monto_pct) || 0 : 0, progresivoPct: Number(f.pct) || 0, clubPct: dc ? Number(f.club_pct) || 0 : 0 };
     const g = porTienda.get(f.vendedor_id) ?? {
       vendedor_id: f.vendedor_id,
       bruto: 0,
@@ -186,6 +193,8 @@ export function resumirCotizacion(filas: LineaCotizada[]) {
       monto: 0,
       montoPct: 0,
       montoBase: Number(f.monto_base_gs) || 0,
+      club: 0,
+      clubPct: 0,
     };
     g.bruto += precio;
     g.descuento += descuento;
@@ -193,6 +202,8 @@ export function resumirCotizacion(filas: LineaCotizada[]) {
     g.aporte += dp;
     g.monto += dm;
     if (dm) g.montoPct = Number(f.monto_pct) || 0;
+    g.club += dc;
+    if (dc) g.clubPct = Number(f.club_pct) || 0;
     g.neto = g.bruto - g.descuento;
     if (f.participa) g.cantidad += 1;
     g.faltaMinimo = Math.max(0, g.minimo - g.base);
