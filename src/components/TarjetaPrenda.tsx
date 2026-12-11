@@ -8,8 +8,12 @@ import { BotonFavorito } from './BotonFavorito';
 
 export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
   const vendida = prenda.estado !== 'activa';
-  const rebaja =
-    conPorcentaje && prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs
+  // Descuento individual del vendedor (0033): siempre se muestra con su precio anterior y el %
+  const propio = (prenda.descuento_pct ?? 0) > 0 && !!prenda.precio_lista_gs;
+  const antes = propio ? prenda.precio_lista_gs! : prenda.precio_original_gs;
+  const rebaja = propio
+    ? prenda.descuento_pct!
+    : conPorcentaje && prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs
       ? Math.round((1 - prenda.precio_gs / prenda.precio_original_gs) * 100)
       : 0;
   return (
@@ -27,7 +31,7 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
           {!vendida && prenda.destacada && (
             <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacado</span>
           )}
-          {!vendida && rebaja >= 5 && (
+          {!vendida && (propio ? rebaja > 0 : rebaja >= 5) && (
             <span className="absolute left-2 top-2 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">−{rebaja}%</span>
           )}
           {vendida && (
@@ -43,9 +47,7 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
           </p>
           <p className="mt-0.5 flex items-baseline gap-1.5">
             <span className="text-[15px] font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
-            {prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
-              <span className="text-[11px] text-carbon-300 line-through">{gs(prenda.precio_original_gs)}</span>
-            )}
+            {antes && antes > prenda.precio_gs && <span className="text-[11px] text-carbon-300 line-through">{gs(antes)}</span>}
           </p>
         </div>
       </Link>

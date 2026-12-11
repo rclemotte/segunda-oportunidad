@@ -13,7 +13,7 @@ import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { crearCompra } from './actions';
 import { calcularGrupos } from '@/lib/descuentos';
-import { useDescuentos } from '@/lib/useDescuentos';
+import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 
 type Tarifa = { codigo: string; nombre: string; descripcion: string; precio_gs: number; precio_variable?: boolean; mismo_departamento?: boolean };
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
@@ -69,7 +69,9 @@ export function FormCheckout({
 
   // Descuento por cantidad de cada tienda: mismo cálculo que crear_compra (0026)
   const { escalones, listo: descuentosListos } = useDescuentos(idsVendedores);
-  const { bruto: subtotal, descuento } = calcularGrupos(carrito, escalones);
+  // Lo calcula la base (cotizar_carrito, igual que crear_compra); si no responde, el cálculo local
+  const { cotizacion, listo: cotizacionLista } = useCotizacion(carrito.map((i) => i.id));
+  const { bruto: subtotal, descuento } = cotizacion ?? calcularGrupos(carrito, escalones);
   const envio = (tarifa?.precio_gs ?? 0) * vendedores;
   const total = subtotal - descuento + envio;
 
@@ -280,7 +282,7 @@ export function FormCheckout({
             <button className="btn-secundario" onClick={() => setPaso(1)} disabled={enviando}>
               Atrás
             </button>
-            <button className="btn-primario flex-1" onClick={confirmar} disabled={enviando || !archivo || !descuentosListos}>
+            <button className="btn-primario flex-1" onClick={confirmar} disabled={enviando || !archivo || !descuentosListos || !cotizacionLista}>
               {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lock className="h-4 w-4" />}
               {enviando ? 'Enviando…' : `Confirmar compra · ${gs(total)}`}
             </button>

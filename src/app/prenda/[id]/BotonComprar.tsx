@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ShoppingBag, Tag } from 'lucide-react';
-import { siguienteEscalon, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { siguienteEscalon, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { useTienda } from '@/components/TiendaProvider';
 import type { ItemCarrito } from '@/lib/tipos';
 
@@ -82,7 +82,7 @@ export function BotonComprar({
               )}
             </>
           ) : (
-            <>Esta tienda te hace descuento: {textoEscalones(escalones!)}</>
+            <>Llevá más de esta tienda y ahorrá hasta {Math.max(escalones!.pct_2, escalones!.pct_3, escalones!.pct_4 ?? 0)}% OFF</>
           )}
         </span>
       </p>

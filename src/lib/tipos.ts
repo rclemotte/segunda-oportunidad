@@ -12,6 +12,11 @@ export type Prenda = {
   origen?: string;
   precio_gs: number;
   precio_original_gs: number | null;
+  /** Descuento individual vigente (0033): precio antes del descuento y su %. null / 0 si no tiene. */
+  precio_lista_gs?: number | null;
+  descuento_pct?: number;
+  /** Participa en Pasamanos Multiplica (descuento por llevar varias de la tienda) */
+  multiplica?: boolean;
   fotos: string[];
   estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada' | 'vencida';
   creado_en: string;

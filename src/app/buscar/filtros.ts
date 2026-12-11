@@ -2,6 +2,8 @@
 
 export type ParamsBusqueda = {
   q?: string;
+  /** Prendas de un solo vendedor ("Ver más productos del vendedor" para tiendas sin página propia) */
+  vendedor?: string;
   categoria?: string;
   tipo?: string;
   /** Solo en Calzados: mujer u hombre */
@@ -19,7 +21,7 @@ export type ParamsBusqueda = {
   todo?: string;
 };
 
-export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo'];
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'vendedor', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo'];
 
 export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
   const p = new URLSearchParams();

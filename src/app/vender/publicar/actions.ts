@@ -21,8 +21,13 @@ export type DatosPrenda = {
   estadoPrenda: string;
   detalles: string[];
   detallesNota: string;
+  /** Precio de la prenda antes del descuento individual (si no tiene descuento, es el precio de venta) */
   precioGs: number;
   precioOriginalGs: number | null;
+  /** Descuento individual (0033): % (0–90), si está activo, y si participa en Pasamanos Multiplica */
+  descuentoPct?: number;
+  descuentoActivo?: boolean;
+  multiplica?: boolean;
   fotos: string[];
   /** Alguna foto quedó dudosa en la revisión automática: la publicación espera al admin */
   revisarFotos?: boolean;
@@ -77,6 +82,11 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (!detalles.length) return { ok: false, error: 'Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".' };
   if (detalles.includes(SIN_DETALLES) && detalles.length > 1) return { ok: false, error: '"Sin detalles" no se combina con otros detalles.' };
   if (d.precioGs < 5000) return { ok: false, error: 'El precio mínimo es Gs. 5.000.' };
+  const descuentoPct = Math.round(Number(d.descuentoPct ?? 0)) || 0;
+  if (descuentoPct < 0 || descuentoPct > 90) return { ok: false, error: 'El descuento va de 0% a 90%.' };
+  const descuentoActivo = !!d.descuentoActivo && descuentoPct > 0;
+  const precioVigente = descuentoActivo ? Math.round((d.precioGs * (100 - descuentoPct)) / 100) : Math.round(d.precioGs);
+  if (precioVigente < 5000) return { ok: false, error: 'Con el descuento el precio queda por debajo de Gs. 5.000.' };
   const stock = Math.round(Number(d.stock));
   if (!Number.isFinite(stock) || stock < 0 || stock > 99999) return { ok: false, error: 'Revisá la cantidad en stock.' };
   if (!d.id && stock < 1) return { ok: false, error: 'Cargá al menos una unidad en stock.' };
@@ -98,7 +108,11 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     estado_prenda: d.estadoPrenda,
     detalles,
     detalles_nota: detalles.includes(SIN_DETALLES) ? '' : d.detallesNota.trim().slice(0, 200),
-    precio_gs: Math.round(d.precioGs),
+    precio_gs: precioVigente,
+    // La base recalcula precio_gs desde el precio de lista y el descuento (0033)
+    ...(d.descuentoPct !== undefined
+      ? { precio_lista_gs: Math.round(d.precioGs), descuento_pct: descuentoPct, descuento_activo: descuentoActivo, multiplica: d.multiplica !== false }
+      : {}),
     precio_original_gs: d.precioOriginalGs ? Math.round(d.precioOriginalGs) : null,
     fotos: d.fotos.slice(0, 6),
     stock,
@@ -119,9 +133,16 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     if (actual?.estado === 'activa') estadoNuevo = { estado: 'pausada' };
   }
 
-  const r = d.id
-    ? await supabase.from('prendas').update({ ...fila, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', duenoId).select('id, moderacion').single()
-    : await supabase.from('prendas').insert({ ...fila, vendedor_id: user.id }).select('id, moderacion').single();
+  const guardar = (f: Record<string, unknown>) =>
+    d.id
+      ? supabase.from('prendas').update({ ...f, ...estadoNuevo }).eq('id', d.id).eq('vendedor_id', duenoId).select('id, moderacion').single()
+      : supabase.from('prendas').insert({ ...f, vendedor_id: user.id }).select('id, moderacion').single();
+  let r = await guardar(fila);
+  // Si todavía no corrió 0033, se guarda sin descuento individual (solo si no se pidió uno)
+  if (r.error && /precio_lista_gs|descuento_pct|descuento_activo|multiplica/.test(r.error.message) && !descuentoActivo) {
+    const { precio_lista_gs: _a, descuento_pct: _b, descuento_activo: _c, multiplica: _d, ...sinDescuento } = fila as Record<string, unknown>;
+    r = await guardar(sinDescuento);
+  }
   if (r.error) return { ok: false, error: r.error.message };
 
   // SKU y costo (privados): solo si el formulario los mandó (planes con inventario)

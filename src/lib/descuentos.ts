@@ -6,14 +6,41 @@ import type { ItemCarrito } from '@/lib/tipos';
  * la 2ª con pct_2, la 3ª con pct_3 y la 4ª y siguientes con pct_4. Cada vendedor elige sus %.
  * Lo pone el vendedor (el aporte de Pasamanos arranca en 0).
  */
-export type Escalones = { pct_2: number; pct_3: number; pct_4?: number };
+export type Escalones = {
+  pct_2: number;
+  pct_3: number;
+  pct_4?: number;
+  /** Pasamanos Multiplica (0033): monto mínimo de las prendas participantes (precios vigentes, sin envío) */
+  minimo_gs?: number;
+  /** Se suma al descuento individual de la prenda (si no, las prendas con descuento propio no participan) */
+  acumula?: boolean;
+  /** Fin de la promoción, si tiene */
+  hasta?: string | null;
+};
+
+/** Configuraciones listas para el vendedor (Pasamanos Multiplica) */
+export const PRESETS = [
+  { nombre: 'Suave', pct_2: 5, pct_3: 10, pct_4: 15 },
+  { nombre: 'Recomendada', pct_2: 10, pct_3: 15, pct_4: 20 },
+  { nombre: 'Liquidación', pct_2: 15, pct_3: 25, pct_4: 35 },
+] as const;
+
+/** Tope por escalón (0033) */
+export const TOPE_ESCALON = 50;
 
 /** Sugerencia que se muestra al vendedor (la del PDF) */
 export const SUGERENCIA = { pct_2: 5, pct_3: 10, pct_4: 15 };
 
 /** Lee una fila de public.descuentos_cantidad */
-export function leerEscalones(d: { pct_2?: unknown; pct_3?: unknown; pct_4?: unknown }): Escalones {
-  return { pct_2: Number(d.pct_2) || 0, pct_3: Number(d.pct_3) || 0, pct_4: Number(d.pct_4) || 0 };
+export function leerEscalones(d: { pct_2?: unknown; pct_3?: unknown; pct_4?: unknown; minimo_gs?: unknown; acumula?: unknown; hasta?: unknown }): Escalones {
+  return {
+    pct_2: Number(d.pct_2) || 0,
+    pct_3: Number(d.pct_3) || 0,
+    pct_4: Number(d.pct_4) || 0,
+    minimo_gs: Number(d.minimo_gs) || 0,
+    acumula: d.acumula !== false,
+    hasta: typeof d.hasta === 'string' ? d.hasta : null,
+  };
 }
 
 /** % de la prenda en la posición `pos` (1 = la más cara). Igual que public.descuento_posicion_pct */
@@ -73,6 +100,64 @@ export function calcularGrupos(carrito: ItemCarrito[], escalones: Record<string,
     const pct = bruto ? Math.round((descuento / bruto) * 1000) / 10 : 0; // % efectivo sobre la tienda, para mostrar
     return { vendedor_id, bruto, cantidad: items.length, descuento, neto: bruto - descuento, pct };
   });
+  const bruto = grupos.reduce((s, g) => s + g.bruto, 0);
+  const descuento = grupos.reduce((s, g) => s + g.descuento, 0);
+  return { grupos, lineas, bruto, descuento, neto: bruto - descuento };
+}
+
+/** Una línea de public.cotizar_carrito (0033): el cálculo de la base, igual al de crear_compra */
+export type LineaCotizada = {
+  prenda_id: string;
+  vendedor_id: string;
+  precio: number;
+  pct: number;
+  descuento: number;
+  participa: boolean;
+  posicion: number | null;
+  minimo_gs: number;
+  base_minimo_gs: number;
+};
+
+export type GrupoCotizado = {
+  vendedor_id: string;
+  bruto: number;
+  descuento: number;
+  neto: number;
+  /** Prendas que participan de Multiplica */
+  cantidad: number;
+  minimo: number;
+  /** Suma de las participantes, para el mínimo */
+  base: number;
+  /** Cuánto falta para el mínimo (0 si ya llegó o no hay mínimo) */
+  faltaMinimo: number;
+};
+
+/** Agrupa la cotización de la base por tienda. Devuelve también el precio vigente de cada prenda. */
+export function resumirCotizacion(filas: LineaCotizada[]) {
+  const lineas: Record<string, Linea & { precio: number }> = {};
+  const porTienda = new Map<string, GrupoCotizado>();
+  for (const f of filas) {
+    const precio = Number(f.precio) || 0;
+    const descuento = Number(f.descuento) || 0;
+    lineas[f.prenda_id] = { pct: Number(f.pct) || 0, descuento, final: precio - descuento, posicion: f.posicion ?? 0, precio };
+    const g = porTienda.get(f.vendedor_id) ?? {
+      vendedor_id: f.vendedor_id,
+      bruto: 0,
+      descuento: 0,
+      neto: 0,
+      cantidad: 0,
+      minimo: Number(f.minimo_gs) || 0,
+      base: Number(f.base_minimo_gs) || 0,
+      faltaMinimo: 0,
+    };
+    g.bruto += precio;
+    g.descuento += descuento;
+    g.neto = g.bruto - g.descuento;
+    if (f.participa) g.cantidad += 1;
+    g.faltaMinimo = Math.max(0, g.minimo - g.base);
+    porTienda.set(f.vendedor_id, g);
+  }
+  const grupos = [...porTienda.values()];
   const bruto = grupos.reduce((s, g) => s + g.bruto, 0);
   const descuento = grupos.reduce((s, g) => s + g.descuento, 0);
   return { grupos, lineas, bruto, descuento, neto: bruto - descuento };

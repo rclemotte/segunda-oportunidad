@@ -7,7 +7,6 @@ import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormTienda } from './FormTienda';
-import { FormDescuento } from './FormDescuento';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi tienda online' };
@@ -16,7 +15,7 @@ export default async function MiTienda() {
   const { supabase, user } = await requerirSesion('/vender/tienda');
   const { data: v } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
   if (!v) redirect('/vender');
-  const { plan, comision } = await planDelVendedor(supabase, v);
+  const { plan } = await planDelVendedor(supabase, v);
   const h = headers();
   const base = (process.env.NEXT_PUBLIC_SITE_URL || `https://${h.get('x-forwarded-host') ?? h.get('host') ?? 'pasamanos.com.py'}`).replace(/\/$/, '');
 
@@ -39,15 +38,13 @@ export default async function MiTienda() {
         )}
       </div>
       <FormTienda base={base} slug={v.slug ?? ''} descripcion={v.descripcion_tienda ?? ''} />
-      <div className="mt-6">
-        {plan.descuento_cantidad ? (
-          <FormDescuento pct2={Number(v.descuento_2_pct ?? 0)} pct3={Number(v.descuento_3_pct ?? 0)} pct4={Number(v.descuento_4_pct ?? 0)} comision={comision} />
-        ) : (
-          <Aviso tipo="info">
-            Con tu plan no podés ofrecer descuento por llevar varias prendas. <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
-          </Aviso>
-        )}
-      </div>
+      <Link href="/vender/multiplica" className="tarjeta mt-6 flex items-center justify-between gap-3 p-4 font-bold text-violeta">
+        <span>
+          Pasamanos Multiplica
+          <span className="block text-[13px] font-normal text-carbon-500">Descuentos por llevar varias prendas de tu tienda</span>
+        </span>
+        <span>→</span>
+      </Link>
     </div>
   );
 }

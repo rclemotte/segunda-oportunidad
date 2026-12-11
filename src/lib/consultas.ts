@@ -27,23 +27,33 @@ export type FiltrosCatalogo = {
 };
 
 /** Otras prendas de la misma tienda en el mismo talle, para sugerir en la ficha */
-export async function consultarSugerencias(p: { id: string; vendedor_id: string; talle: string }, limite = 8): Promise<Prenda[]> {
+/**
+ * Más prendas del mismo vendedor para la ficha (Pasamanos Multiplica): primero las de su talle, después las de la
+ * misma categoría y, dentro de cada grupo, las de precio más parecido.
+ */
+export async function consultarSugerencias(
+  p: { id: string; vendedor_id: string; talle: string; categoria?: string; precio_gs?: number },
+  limite = 12,
+): Promise<Prenda[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
   const { data, error } = await supabase
     .from('catalogo')
     .select('*')
     .eq('vendedor_id', p.vendedor_id)
-    .eq('talle', p.talle)
     .eq('estado', 'activa')
     .neq('id', p.id)
     .order('publicada_en', { ascending: false })
-    .limit(limite);
+    .limit(60);
   if (error) {
     console.error('sugerencias', error.message);
     return [];
   }
-  return (data ?? []) as Prenda[];
+  const precio = p.precio_gs ?? 0;
+  const puntaje = (x: Prenda) => (x.talle === p.talle ? 0 : x.categoria === p.categoria ? 1 : 2);
+  return ((data ?? []) as Prenda[])
+    .sort((a, b) => puntaje(a) - puntaje(b) || Math.abs(a.precio_gs - precio) - Math.abs(b.precio_gs - precio))
+    .slice(0, limite);
 }
 
 export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda[]> {

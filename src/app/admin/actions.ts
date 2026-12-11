@@ -175,3 +175,13 @@ export async function levantarSuspension(vendedorId: string) {
 export async function hacerFundadora(vendedorId: string) {
   return rpc('hacer_fundadora', { p_vendedor: vendedorId });
 }
+
+/** Ofertas de precio encendidas o apagadas (0033). Al apagarlas se cancelan las pendientes; las aceptadas se respetan. */
+export async function guardarOfertasActivas(form: FormData) {
+  const supabase = crearClienteServidor();
+  const activas = String(form.get('activas') ?? '0') === '1';
+  const { error } = await supabase.rpc('admin_ofertas_activas', { p_activas: activas });
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/promociones');
+  revalidatePath('/prenda/[id]', 'page');
+}

@@ -12,7 +12,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { calcularGrupos, pctPosicion, siguienteEscalon, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
-import { useDescuentos } from '@/lib/useDescuentos';
+import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 
 export function VistaCarrito() {
   const { carrito, quitar, listo } = useTienda();
@@ -45,7 +45,14 @@ export function VistaCarrito() {
 
   const { escalones } = useDescuentos(grupos.map((g) => g.id));
   const disponibles = carrito.filter((i) => !noDisponibles.includes(i.id));
-  const calculo = calcularGrupos(disponibles, escalones);
+  // El cálculo lo hace la base (cotizar_carrito, el mismo de la compra); si no responde, el local
+  const { cotizacion } = useCotizacion(disponibles.map((i) => i.id));
+  const local = calcularGrupos(disponibles, escalones);
+  const calculo = cotizacion ?? {
+    ...local,
+    lineas: Object.fromEntries(Object.entries(local.lineas).map(([id, l]) => [id, { ...l, precio: l.final + l.descuento }])),
+    grupos: local.grupos.map((g) => ({ ...g, minimo: 0, base: g.bruto, faltaMinimo: 0 })),
+  };
   const porTienda = Object.fromEntries(calculo.grupos.map((g) => [g.vendedor_id, g]));
 
   if (!listo) return null;
@@ -91,13 +98,13 @@ export function VistaCarrito() {
                       ) : calculo.lineas[i.id]?.descuento ? (
                         <p className="flex flex-wrap items-baseline gap-x-2">
                           <span className="font-extrabold text-violeta">{gs(calculo.lineas[i.id].final)}</span>
-                          <span className="text-[12px] text-carbon-500 line-through">{gs(i.precio_gs)}</span>
+                          <span className="text-[12px] text-carbon-500 line-through">{gs(calculo.lineas[i.id].precio)}</span>
                           <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
                             {calculo.lineas[i.id].posicion}ª prenda −{calculo.lineas[i.id].pct}%
                           </span>
                         </p>
                       ) : (
-                        <p className="font-extrabold text-violeta">{gs(i.precio_gs)}</p>
+                        <p className="font-extrabold text-violeta">{gs(calculo.lineas[i.id]?.precio ?? i.precio_gs)}</p>
                       )}
                     </div>
                     <button onClick={() => quitar(i.id)} className="grid h-10 w-10 place-items-center rounded-full text-carbon-300 hover:bg-error-bg hover:text-error" aria-label="Quitar">
@@ -112,6 +119,9 @@ export function VistaCarrito() {
               descuento={porTienda[g.id]?.descuento ?? 0}
               siguiente={siguienteEscalon(escalones[g.id], porTienda[g.id]?.cantidad ?? 0)}
               cantidad={porTienda[g.id]?.cantidad ?? 0}
+              faltaMinimo={porTienda[g.id]?.faltaMinimo ?? 0}
+              minimo={porTienda[g.id]?.minimo ?? 0}
+              base={porTienda[g.id]?.base ?? 0}
             />
           </div>
         ))}
@@ -124,7 +134,7 @@ export function VistaCarrito() {
         </div>
         {calculo.descuento > 0 && (
           <div className="flex justify-between text-sm">
-            <span className="text-carbon-500">Descuento por cantidad</span>
+            <span className="text-carbon-500">Descuento por llevar varias</span>
             <span className="font-semibold text-ok">−{gs(calculo.descuento)}</span>
           </div>
         )}
@@ -158,24 +168,41 @@ function PieTienda({
   descuento,
   siguiente,
   cantidad,
+  faltaMinimo,
+  minimo,
+  base,
 }: {
   escalones: Escalones | undefined;
   descuento: number;
   siguiente: { faltan: number; pct: number; posicion: number } | null;
+  /** Prendas de la tienda que participan de Multiplica */
   cantidad: number;
+  /** Mínimo de la tienda (0033): cuánto falta, el mínimo y lo que ya suma */
+  faltaMinimo: number;
+  minimo: number;
+  base: number;
 }) {
-  if (!cantidad) return null;
   // Barra de progreso: 1ª, 2ª, 3ª, 4ª+ con el % que eligió la tienda
+  const logradas = faltaMinimo > 0 ? 0 : cantidad;
   const niveles = [1, 2, 3, 4].map((pos) => ({ pos, pct: pctPosicion(escalones, pos) }));
   return (
     <div className="mt-1 space-y-1.5 border-t border-carbon/5 pt-3 text-[13px]">
+      {tieneDescuento(escalones) && faltaMinimo > 0 && (
+        <div className="rounded-2xl bg-lavanda/60 p-3">
+          <p className="font-bold text-violeta">¡Te faltan {gs(faltaMinimo)} para desbloquear los descuentos de esta tienda!</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+            <div className="h-full rounded-full bg-violeta" style={{ width: `${Math.min(100, Math.round((base / Math.max(minimo, 1)) * 100))}%` }} />
+          </div>
+          <p className="mt-1 text-[11px] text-carbon-500">La tienda activa sus descuentos desde {gs(minimo)} en prendas (sin contar el envío).</p>
+        </div>
+      )}
       {tieneDescuento(escalones) && (
         <div className="pb-1">
           <div className="grid grid-cols-4 gap-1">
             {niveles.map((n) => (
               <div key={n.pos} className="text-center">
-                <div className={`h-2 rounded-full ${cantidad >= n.pos ? 'bg-violeta' : 'bg-lavanda'}`} />
-                <p className={`mt-1 text-[11px] font-bold ${cantidad >= n.pos ? 'text-violeta' : 'text-carbon-500'}`}>
+                <div className={`h-2 rounded-full ${logradas >= n.pos ? 'bg-violeta' : 'bg-lavanda'}`} />
+                <p className={`mt-1 text-[11px] font-bold ${logradas >= n.pos ? 'text-violeta' : 'text-carbon-500'}`}>
                   {n.pos === 4 ? '4ª o más' : `${n.pos}ª`} · {n.pct ? `−${n.pct}%` : 'normal'}
                 </p>
               </div>
@@ -183,13 +210,16 @@ function PieTienda({
           </div>
         </div>
       )}
+      {minimo > 0 && faltaMinimo === 0 && descuento > 0 && (
+        <p className="font-bold text-violeta">¡Felicitaciones! Ya desbloqueaste los descuentos de esta tienda.</p>
+      )}
       {descuento > 0 && (
         <p className="flex justify-between font-bold text-ok">
           <span>Ahorrás en esta tienda</span>
           <span>−{gs(descuento)}</span>
         </p>
       )}
-      {siguiente && (
+      {siguiente && faltaMinimo === 0 && (
         <p className="flex items-center gap-1.5 font-semibold text-violeta">
           <Tag className="h-4 w-4 shrink-0" />
           {siguiente.faltan === 1

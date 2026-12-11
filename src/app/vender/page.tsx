@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Plus, Settings, ShieldAlert, Sparkles, Store, Tag, TrendingUp, Wallet } from 'lucide-react';
+import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Layers, Plus, Settings, ShieldAlert, Sparkles, Store, Tag, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
@@ -273,6 +273,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       </Link>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Atajo href="/vender/multiplica" icono={<Layers className="h-5 w-5" />} titulo="Pasamanos Multiplica" texto={datosPlan.descuento_cantidad ? 'Descuentos por llevar varias prendas: vendé más por compra' : 'No incluido en tu plan'} />
         <Atajo href="/vender/caja" icono={<Calculator className="h-5 w-5" />} titulo="Punto de venta y caja" texto={datosPlan.punto_venta ? 'Ventas del local, Instagram o WhatsApp sin comisión' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : `Desde el plan ${planes.emprende.nombre}`} />
