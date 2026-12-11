@@ -151,6 +151,20 @@ export function FormAcceso({
             </div>
             {enPaso2 && <ElegirPerfil opciones={opciones!} uso={uso} onUso={setUso} plan={plan} onPlan={setPlan} />}
             {enPaso3 && <ElegirPreferencias valor={prefs} onCambio={setPrefs} />}
+            {modo !== 'ingresar' && (!conPasos || enPaso3) && (
+              <div className="space-y-2 rounded-2xl bg-lavanda/50 p-3 text-[13px]">
+                <label className="flex items-start gap-2.5">
+                  <input type="checkbox" name="club" className="mt-0.5 h-4 w-4 accent-violeta" />
+                  <span>
+                    <b className="text-violeta">Unirme gratis a Pasamanos Club:</b> descuentos en tiendas adheridas, cupones y puntos.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5">
+                  <input type="checkbox" name="acepta_whatsapp" className="mt-0.5 h-4 w-4 accent-violeta" />
+                  <span>Acepto recibir avisos de Pasamanos por WhatsApp (por ejemplo, si dejo prendas en el carrito).</span>
+                </label>
+              </div>
+            )}
             {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
             {conPasos && paso < 3 ? (
               <button type="button" onClick={siguiente} className="btn-primario w-full">

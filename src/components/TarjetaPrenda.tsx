@@ -3,16 +3,20 @@ import type { Prenda } from '@/lib/tipos';
 import { gs } from '@/lib/format';
 import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
+import { NOMBRE_CAMPANA, precioConCampana } from '@/lib/campanas';
 import { Store } from 'lucide-react';
 import { BotonFavorito } from './BotonFavorito';
 
 export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
   const vendida = prenda.estado !== 'activa';
   // Descuento individual del vendedor (0033): siempre se muestra con su precio anterior y el %
-  const propio = (prenda.descuento_pct ?? 0) > 0 && !!prenda.precio_lista_gs;
-  const antes = propio ? prenda.precio_lista_gs! : prenda.precio_original_gs;
+  // y la campaña de la tienda que corre ahora (0036: flash o liquidación)
+  const camp = precioConCampana(prenda);
+  const precio = camp.precio;
+  const propio = camp.pct > 0;
+  const antes = propio ? camp.antes : prenda.precio_original_gs;
   const rebaja = propio
-    ? prenda.descuento_pct!
+    ? camp.pct
     : conPorcentaje && prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs
       ? Math.round((1 - prenda.precio_gs / prenda.precio_original_gs) * 100)
       : 0;
@@ -32,7 +36,9 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
             <span className="absolute bottom-2 left-2 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacado</span>
           )}
           {!vendida && (propio ? rebaja > 0 : rebaja >= 5) && (
-            <span className="absolute left-2 top-2 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">−{rebaja}%</span>
+            <span className="absolute left-2 top-2 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">
+              {camp.tipo ? `${NOMBRE_CAMPANA[camp.tipo]} ` : ''}−{rebaja}%
+            </span>
           )}
           {vendida && (
             <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">
@@ -46,8 +52,8 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
             Talle {prenda.talle} · {esOrigenNuevo(prenda.origen) ? nombreOrigen(prenda.origen) : nombreEstadoPrenda(prenda.estado_prenda)}
           </p>
           <p className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="text-[15px] font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
-            {antes && antes > prenda.precio_gs && <span className="text-[11px] text-carbon-300 line-through">{gs(antes)}</span>}
+            <span className="text-[15px] font-extrabold text-violeta">{gs(precio)}</span>
+            {antes && antes > precio && <span className="text-[11px] text-carbon-300 line-through">{gs(antes)}</span>}
           </p>
         </div>
       </Link>

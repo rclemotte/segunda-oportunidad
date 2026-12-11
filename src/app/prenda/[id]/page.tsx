@@ -13,6 +13,8 @@ import { BotonFavorito } from '@/components/BotonFavorito';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { consultarSugerencias } from '@/lib/consultas';
+import { CuentaRegresiva } from '@/components/CuentaRegresiva';
+import { NOMBRE_CAMPANA, precioConCampana } from '@/lib/campanas';
 import { leerEscalones, leerTramos, textoTramos, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { ModuloMultiplica } from './ModuloMultiplica';
 import { TarjetaPrenda } from '@/components/TarjetaPrenda';
@@ -84,10 +86,12 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
       .gt('vence_en', new Date().toISOString());
     pendientesVendedor = count ?? 0;
   }
+  // Campaña de la tienda que corre ahora (0036): flash o liquidación
+  const camp = precioConCampana(prenda);
   const itemCarrito = {
     id: prenda.id,
     titulo: prenda.titulo,
-    precio_gs: prenda.precio_gs,
+    precio_gs: camp.precio,
     talle: prenda.talle,
     foto: prenda.fotos[0] ?? '',
     vendedor_id: prenda.vendedor_id,
@@ -116,17 +120,21 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
           <div>
             <h1 className="text-2xl font-extrabold leading-tight text-carbon md:text-3xl">{prenda.titulo}</h1>
             <p className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-violeta">{gs(prenda.precio_gs)}</span>
-              {conDescuentoPropio && prenda.precio_lista_gs ? (
+              <span className="text-2xl font-extrabold text-violeta">{gs(camp.precio)}</span>
+              {camp.pct > 0 && camp.antes ? (
                 <>
-                  <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_lista_gs)}</span>
-                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[12px] font-bold text-lima">−{prenda.descuento_pct}%</span>
+                  <span className="text-sm text-carbon-300 line-through">{gs(camp.antes)}</span>
+                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[12px] font-bold text-lima">
+                    {camp.tipo ? `${NOMBRE_CAMPANA[camp.tipo]} ` : ''}−{camp.pct}%
+                  </span>
                 </>
               ) : prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
                 <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_original_gs)}{prenda.origen && prenda.origen !== 'segunda_mano' ? '' : ' nuevo'}</span>
               )}
             </p>
           </div>
+
+          {camp.tipo === 'flash' && camp.hasta && prenda.estado === 'activa' && <CuentaRegresiva hasta={camp.hasta} />}
 
           <div>
             <p className="etiqueta-campo">Talle</p>

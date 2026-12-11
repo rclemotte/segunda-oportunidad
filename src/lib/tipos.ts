@@ -17,6 +17,10 @@ export type Prenda = {
   descuento_pct?: number;
   /** Participa en Pasamanos Multiplica (descuento por llevar varias de la tienda) */
   multiplica?: boolean;
+  /** Campaña de la tienda que corre ahora (0036): oferta flash o liquidación, su % y cuándo termina */
+  campana_pct?: number | null;
+  campana_tipo?: 'flash' | 'liquidacion' | null;
+  campana_hasta?: string | null;
   fotos: string[];
   estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada' | 'vencida';
   creado_en: string;

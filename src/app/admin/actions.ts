@@ -202,6 +202,15 @@ const CLAVES_PM = [
   'pm_presupuesto_semanal_gs',
   'pm_presupuesto_diario_gs',
   'pm_tope_comprador_mes_gs',
+  'pm_pts_activo',
+  'pm_pts_por_mil',
+  'pm_pts_valor_gs',
+  'pm_pts_vence_meses',
+  'pm_pts_tope_pct',
+  'pm_pts_presupuesto_mensual_gs',
+  'pm_cupon_carrito_activo',
+  'pm_cupon_carrito_pct',
+  'pm_cupon_carrito_dias',
 ] as const;
 
 export async function guardarParametrosPm(form: FormData) {
@@ -214,7 +223,11 @@ export async function guardarParametrosPm(form: FormData) {
     const valor = clave.endsWith('_gs') ? Number(crudo.replace(/\./g, '')) : Number(crudo.replace(',', '.'));
     if (!Number.isFinite(valor) || valor < 0) throw new Error(`Revisá el valor de ${clave}`);
     const { error } = await supabase.rpc('admin_guardar_pm', { p_clave: clave, p_valor: valor });
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Parámetros de la 0036 (puntos, automatización): si la migración no corrió, se saltean
+      if (/pm_pts_|pm_cupon_/.test(clave)) continue;
+      throw new Error(error.message);
+    }
   }
   // Planes que reciben el aporte
   for (const codigo of ['ninguno', 'emprende', 'pro', 'business']) {
@@ -240,4 +253,69 @@ export async function guardarHorasAbandono(form: FormData) {
   const { error } = await supabase.rpc('admin_guardar_pm', { p_clave: 'pm_carrito_abandono_horas', p_valor: horas });
   if (error) throw new Error(error.message);
   revalidatePath('/admin/reportes');
+}
+
+// ── Segunda etapa (0036): cupones de Pasamanos y carritos abandonados ──
+
+/** Admin → Cupones: crear un cupón (de Pasamanos, de una tienda o compartido) */
+export async function crearCuponAdmin(form: FormData) {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const txt = (k: string) => String(form.get(k) ?? '').trim();
+  const numero = (k: string) => Number(txt(k).replace(/\./g, '').replace(',', '.')) || 0;
+  const codigo = txt('codigo').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (codigo.length < 3) throw new Error('El código va de 3 a 30 letras o números');
+  const tipo = txt('tipo') === 'monto' ? 'monto' : 'pct';
+  const tienda = txt('vendedor_id') || null;
+  const financia = !tienda ? 'pasamanos' : txt('financia') === 'compartido' ? 'compartido' : 'vendedor';
+  const fecha = (x: string, fin: boolean) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? new Date(`${x}T${fin ? '23:59:59' : '00:00:00'}-03:00`).toISOString() : null);
+  let comprador: string | null = null;
+  const email = txt('email').toLowerCase();
+  if (email) {
+    const { data } = await supabase.from('perfiles').select('id').ilike('email', email).maybeSingle();
+    if (!data) throw new Error('No hay una cuenta con ese email');
+    comprador = data.id;
+  }
+  const planes = ['ninguno', 'emprende', 'pro'].filter((c) => form.get(`plan_${c}`) === 'on');
+  const { error } = await supabase.from('cupones').insert({
+    codigo,
+    descripcion: txt('descripcion').slice(0, 120),
+    tipo,
+    valor: numero('valor'),
+    tope_gs: numero('tope_gs') || null,
+    minimo_gs: numero('minimo_gs'),
+    desde: fecha(txt('desde'), false),
+    hasta: fecha(txt('hasta'), true),
+    usos_max: numero('usos_max') || null,
+    por_persona: Math.max(1, numero('por_persona') || 1),
+    comprador_id: comprador,
+    vendedor_id: tienda,
+    financia,
+    pasamanos_pct: financia === 'compartido' ? numero('pasamanos_pct') : 0,
+    planes: !tienda && planes.length ? planes : null,
+    primera_compra: form.get('primera_compra') === 'on',
+    solo_club: form.get('solo_club') === 'on',
+    origen: 'manual',
+    creado_por: user?.id ?? null,
+  });
+  if (error) throw new Error(/duplicate|unique/.test(error.message) ? 'Ese código ya existe' : error.message);
+  revalidatePath('/admin/cupones');
+}
+
+export async function alternarCuponAdmin(form: FormData) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.from('cupones').update({ activo: String(form.get('activo')) === '1' }).eq('id', String(form.get('id')));
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/cupones');
+}
+
+/** Admin → Carritos: marca el carrito como contactado y, si se pide, le crea su cupón */
+export async function contactarCarrito(id: string, conCupon: boolean): Promise<{ cupon?: string | null; error?: string }> {
+  const supabase = crearClienteServidor();
+  const { data, error } = await supabase.rpc('admin_marcar_contactado', { p_carrito: id, p_con_cupon: conCupon });
+  if (error) return { error: error.message };
+  revalidatePath('/admin/carritos');
+  return { cupon: (data as string | null) ?? null };
 }

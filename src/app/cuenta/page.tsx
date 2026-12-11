@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgePercent, ChevronRight, FileText, LogOut, Package, Ruler, ShieldCheck, Store, Truck } from 'lucide-react';
+import { BadgePercent, ChevronRight, FileText, LogOut, Package, Ruler, ShieldCheck, Store, Truck, Sparkles } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_PAGO, nombrePlan } from '@/lib/catalogo';
@@ -45,6 +45,18 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
                 : user.user_metadata?.plan_elegido
                   ? `Terminá tu registro de vendedor (plan ${nombrePlan(user.user_metadata.plan_elegido)})`
                   : 'Registrate como vendedor en 2 minutos'}
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-carbon-300" />
+        </Link>
+        <Link href="/cuenta/club" className="tarjeta flex items-center gap-3 p-4">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold text-violeta">Pasamanos Club</span>
+            <span className="block text-[12px] text-carbon-500">
+              {(perfil as { club_socio?: boolean } | null)?.club_socio ? 'Tus puntos, cupones y tiendas con descuento' : 'Unite gratis: descuentos, cupones y puntos'}
             </span>
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />

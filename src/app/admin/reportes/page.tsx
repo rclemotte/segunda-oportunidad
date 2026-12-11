@@ -19,21 +19,27 @@ const PROMOS: Record<string, string> = {
   progresivo: 'Varias prendas (Multiplica)',
   monto: 'Por monto de compra',
   individual: 'Descuento propio de la prenda',
+  campana: 'Campaña flash o liquidación',
+  club: 'Descuento de socios del Club',
+  cupon: 'Con cupón',
+  puntos: 'Pagado en parte con puntos',
   aporte: 'Con aporte de Pasamanos',
   sin_descuento: 'Sin ningún descuento',
 };
 
 type Resumen = Record<
   | 'pedidos' | 'compras' | 'compradores' | 'ventas' | 'bruto' | 'dv' | 'dm' | 'dp' | 'comision' | 'comision_neta' | 'procesamiento'
-  | 'margen' | 'prendas' | 'con_desc' | 'sin_desc' | 'ticket_con' | 'ticket_sin' | 'prendas_con' | 'prendas_sin',
+  | 'margen' | 'cupones' | 'puntos' | 'club' | 'prendas' | 'con_desc' | 'sin_desc' | 'ticket_con' | 'ticket_sin' | 'prendas_con' | 'prendas_sin',
   number
 >;
 type Promo = { promo: string; pedidos: number; ventas: number; ticket: number; prendas: number; dv: number; dp: number; comision: number; margen: number };
-type Carritos = { creados: number; comprados: number; vaciados: number; abandonados: number; activos: number; valor_abandonado: number };
-type Reporte = { resumen: Resumen; promos: Promo[]; carritos: Carritos; recurrentes: { total: number; recurrentes: number }; abandono_horas: number };
+type Carritos = { creados: number; comprados: number; vaciados: number; abandonados: number; activos: number; valor_abandonado: number; contactados?: number; recuperados?: number };
+type Reporte = { resumen: Resumen; promos: Promo[]; carritos: Carritos; recurrentes: { total: number; recurrentes: number }; abandono_horas: number;
+  club?: { socios: number; whatsapp: number }; puntos?: { ganados: number; usados: number; vigentes: number } };
 
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
 const n = (x: unknown) => Number(x) || 0;
+const mil = (x: number) => x.toLocaleString('es-PY').replace(/,/g, '.');
 
 /** Admin → Reportes (spec §16): ¿las promociones suben las ventas y la rentabilidad? */
 export default async function Reportes({ searchParams }: { searchParams: { periodo?: string } }) {
@@ -51,7 +57,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
 
   const { data, error } = await supabase.rpc('admin_reporte_promos', { p_desde: desde.toISOString(), p_hasta: hasta.toISOString() });
   if (error) {
-    return <Aviso tipo="alerta">No se pudo armar el reporte: falta correr la migración 0035 en Supabase. ({error.message})</Aviso>;
+    return <Aviso tipo="alerta">No se pudo armar el reporte: falta correr la migración 0035/0036 en Supabase. ({error.message})</Aviso>;
   }
   const r = data as Reporte;
   const s = r.resumen;
@@ -167,6 +173,22 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
         )}
       </section>
 
+      {r.club && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-extrabold text-violeta">Club, cupones y puntos</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Kpi titulo="Socios del Club" valor={String(n(r.club.socios))} nota={`${n(r.club.whatsapp)} aceptan avisos por WhatsApp`} />
+            <Kpi titulo="Descuento de socios" valor={gs(n(s.club))} nota="lo pagan las tiendas" />
+            <Kpi titulo="Descontado con cupones" valor={gs(n(s.cupones))} nota="de tiendas y de Pasamanos" />
+            <Kpi
+              titulo="Pagado con puntos"
+              valor={gs(n(s.puntos))}
+              nota={`puntos usados ${mil(n(r.puntos?.usados))} · ganados ${mil(n(r.puntos?.ganados))} · vigentes ${mil(n(r.puntos?.vigentes))}`}
+            />
+          </div>
+        </section>
+      )}
+
       <section className="space-y-3">
         <h2 className="text-lg font-extrabold text-violeta">Carritos</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -174,6 +196,13 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
           <Kpi titulo="Carritos abandonados" valor={String(n(c.abandonados))} nota={`${gs(n(c.valor_abandonado))} en prendas · ${pct(n(c.abandonados), cerrados)}`} />
           <Kpi titulo="Vaciados" valor={String(n(c.vaciados))} nota="el comprador quitó todo" />
           <Kpi titulo="Abiertos ahora" valor={String(n(c.activos))} nota={`con cambios en las últimas ${n(r.abandono_horas)} h`} />
+          {c.contactados !== undefined && (
+            <Kpi
+              titulo="Recuperados por WhatsApp"
+              valor={String(n(c.recuperados))}
+              nota={`${n(c.contactados)} contactados · ${pct(n(c.recuperados), n(c.contactados))} compraron`}
+            />
+          )}
         </div>
         <form action={guardarHorasAbandono} className="tarjeta flex flex-wrap items-end gap-3 p-4">
           <label className="block">
