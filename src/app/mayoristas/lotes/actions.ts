@@ -40,3 +40,10 @@ export async function cancelarPedidoLote(id: string): Promise<{ error?: string }
   revalidatePath('/mayoristas/lotes', 'layout');
   return { error: error?.message };
 }
+
+export async function confirmarRecepcionLote(id: string, conforme: boolean, nota: string) {
+  const { supabase } = await requerirSesion('/mayoristas/lotes/pedidos');
+  const { error } = await supabase.rpc('confirmar_recepcion_lote', { p_pedido: id, p_conforme: conforme, p_nota: nota || null });
+  revalidatePath('/mayoristas/lotes/pedidos');
+  return { error: error?.message };
+}
