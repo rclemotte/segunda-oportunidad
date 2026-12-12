@@ -6,6 +6,7 @@ import { nombreCategoria } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { MODALIDADES_COMPRA, nombreMercaderia, type LoteCatalogo } from '@/lib/lotes';
 import { Etiqueta } from '@/components/ui/Etiqueta';
+import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 
@@ -16,7 +17,7 @@ export default async function LotesCatalogo() {
   const { supabase, user } = await obtenerSesion();
   const pasos = [
     { i: Boxes, t: 'Lotes de importadores', d: 'Mercadería nueva, outlet y de temporada pasada, a precio mayorista.' },
-    { i: ClipboardList, t: 'Comprá como te sirva', d: 'El lote entero, un microlote surtido, paquetes armados o eligiendo prendas.' },
+    { i: ClipboardList, t: 'Comprá como te sirva', d: 'El lote entero, un microlote, paquetes armados, eligiendo prendas o sumándote a una compra colectiva.' },
     { i: ShieldCheck, t: 'Composición garantizada', d: 'Antes de pagar ves exactamente qué incluye tu pedido.' },
     { i: Truck, t: 'Te lo enviamos', d: 'El proveedor lo prepara y Multienvíos te lo lleva. Pasamanos intermedia todo.' },
   ];
@@ -67,6 +68,14 @@ export default async function LotesCatalogo() {
                   {l.disponibles.toLocaleString('es-PY')} de {l.cantidad_total.toLocaleString('es-PY')} disponibles · mínimo {l.compra_minima}
                   {l.fecha_limite ? ` · hasta el ${fecha(l.fecha_limite)}` : ''}
                 </p>
+                {l.colectiva && (
+                  <>
+                    {l.colectiva.por_unidad_gs ? (
+                      <p className="text-[13px]">En compra colectiva: <b className="text-violeta">{gs(l.colectiva.por_unidad_gs)}</b> por unidad</p>
+                    ) : null}
+                    <ProgresoColectiva c={l.colectiva} compacto />
+                  </>
+                )}
                 <p className="flex flex-wrap gap-1 pt-1">
                   {l.modalidades.map((m) => <Etiqueta key={m} tono="violeta">{MODALIDADES_COMPRA[m]?.nombre ?? m}</Etiqueta>)}
                 </p>

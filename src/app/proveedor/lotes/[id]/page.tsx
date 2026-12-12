@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
-import { ESTADOS_LOTE, type Lote, type LoteItem, type Paquete, type Regla } from '@/lib/lotes';
+import { ESTADOS_LOTE, type ColectivaInfo, type Lote, type LoteItem, type Paquete, type Regla } from '@/lib/lotes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { ResumenLote } from '@/components/lotes/ResumenLote';
 import { TablaInventario } from '@/components/lotes/TablaInventario';
 import { VentasLote, type VentaLote } from '@/components/lotes/VentasLote';
+import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { BotonAccion } from '@/app/admin/Boton';
 import { FormLote } from '../FormLote';
 import { miProveedor } from '../../datos';
@@ -27,6 +28,7 @@ export default async function LoteProveedor({ params, searchParams }: { params: 
     supabase.from('lote_reglas').select('*').eq('lote_id', lote.id),
     supabase.rpc('ventas_de_lote', { p_lote: lote.id }),
   ]);
+  const { data: colectiva } = lote.acepta_colectiva ? await supabase.rpc('lote_colectiva', { p_lote: lote.id }) : { data: null };
   const paquetes = (paqs ?? []) as Paquete[];
   const reglas = (regs ?? []) as Regla[];
   const editable = proveedor.estado === 'aprobado' && (lote.estado === 'borrador' || lote.estado === 'rechazado');
@@ -67,6 +69,7 @@ export default async function LoteProveedor({ params, searchParams }: { params: 
         </>
       ) : (
         <>
+          {colectiva && lote.estado !== 'borrador' && <ProgresoColectiva c={colectiva as ColectivaInfo} />}
           <ResumenLote lote={lote} />
           <VentasLote paquetes={paquetes} reglas={reglas} ventas={(ventas ?? []) as VentaLote[]} />
           <TablaInventario items={items} netoLote={lote.neto_unidad_gs} total={count ?? undefined} />

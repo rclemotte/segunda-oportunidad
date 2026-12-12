@@ -132,3 +132,10 @@ export async function cancelarPedidoLoteAdmin(id: string, motivo?: string) {
   refrescar();
   return { error: error?.message };
 }
+
+export async function marcarReintegrado(id: string, nota?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('marcar_reintegrado', { p_pedido: id, p_nota: nota ?? null });
+  refrescar();
+  return { error: error?.message };
+}

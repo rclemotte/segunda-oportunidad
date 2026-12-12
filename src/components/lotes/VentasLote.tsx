@@ -11,6 +11,7 @@ export type VentaLote = {
   estado: PedidoLote['estado'];
   creado_en: string;
   pagado_en: string | null;
+  confirmado?: boolean;
   ciudad: string | null;
   lineas: { cantidad: number; descripcion: string }[];
 };
@@ -43,21 +44,25 @@ export function VentasLote({ paquetes, reglas, ventas }: { paquetes: Paquete[]; 
       <section className="tarjeta space-y-3 p-5 text-sm">
         <h3 className="text-lg font-extrabold text-violeta">Ventas del lote</h3>
         {!ventas.length && <p className="text-carbon-500">Todavía no hay compras.</p>}
-        {ventas.map((v) => (
+        {ventas.map((v) => {
+          const listo = v.estado === 'pagado' && v.confirmado !== false;
+          const est = v.estado === 'pagado' && !listo ? { nombre: 'Pagado · esperando objetivo', tono: 'violeta' as const } : ESTADOS_PEDIDO_LOTE[v.estado];
+          return (
           <div key={v.numero} className="rounded-2xl bg-fondo p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-bold">Pedido #{v.numero} · {MODALIDADES_COMPRA[v.modalidad]?.nombre ?? v.modalidad} · {v.unidades} unidades{v.ciudad ? ` · ${v.ciudad}` : ''}</p>
-              <Etiqueta tono={ESTADOS_PEDIDO_LOTE[v.estado].tono}>{ESTADOS_PEDIDO_LOTE[v.estado].nombre}</Etiqueta>
+              <Etiqueta tono={est.tono}>{est.nombre}</Etiqueta>
             </div>
             <p className="text-carbon-500">
               Recibís {gs(v.neto_gs + v.preparacion_gs)} · {v.pagado_en ? `pagado el ${fechaHora(v.pagado_en)}` : `reservado el ${fechaHora(v.creado_en)}`}
             </p>
             <details className="mt-1">
-              <summary className="cursor-pointer text-[12px] font-bold text-violeta">Qué preparar</summary>
+              <summary className="cursor-pointer text-[12px] font-bold text-violeta">{listo ? 'Qué preparar' : 'Qué incluye (todavía no lo prepares)'}</summary>
               <ul className="mt-1 text-[13px]">{v.lineas.map((l, i) => <li key={i}>{l.cantidad} × {l.descripcion}</li>)}</ul>
             </details>
           </div>
-        ))}
+          );
+        })}
       </section>
     </div>
   );
