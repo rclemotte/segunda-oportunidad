@@ -34,6 +34,13 @@ No hay membresía paga. Unirse y salir del Club es gratis y se hace desde **Mi c
 5. Vencen a los 180 días de estar disponibles. Se usan primero los que vencen antes.
 6. Si una compra se cancela o se devuelve, se anulan los puntos que generó y se devuelven los que se usaron en ella.
 
+## 4 bis. Cupones e invitaciones
+
+1. **Cupones de las tiendas.** Una tienda puede ofrecer cupones para cualquier compradora, solo para la primera compra en su tienda o solo para clientas que ya le compraron, y un cupón personal para la próxima compra que se entrega cuando se recibe un pedido. Los paga la tienda y valen solo en esa tienda, una vez por persona, con las condiciones que indique cada cupón.
+2. **Invitaciones.** Cada usuario tiene un código para invitar. El código de quien invita se carga en los primeros 30 días de la cuenta y antes de la primera compra. Los premios en puntos se otorgan solamente cuando la persona invitada hace su primera compra y cumple las condiciones de la campaña vigente; nunca por registrarse. Los puntos quedan pendientes hasta 7 días después de que se confirma la entrega y se anulan si la compra se cancela o se devuelve.
+3. Si la campaña es de una tienda, la paga esa tienda y los puntos se usan en ella. Si la campaña es de Pasamanos, se paga con el presupuesto de esa campaña y los puntos se usan en cualquier tienda.
+4. No se puede usar el código propio, invitar a otra cuenta de la misma persona ni intercambiar invitaciones entre las mismas personas.
+
 ## 5. Tiendas Club
 
 1. Pueden pedir la entrada al Club las tiendas con Plan Profesional vigente, incluidas las Tiendas Fundadoras y las que usan la prueba gratis. La entrada no es automática: Pasamanos aprueba cada tienda.
@@ -51,11 +58,11 @@ Si un pedido se cancela, el uso del beneficio queda libre otra vez para el compr
 
 ## 7. Uso indebido
 
-Pasamanos puede anular beneficios, puntos o cupones obtenidos con cuentas duplicadas, compras simuladas, autocompras, cancelaciones repetidas o cualquier maniobra para aprovechar el programa de forma indebida, y suspender las cuentas involucradas.
+Pasamanos puede anular beneficios, puntos o cupones obtenidos con cuentas duplicadas, compras simuladas, autocompras, cancelaciones repetidas o cualquier maniobra para aprovechar el programa de forma indebida, y suspender las cuentas involucradas. Cuando una cuenta cancela varios pedidos en poco tiempo, sus puntos quedan en revisión y no se pueden usar hasta que el equipo de Pasamanos los revise.
 
 ## 8. Avisos
 
-Los socios pueden recibir avisos sobre sus beneficios dentro de Pasamanos y por email. Por WhatsApp, solo si lo aceptaron en Mi cuenta. Pueden cambiar esa elección cuando quieran.
+Los socios reciben avisos sobre sus puntos, cupones y promociones de las tiendas donde compraron dentro de Pasamanos y por email. En Mi Club pueden elegir qué avisos recibir y apagar el email. Los avisos de promociones se envían como mucho uno cada 3 días. Por WhatsApp, solo si lo aceptaron. Pueden cambiar esas elecciones cuando quieran.
 
 ## 9. Cambios en el programa
 

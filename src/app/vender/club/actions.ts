@@ -116,3 +116,37 @@ export async function cambiarBeneficio(id: string, accion: 'pausar' | 'activar' 
   revalidatePath('/vender/club');
   return {};
 }
+
+// ── Referidos (0047): campañas "invitá a una amiga" (de la tienda o, desde el admin, de Pasamanos) ──
+export type DatosCampanaReferido = {
+  nombre: string;
+  premio_nuevo_pts: number;
+  premio_invita_pts: number;
+  compra_min_gs: number;
+  presupuesto_pts: number;
+  max_por_invitador: number;
+  hasta: string;
+  pasamanos?: boolean;
+};
+
+export async function guardarCampanaReferido(id: string | null, d: DatosCampanaReferido): Promise<R> {
+  const supabase = crearClienteServidor();
+  const hasta = /^\d{4}-\d{2}-\d{2}$/.test(d.hasta) ? new Date(`${d.hasta}T23:59:59-03:00`).toISOString() : '';
+  const { error } = await supabase.rpc('club_referido_guardar', {
+    p_id: id,
+    p: { ...d, hasta, presupuesto_pts: d.presupuesto_pts || '', max_por_invitador: d.max_por_invitador || '' },
+  });
+  if (error) return { error: /club_referido_guardar|does not exist/.test(error.message) ? 'Falta actualizar la base (migración 0047). Avisá al administrador.' : error.message };
+  revalidatePath('/vender/club');
+  revalidatePath('/admin/club');
+  return {};
+}
+
+export async function activarCampanaReferido(id: string, activo: boolean): Promise<R> {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('club_referido_guardar', { p_id: id, p: { activo } });
+  if (error) return { error: error.message };
+  revalidatePath('/vender/club');
+  revalidatePath('/admin/club');
+  return {};
+}

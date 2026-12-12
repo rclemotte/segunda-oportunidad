@@ -13,6 +13,8 @@ export type Liquidacion = {
   envio_club: number;
   /** Puntos que regaló la tienda (0046), 1 punto = Gs. 1 */
   cashback?: number;
+  /** Puntos de tu campaña de invitaciones (0047) */
+  referidos?: number;
   para_vos: number;
   aporte_pasamanos: number;
   cupon_pasamanos: number;
@@ -55,6 +57,7 @@ export function DetalleLiquidacion({ l }: { l: Liquidacion }) {
         {fila(`Comisión Pasamanos (${n(l.comision_pct)}%)`, n(l.comision))}
         {fila('Envío Club que regalaste', n(l.envio_club))}
         {fila('Puntos Club que regalaste', n(l.cashback))}
+        {fila('Puntos de tu campaña de invitaciones', n(l.referidos))}
         <div className="flex justify-between border-t border-carbon/5 pt-1 text-base font-extrabold text-violeta">
           <dt>Para vos</dt>
           <dd>{gs(n(l.para_vos))}</dd>

@@ -320,13 +320,30 @@ export async function cambiarCampana(id: string, accion: 'pausar' | 'activar' | 
   return {};
 }
 
-export type DatosCuponTienda = { codigo: string; tipo: 'pct' | 'monto'; valor: number; minimoGs: number; hasta: string; usosMax: number; soloClub: boolean };
+export type DatosCuponTienda = {
+  codigo: string;
+  tipo: 'pct' | 'monto';
+  valor: number;
+  minimoGs: number;
+  hasta: string;
+  usosMax: number;
+  soloClub: boolean;
+  /** 0047: para quién es (todas, primera compra en la tienda, clientas que ya compraron) */
+  para?: 'todos' | 'primera_tienda' | 'recurrentes';
+  comprasMin?: number;
+  /** 0047: cupón "para tu próxima compra" que se regala solo al entregar un pedido */
+  proxima?: boolean;
+  diasValidez?: number;
+  emitirDesdeGs?: number;
+};
 
 /** Cupón de la tienda: lo paga la tienda y vale solo para sus prendas */
 export async function crearCuponTienda(d: DatosCuponTienda): Promise<{ error?: string }> {
   const { supabase, user } = await vendedorActual();
   if (!user) return { error: 'Tu sesión expiró.' };
-  const codigo = (d.codigo || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const codigo = d.proxima
+    ? `PROXIMA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
+    : (d.codigo || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
   if (codigo.length < 3 || codigo.length > 30) return { error: 'El código va de 3 a 30 letras o números.' };
   const valor = Math.round(Number(d.valor) || 0);
   if (d.tipo === 'pct' ? valor < 1 || valor > 70 : valor < 1000) return { error: d.tipo === 'pct' ? 'El % va de 1 a 70.' : 'El monto mínimo del cupón es Gs. 1.000.' };
@@ -337,12 +354,21 @@ export async function crearCuponTienda(d: DatosCuponTienda): Promise<{ error?: s
     valor,
     minimo_gs: Math.max(0, Math.round(Number(d.minimoGs) || 0)),
     hasta,
-    usos_max: Number(d.usosMax) > 0 ? Math.round(Number(d.usosMax)) : null,
+    usos_max: !d.proxima && Number(d.usosMax) > 0 ? Math.round(Number(d.usosMax)) : null,
     solo_club: !!d.soloClub,
     vendedor_id: user.id,
     financia: 'vendedor',
     origen: 'tienda',
     creado_por: user.id,
+    ...(d.proxima
+      ? {
+          plantilla: true,
+          dias_validez: Math.min(365, Math.max(1, Math.round(Number(d.diasValidez) || 30))),
+          emitir_desde_gs: Math.max(0, Math.round(Number(d.emitirDesdeGs) || 0)) || null,
+        }
+      : d.para && d.para !== 'todos'
+        ? { para: d.para, compras_min: d.para === 'recurrentes' ? Math.min(50, Math.max(1, Math.round(Number(d.comprasMin) || 1))) : null }
+        : {}),
   });
   if (error) return { error: /duplicate|unique/.test(error.message) ? 'Ese código ya existe. Probá con otro.' : falta0036(error.message) };
   revalidatePath('/vender/multiplica');

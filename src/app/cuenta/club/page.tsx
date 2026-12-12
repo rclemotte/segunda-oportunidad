@@ -6,6 +6,9 @@ import { Titulo } from '@/components/ui/Titulo';
 import { FormClub } from './FormClub';
 import { pts as fmtPts, textoBeneficio } from '@/lib/club';
 import { TuAhorro, type Ahorro } from '@/components/club/TuAhorro';
+import { cookies } from 'next/headers';
+import { Invitar, type MiReferido } from './Invitar';
+import { Avisos } from './Avisos';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pasamanos Club' };
@@ -29,6 +32,10 @@ export default async function Club() {
     supabase.rpc('club_tiendas_detalle', { p_vendedor: null }),
     supabase.rpc('mi_ahorro'),
   ]);
+  // Referidos y avisos (0047; sin la migración no aparecen)
+  const { data: referido } = await supabase.rpc('mi_referido');
+  const sitio = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.pasamanos.com.py').replace(/\/$/, '');
+  const pf = perfil as { avisos_email?: boolean; avisos_puntos?: boolean; avisos_promos?: boolean; avisos_cupones?: boolean } | null;
   const p = ((pts ?? []) as { saldo: number; valor_gs: number; vencen_pronto: number; proximo_vencimiento: string | null; activo: boolean }[])[0];
   const socio = (perfil as { club_socio?: boolean } | null)?.club_socio === true;
   const whatsapp = (perfil as { acepta_whatsapp?: boolean } | null)?.acepta_whatsapp === true;
@@ -60,6 +67,11 @@ export default async function Club() {
               </p>
             )}
           </div>
+          {Number(d.en_revision) > 0 && (
+            <p className="mt-2 rounded-xl bg-white/10 px-3 py-2 text-[12px]">
+              {n(Number(d.en_revision))} puntos están en revisión por cancelaciones seguidas. El equipo de Pasamanos los revisa y te avisa.
+            </p>
+          )}
           {Number(p.vencen_pronto) > 0 && <p className="mt-2 text-[12px] text-lima">{n(Number(p.vencen_pronto))} vencen en los próximos 30 días.</p>}
           {d.tiendas.length > 0 && (
             <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-white/10 px-3 text-[13px]">
@@ -102,6 +114,8 @@ export default async function Club() {
           )}
         </section>
       )}
+
+      {referido && <Invitar r={referido as MiReferido} sitio={sitio} codigoGuardado={cookies().get('pm-ref')?.value ?? ''} />}
 
       {(cupones ?? []).length > 0 && (
         <section className="tarjeta space-y-2 p-5">
@@ -194,6 +208,9 @@ export default async function Club() {
           </ul>
         </section>
       )}
+      {pf && typeof pf.avisos_email === 'boolean' && (
+        <Avisos inicial={{ email: !!pf.avisos_email, puntos: !!pf.avisos_puntos, promos: !!pf.avisos_promos, cupones: !!pf.avisos_cupones }} />
+      )}
     </div>
   );
 }
@@ -215,6 +232,7 @@ type Movimiento = {
 type PuntosDetalle = {
   disponibles: number;
   pendientes: number;
+  en_revision?: number;
   tiendas: { vendedor_id: string | null; alias: string; slug: string | null; disponibles: number; pendientes: number; libera_en: string | null; vence_en: string | null }[];
   reglas: { activo: boolean; canje_pct: number; min_canje: number; compra_min_gs: number; dias_pendiente: number; vence_dias: number; canje_global: boolean };
 };

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { BarChart3, Sparkles } from 'lucide-react';
+import { BarChart3, Sparkles, Ticket } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { planDelVendedor } from '@/lib/planes';
 import { gs, fecha } from '@/lib/format';
@@ -11,6 +11,7 @@ import { SelloClub } from '@/components/SelloClub';
 import { FormSolicitud, type Requisitos } from './FormSolicitud';
 import { MisBeneficios, type UsoBeneficio } from './MisBeneficios';
 import { AntesDespues, type EstadisticasClub } from './AntesDespues';
+import { CampanasReferido, type CampanaReferido } from '@/components/club/CampanasReferido';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis beneficios Club' };
@@ -34,6 +35,9 @@ export default async function ClubTienda() {
     // Antes y después de entrar al Club (0045)
     supabase.rpc('club_estadisticas_tienda', { p_vendedor: null }),
   ]);
+  // Referidos de la tienda (0047; sin la migración no aparece)
+  const { data: campRef } = await supabase.rpc('club_referido_campanas');
+  const campanasRef = (campRef ?? []) as CampanaReferido[];
 
   if (errEstado) {
     return (
@@ -161,6 +165,14 @@ export default async function ClubTienda() {
             tarifas={(tarifas ?? []) as { codigo: string; nombre: string; precio_gs: number }[]}
             puedeCrear={estado === 'aprobada' || estado === 'activa'}
           />
+          {campRef && <CampanasReferido campanas={campanasRef} puedeCrear={estado === 'aprobada' || estado === 'activa'} />}
+          <Link href="/vender/multiplica" className="tarjeta flex items-center gap-3 p-5">
+            <Ticket className="h-6 w-6 shrink-0 text-violeta" />
+            <span className="flex-1">
+              <b className="block text-violeta">Cupones de tu tienda</b>
+              <span className="text-sm text-carbon-500">Para la primera compra en tu tienda, para clientas que vuelven y un cupón automático para la próxima compra.</span>
+            </span>
+          </Link>
         </>
       )}
     </div>
