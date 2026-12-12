@@ -10,6 +10,9 @@ import { linkWhatsapp } from '@/lib/whatsapp';
 import { ESTADOS_ENVIO, INCIDENCIAS, RECORRIDO, diaCorto, linkMapa, nombreEstadoEnvio, puede, puedeEstado, siguientes, type EnvioPanel } from '@/lib/envios';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { actualizarEstado, confirmarPaquete, entregarConCodigo, guardarGuia } from './actions';
+import { reprogramarEnvio } from '@/app/incidencias/actions';
+import { ReportarIncidencia } from '@/components/envios/ReportarIncidencia';
+import { TIPOS_INCIDENCIA } from '@/lib/envios';
 
 const CERRADOS = ['preparando', 'entregado', 'devuelto', 'cancelado'];
 
@@ -49,6 +52,8 @@ export function TarjetaEnvio({
   const [peso, setPeso] = useState(e.paquete.peso_confirmado_kg?.toString() ?? '');
   const [medidas, setMedidas] = useState(e.paquete.dimensiones_confirmadas ?? '');
   const [historial, setHistorial] = useState(false);
+  const [fecha, setFecha] = useState('');
+  const dev = e.tipo === 'devolucion';
   const est = ESTADOS_ENVIO[e.estado];
   const abierto = !CERRADOS.includes(e.estado);
   // Después de una incidencia se sigue desde el último paso normal (y una entrega fallida se puede reintentar)
@@ -122,7 +127,7 @@ export function TarjetaEnvio({
         <p className="font-mono text-lg font-extrabold tracking-wide text-violeta">{e.codigo}</p>
         <Etiqueta tono={est?.tono}>{est?.nombre ?? e.estado}</Etiqueta>
         <Etiqueta tono="gris">{e.modalidad === 'sucursal' ? 'Retiro en sucursal' : 'A domicilio'}</Etiqueta>
-        {e.tipo === 'devolucion' && <Etiqueta tono="alerta">Devolución</Etiqueta>}
+        {dev && <Etiqueta tono="alerta">Devolución: retirar en casa del comprador y llevar al vendedor</Etiqueta>}
         {e.paquete.a_cotizar && <Etiqueta tono="alerta">A cotizar (más de 5 kg)</Etiqueta>}
         {atrasado && <Etiqueta tono="error">Retiro atrasado</Etiqueta>}
         <span className="ml-auto text-[12px] text-carbon-500">
@@ -132,6 +137,17 @@ export function TarjetaEnvio({
         </span>
       </header>
 
+      {(e.incidencias ?? []).length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {e.incidencias!.map((i) => (
+            <li key={i.id} className="flex items-start gap-1 rounded-xl bg-alerta-bg px-3 py-1.5 text-alerta">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span><b>Incidencia #{i.numero} · {TIPOS_INCIDENCIA[i.tipo]?.nombre ?? i.tipo}</b> · {i.descripcion}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {e.estado === 'preparando' ? (
         <p className="mt-2 text-carbon-500">
           El vendedor de {r.ciudad} ({r.departamento}) está armando el paquete para {d.ciudad}. <b>No retirar todavía:</b> la solicitud llega sola cuando lo marque como listo.
@@ -139,7 +155,7 @@ export function TarjetaEnvio({
       ) : (
         <div className="mt-3 grid gap-3 md:grid-cols-3">
           <section className="rounded-2xl bg-fondo p-3">
-            <p className="mb-1 flex items-center gap-1 font-extrabold text-violeta"><Store className="h-4 w-4" /> Retirar en (remitente)</p>
+            <p className="mb-1 flex items-center gap-1 font-extrabold text-violeta"><Store className="h-4 w-4" /> Retirar en (remitente{dev ? ': comprador' : ''})</p>
             <Linea t="Nombre" v={r.nombre} />
             <Linea t="Teléfono" v={r.telefono} />
             <Linea t="Dirección" v={[r.direccion, r.numero].filter(Boolean).join(' ')} />
@@ -156,18 +172,18 @@ export function TarjetaEnvio({
           </section>
 
           <section className="rounded-2xl bg-fondo p-3">
-            <p className="mb-1 flex items-center gap-1 font-extrabold text-violeta"><User className="h-4 w-4" /> Entregar a (destinatario)</p>
+            <p className="mb-1 flex items-center gap-1 font-extrabold text-violeta"><User className="h-4 w-4" /> Entregar a (destinatario{dev ? ': vendedor' : ''})</p>
             <Linea t="Nombre" v={d.nombre} />
             <Linea t="Cédula" v={d.ci} />
             <Linea t="Teléfono" v={d.telefono} />
-            {e.modalidad === 'sucursal' ? (
+            {e.modalidad === 'sucursal' && !dev ? (
               <>
                 <Linea t="Sucursal de destino" v={d.sucursal} />
                 <Linea t="Dirección sucursal" v={d.sucursal_direccion} />
               </>
             ) : (
               <>
-                <Linea t="Dirección" v={d.direccion} />
+                <Linea t="Dirección" v={[d.direccion, (d as { numero?: string | null }).numero].filter(Boolean).join(' ')} />
                 <Linea t="Barrio" v={d.barrio} />
                 <Linea t="Referencia" v={d.referencia} />
               </>
@@ -274,6 +290,17 @@ export function TarjetaEnvio({
                   Confirmar peso
                 </button>
               </>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-violeta/10 pt-3">
+            {e.pedido_id && <ReportarIncidencia pedidoId={e.pedido_id} />}
+            {puedeEstado(subrol, 'retiro_programado') && (
+              <span className="flex items-center gap-2">
+                <input type="date" value={fecha} onChange={(x) => setFecha(x.target.value)} className="campo h-10 w-44" aria-label="Nueva fecha" />
+                <button type="button" disabled={!fecha || pendiente} onClick={() => correr(() => reprogramarEnvio(e.id, fecha, nota), () => setFecha(''))} className="btn-secundario h-10 px-3">
+                  Reprogramar
+                </button>
+              </span>
             )}
           </div>
           {error && <p className="flex items-center gap-1 text-error"><AlertTriangle className="h-4 w-4" /> {error}</p>}

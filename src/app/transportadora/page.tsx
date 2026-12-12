@@ -19,8 +19,15 @@ export default async function PanelTransportadora({ searchParams }: { searchPara
   const hoy = hoyAsuncion();
   const atrasados = todos.filter((e) => estaAtrasado(e, hoy));
   const bandeja = BANDEJAS.find((b) => b.clave === searchParams.b);
+  // Devoluciones: envíos de vuelta (0040) o paquetes devueltos. Incidencias: con caso abierto o extraviados/dañados.
+  const enBandeja = (b: (typeof BANDEJAS)[number], e: (typeof todos)[number]) =>
+    b.clave === 'devoluciones'
+      ? (e.tipo === 'devolucion' && !['entregado', 'cancelado'].includes(e.estado)) || e.estado === 'devuelto'
+      : b.clave === 'incidencias'
+        ? (e.incidencias?.length ?? 0) > 0 || b.estados.includes(e.estado)
+        : b.estados.includes(e.estado);
   const envios =
-    searchParams.b === 'atrasados' ? atrasados : bandeja ? todos.filter((e) => bandeja.estados.includes(e.estado)) : todos.filter((e) => ABIERTOS.includes(e.estado));
+    searchParams.b === 'atrasados' ? atrasados : bandeja ? todos.filter((e) => enBandeja(bandeja, e)) : todos.filter((e) => ABIERTOS.includes(e.estado));
   const { data: sucursales } = await supabase.from('sucursales_envio').select('id, nombre').eq('activo', true).order('orden');
 
   // Fotos del embalaje y evidencias (URLs firmadas por 1 hora)
@@ -40,7 +47,7 @@ export default async function PanelTransportadora({ searchParams }: { searchPara
     const s = p.toString();
     return s ? `?${s}` : '';
   };
-  const cuenta = (estados: string[]) => todos.filter((e) => estados.includes(e.estado)).length;
+  const cuenta = (b: (typeof BANDEJAS)[number]) => todos.filter((e) => enBandeja(b, e)).length;
 
   return (
     <div>
@@ -92,7 +99,7 @@ export default async function PanelTransportadora({ searchParams }: { searchPara
         )}
         {BANDEJAS.map((b) => (
           <Link key={b.clave} href={`/transportadora${qs({ b: b.clave })}`} className={`chip shrink-0 ${searchParams.b === b.clave ? 'chip-activo' : ''}`}>
-            {b.nombre} ({cuenta(b.estados)})
+            {b.nombre} ({cuenta(b)})
           </Link>
         ))}
         <a href={`/transportadora/exportar${qs({})}`} className="chip shrink-0"><Download className="mr-1 h-4 w-4" /> Exportar CSV</a>
