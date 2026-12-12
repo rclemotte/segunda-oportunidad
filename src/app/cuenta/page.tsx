@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgePercent, ChevronRight, FileText, LogOut, MapPin, Package, Ruler, ShieldCheck, Store, Truck, Sparkles } from 'lucide-react';
+import { BadgePercent, Boxes, ChevronRight, FileText, LogOut, MapPin, Package, Ruler, ShieldCheck, Store, Truck, Sparkles } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_PAGO, nombrePlan } from '@/lib/catalogo';
@@ -16,7 +16,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
   const { supabase, user, perfil } = await requerirSesion('/cuenta');
   const { data: trUsuario } = await supabase.from('transportadora_usuarios').select('perfil_id').eq('perfil_id', user.id).eq('activo', true).maybeSingle();
   const esTransportadora = !!trUsuario;
-  const [{ data: compras }, { data: vendedor }, { data: ahorro }] = await Promise.all([
+  const [{ data: compras }, { data: vendedor }, { data: ahorro }, { data: proveedor }] = await Promise.all([
     supabase
       .from('compras')
       .select('id, numero, total_gs, estado_pago, creado_en, pedidos(estado, pedido_items(foto))')
@@ -25,6 +25,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
       .limit(30),
     supabase.from('vendedores').select('alias').eq('perfil_id', user.id).maybeSingle(),
     supabase.rpc('mi_ahorro'),
+    supabase.from('proveedores').select('id').eq('perfil_id', user.id).maybeSingle(),
   ]);
 
   return (
@@ -98,6 +99,16 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
             <span className="block text-[12px] text-carbon-500">
               {perfil?.ciudad ? `${perfil.ciudad} · tus talles y lo que te gusta` : 'Completá tu ubicación y tus talles'}
             </span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-carbon-300" />
+        </Link>
+        <Link href="/proveedor" className="tarjeta flex items-center gap-3 p-4">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lavanda text-violeta">
+            <Boxes className="h-5 w-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold text-violeta">{proveedor ? 'Panel de proveedor' : '¿Tenés mercadería por mayor?'}</span>
+            <span className="block text-[12px] text-carbon-500">{proveedor ? 'Tus lotes y liquidaciones' : 'Importadores y distribuidores: liquidá lotes en Pasamanos'}</span>
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>

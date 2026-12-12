@@ -9,7 +9,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
-import { alternarProductoMayorista, guardarEnvioMayorista, guardarProveedor } from './actions';
+import { alternarProductoMayorista, guardarEnvioMayorista } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,23 +107,8 @@ export default async function MayoristasAdmin() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="tarjeta space-y-3 p-5">
           <h2 className="text-lg font-extrabold text-violeta">Proveedores</h2>
-          <p className="text-[13px] text-carbon-500">Solo los ve el admin. Los revendedores nunca ven proveedor ni costo.</p>
-          {proveedores.length > 0 && (
-            <ul className="divide-y divide-carbon/5 text-sm">
-              {proveedores.map((p) => (
-                <li key={p.id} className="flex justify-between py-2">
-                  <span><b>{p.nombre}</b> <span className="text-carbon-500">{p.contacto}</span></span>
-                  {p.consignacion && <Etiqueta tono="violeta">Consignación</Etiqueta>}
-                </li>
-              ))}
-            </ul>
-          )}
-          <form action={guardarProveedor} className="grid gap-2 sm:grid-cols-2">
-            <input name="nombre" className="campo" placeholder="Nombre" required maxLength={80} />
-            <input name="contacto" className="campo" placeholder="Contacto (celular, Instagram…)" maxLength={120} />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="consignacion" defaultChecked /> En consignación</label>
-            <button className="btn-secundario h-12 px-4">Agregar proveedor</button>
-          </form>
+          <p className="text-[13px] text-carbon-500">Solo los ve el admin. Los revendedores nunca ven proveedor ni costo. {proveedores.length} cargados.</p>
+          <Link href="/admin/mayoristas/proveedores" className="btn-secundario h-11 px-4 text-sm">Ver y agregar proveedores</Link>
         </section>
         <section className="tarjeta space-y-3 p-5">
           <h2 className="text-lg font-extrabold text-violeta">Envío</h2>

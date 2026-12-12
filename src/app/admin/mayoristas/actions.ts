@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requerirAdmin, requerirLogistica } from '@/lib/sesion';
+import { PARAMS_PRECIO_LOTES } from '@/lib/lotes';
 
 export type DatosProducto = {
   id?: string;
@@ -80,4 +81,30 @@ export async function avanzarPedidoMayorista(id: string, estado: string, motivo?
   const { error } = await supabase.rpc('avanzar_pedido_mayorista', { p_pedido: id, p_estado: estado, p_motivo: motivo ?? null });
   refrescar();
   return { error: error?.message };
+}
+
+// ── Remates y liquidaciones (0048) ─────────────────────────────
+export async function revisarProveedor(id: string, estado: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('revisar_proveedor', { p_id: id, p_estado: estado, p_motivo: motivo ?? null });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function revisarLote(id: string, estado: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('revisar_lote', { p_lote: id, p_estado: estado, p_motivo: motivo ?? null });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function guardarPreciosLotes(form: FormData) {
+  const { supabase } = await requerirAdmin();
+  const filas = PARAMS_PRECIO_LOTES.map(({ clave }) => {
+    const t = String(form.get(clave) ?? '').trim();
+    const valor = clave.endsWith('_pct') ? Number(t.replace(',', '.')) : Number(t.replace(/\D/g, ''));
+    return { clave, valor: Number.isFinite(valor) ? Math.max(0, Math.min(valor, clave.endsWith('_pct') ? 90 : 100000000)) : 0 };
+  });
+  await supabase.from('ajustes').upsert(filas);
+  refrescar();
 }
