@@ -25,9 +25,11 @@ export type ParamsBusqueda = {
   club_min?: string;
   /** Ciudad del vendedor */
   ciudad?: string;
+  /** Acceso anticipado Club (0044): '1' = solo prendas que hoy son solo para socios */
+  anticipado?: string;
 };
 
-export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'vendedor', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo', 'club', 'club_min', 'ciudad'];
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'vendedor', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo', 'club', 'club_min', 'ciudad', 'anticipado'];
 
 export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
   const p = new URLSearchParams();

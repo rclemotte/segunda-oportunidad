@@ -21,13 +21,15 @@ export default async function ClubTienda() {
   if (!v) redirect('/vender');
   const { codigo, comision } = await planDelVendedor(supabase, v);
 
-  const [{ data: estadoRpc, error: errEstado }, { data: req }, { data: solicitud }, { data: beneficios }, { data: usos }, { data: prendas }] = await Promise.all([
+  const [{ data: estadoRpc, error: errEstado }, { data: req }, { data: solicitud }, { data: beneficios }, { data: usos }, { data: prendas }, { data: tarifas }] = await Promise.all([
     supabase.rpc('club_estado_tienda', { p_vendedor: user.id }),
     supabase.rpc('club_requisitos', { p_vendedor: user.id }),
     supabase.from('club_solicitudes').select('estado, motivo, creado_en, revisado_en, ruc, razon_social').eq('vendedor_id', user.id).order('creado_en', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('club_beneficios').select('*').eq('vendedor_id', user.id).order('creado_en', { ascending: false }),
     supabase.from('club_beneficio_usos').select('beneficio_id, monto_gs, comprador_id, pedidos(subtotal_gs)').eq('vendedor_id', user.id).eq('estado', 'usado').limit(5000),
     supabase.from('catalogo').select('id, titulo, talle, precio_gs, categoria').eq('vendedor_id', user.id).eq('estado', 'activa').order('publicada_en', { ascending: false }).limit(500),
+    // Entregas con precio fijo: las únicas donde la tienda puede regalar o bajar el envío (0044)
+    supabase.from('tarifas_envio').select('codigo, nombre, precio_gs').eq('activo', true).eq('precio_variable', false).gt('precio_gs', 0).order('orden'),
   ]);
 
   if (errEstado) {
@@ -60,7 +62,7 @@ export default async function ClubTienda() {
 
   return (
     <div className="contenedor max-w-2xl space-y-5 pt-4 md:pt-8">
-      <Titulo titulo="Mis beneficios Club" subtitulo="Descuentos exclusivos para los socios de Pasamanos Club" volver="/vender" />
+      <Titulo titulo="Mis beneficios Club" subtitulo="Descuentos, envíos y acceso anticipado para los socios de Pasamanos Club" volver="/vender" />
 
       <section className="rounded-3xl bg-violeta p-5 text-white">
         <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +132,7 @@ export default async function ClubTienda() {
                 <Dato titulo="Ventas con Club" valor={gs(total.ventas)} />
                 <Dato titulo="Pedidos" valor={String(total.usos)} />
                 <Dato titulo="Compradores Club" valor={String(compradoresClub)} />
-                <Dato titulo="Descuentos que diste" valor={gs(total.descuento)} />
+                <Dato titulo="Descuentos y envíos que diste" valor={gs(total.descuento)} />
               </div>
               <p className="mt-3 text-[12px] text-carbon-500">Ticket promedio con Club: {gs(Math.round(total.ventas / total.usos))}. Las estadísticas completas llegan en la próxima actualización.</p>
             </section>
@@ -146,6 +148,7 @@ export default async function ClubTienda() {
               categoria: p.categoria,
             }))}
             comisionPct={comision}
+            tarifas={(tarifas ?? []) as { codigo: string; nombre: string; precio_gs: number }[]}
             puedeCrear={estado === 'aprobada' || estado === 'activa'}
           />
         </>

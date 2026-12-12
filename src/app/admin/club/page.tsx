@@ -49,7 +49,7 @@ export default async function ClubAdmin() {
         <Kpi titulo="Socios del Club" valor={String(n(r.socios))} nota={`${n(r.socios_mes)} nuevos este mes`} />
         <Kpi titulo="Tiendas Club" valor={String(n(r.tiendas_aprobadas))} nota={`${n(r.tiendas_activas)} con beneficio corriendo · ${n(r.tiendas_vencidas)} con plan vencido`} />
         <Kpi titulo="Ventas con Club" valor={gs(n(r.ventas_club_gs))} nota={`${n(r.pedidos_club)} pedidos`} />
-        <Kpi titulo="Descuentos Club" valor={gs(n(r.descuento_club_gs))} nota="Todo lo pagan las tiendas · Pasamanos Gs. 0" />
+        <Kpi titulo="Descuentos y envíos Club" valor={gs(n(r.descuento_club_gs) + n(r.envio_club_gs))} nota={`${gs(n(r.envio_club_gs))} en envíos · todo lo pagan las tiendas, Pasamanos Gs. 0`} />
       </div>
 
       <section className="tarjeta p-5">
@@ -187,5 +187,14 @@ export default async function ClubAdmin() {
 }
 
 function alcance(b: BeneficioClub) {
+  if (b.tipo.startsWith('envio')) {
+    const donde = [b.departamentos?.join(', '), b.ciudades?.join(', ')].filter(Boolean).join(' · ');
+    return `${b.metodos?.length ? b.metodos.map(nombreEntrega).join(', ') : 'todas las entregas con tarifa fija'}${donde ? ` · ${donde}` : ''}`;
+  }
+  if (b.tipo === 'anticipado') return b.prendas?.length ? `${b.prendas.length} productos elegidos` : b.categorias?.length ? `nuevos de ${b.categorias.map(nombreCategoria).join(', ')}` : 'todo lo nuevo de la tienda';
   return b.prendas?.length ? `${b.prendas.length} productos` : b.categorias?.length ? b.categorias.map(nombreCategoria).join(', ') : 'toda la tienda';
+}
+
+function nombreEntrega(codigo: string) {
+  return codigo === 'multienvios_domicilio' ? 'Multienvíos a domicilio' : codigo === 'multienvios_sucursal' ? 'Multienvíos a sucursal' : codigo.replace(/_/g, ' ');
 }

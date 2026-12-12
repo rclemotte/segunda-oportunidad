@@ -1,3 +1,4 @@
+import type { TipoBeneficio } from './club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Prenda, Tienda } from '@/lib/tipos';
 import { COLORES, GENEROS_PERFIL, tienePreferencias, type Preferencias } from '@/lib/catalogo';
@@ -29,6 +30,8 @@ export type FiltrosCatalogo = {
   clubMinPct?: number;
   /** Ciudad del vendedor (texto, sin distinguir mayúsculas) */
   ciudad?: string;
+  /** Solo prendas en acceso anticipado Club (0044) */
+  anticipado?: boolean;
   limite?: number;
 };
 
@@ -75,6 +78,7 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.genero === 'ninos') consulta = consulta.eq('genero', 'ninos');
   if (f.club) consulta = consulta.eq('tienda_club', true);
   if (f.clubMinPct) consulta = consulta.eq('club_tipo', 'pct').gte('club_valor', f.clubMinPct);
+  if (f.anticipado) consulta = consulta.gt('club_anticipado_hasta', new Date().toISOString());
   if (f.ciudad) consulta = consulta.ilike('vendedor_ciudad', escaparLike(f.ciudad.trim()));
   if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
   if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
@@ -254,7 +258,7 @@ export type TiendaClub = {
   verificada: boolean;
   destacada: boolean;
   prendas_activas: number;
-  beneficios: { id: string; nombre: string; descripcion: string; tipo: 'pct' | 'monto'; valor: number; minimo_gs: number; tope_gs: number | null; hasta: string | null; prendas: number; categorias: string[] | null; acumula_multiplica: boolean }[];
+  beneficios: { id: string; nombre: string; descripcion: string; tipo: TipoBeneficio; valor: number; minimo_gs: number; tope_gs: number | null; hasta: string | null; prendas: number; categorias: string[] | null; acumula_multiplica: boolean; departamentos?: string[] | null; ciudades?: string[] | null }[];
 };
 
 /** Tiendas Club con sus beneficios corriendo (0043). Destacadas primero. Sin la migración, lista vacía. */

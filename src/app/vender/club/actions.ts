@@ -3,13 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
-import { CLUB_CONDICIONES_VERSION } from '@/lib/club';
+import { CLUB_CONDICIONES_VERSION, type TipoBeneficio } from '@/lib/club';
 
 type R = { error?: string };
 
 const falta0043 = (m: string) =>
-  /club_solicitar|club_guardar_beneficio|club_cambiar_beneficio|club_beneficios|function .* does not exist/i.test(m)
-    ? 'Falta actualizar la base (migración 0043). Avisá al administrador.'
+  /club_solicitar|club_guardar_beneficio|club_cambiar_beneficio|club_beneficios|tipo_check|function .* does not exist/i.test(m)
+    ? 'Falta actualizar la base (migraciones 0043 y 0044). Avisá al administrador.'
     : m;
 
 /** Pedido de entrada a Pasamanos Club (solo Plan Profesional; lo aprueba el admin) */
@@ -44,8 +44,12 @@ export async function solicitarClub(d: { ruc: string; razonSocial: string; mensa
 export type DatosBeneficio = {
   nombre: string;
   descripcion: string;
-  tipo: 'pct' | 'monto';
+  tipo: TipoBeneficio;
   valor: number;
+  /** Solo envío (0044): formas de entrega, departamentos y ciudades; vacío = todas */
+  metodos: string[];
+  departamentos: string[];
+  ciudades: string[];
   prendas: string[];
   categorias: string[];
   minimo_gs: number;
@@ -76,6 +80,9 @@ export async function guardarBeneficio(id: string | null, d: DatosBeneficio): Pr
       valor: d.tipo === 'pct' ? Number(d.valor) || 0 : n(d.valor),
       prendas: d.prendas,
       categorias: d.categorias,
+      metodos: d.metodos,
+      departamentos: d.departamentos,
+      ciudades: d.ciudades,
       minimo_gs: n(d.minimo_gs),
       tope_gs: n(d.tope_gs),
       desde: inicioDia(d.desde),

@@ -42,6 +42,12 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
               {camp.tipo ? `${NOMBRE_CAMPANA[camp.tipo]} ` : ''}−{rebaja}%
             </span>
           )}
+          {/* Acceso anticipado Club (0044): solo socios hasta que se libere */}
+          {!vendida && prenda.club_anticipado_hasta && new Date(prenda.club_anticipado_hasta).getTime() > Date.now() && (
+            <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-violeta px-2.5 py-1 text-[11px] font-bold text-lima">
+              <Sparkles className="h-3 w-3" /> Anticipado Club
+            </span>
+          )}
           {vendida && (
             <span className="absolute left-2 top-2 rounded-full bg-carbon px-2.5 py-1 text-[11px] font-bold text-white">
               {prenda.estado === 'reservada' ? 'Reservada' : prenda.estado === 'vendida' ? 'Vendida' : 'No disponible'}

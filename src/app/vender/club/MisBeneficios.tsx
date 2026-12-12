@@ -2,15 +2,18 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calculator, Loader2, Pause, Pencil, Play, Plus, Search, Sparkles, Trash2, Truck, X } from 'lucide-react';
+import { Calculator, Clock, Loader2, Pause, Pencil, Percent, Play, Plus, Search, Sparkles, Trash2, Truck, X } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
-import { CATEGORIAS, nombreCategoria } from '@/lib/catalogo';
+import { CATEGORIAS, DEPARTAMENTOS, nombreCategoria } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
-import { estadoBeneficio, simularVenta, textoBeneficio, type BeneficioClub } from '@/lib/club';
+import { envioQuePagaLaTienda, esEnvio, estadoBeneficio, simularVenta, textoBeneficio, type BeneficioClub, type TipoBeneficio } from '@/lib/club';
 import { cambiarBeneficio, guardarBeneficio, type DatosBeneficio } from './actions';
 
 export type UsoBeneficio = { usos: number; descuento: number; ventas: number; compradores: number };
 type PrendaMin = { id: string; titulo: string; talle: string; precio: number; categoria: string };
+export type TarifaFija = { codigo: string; nombre: string; precio_gs: number };
+type Clase = 'descuento' | 'envio' | 'anticipado';
+const claseDe = (t: string): Clase => (esEnvio(t) ? 'envio' : t === 'anticipado' ? 'anticipado' : 'descuento');
 
 /** Más de esto pasa por el admin (ajustes.club_aprobacion_pct) */
 const LIMITE_APROBACION = 40;
@@ -25,12 +28,14 @@ export function MisBeneficios({
   prendas,
   comisionPct,
   puedeCrear,
+  tarifas,
 }: {
   beneficios: BeneficioClub[];
   stats: Record<string, UsoBeneficio>;
   prendas: PrendaMin[];
   comisionPct: number;
   puedeCrear: boolean;
+  tarifas: TarifaFija[];
 }) {
   const [editando, setEditando] = useState<BeneficioClub | 'nuevo' | null>(beneficios.length ? null : puedeCrear ? 'nuevo' : null);
   const [error, setError] = useState('');
@@ -66,6 +71,7 @@ export function MisBeneficios({
           inicial={editando === 'nuevo' ? null : editando}
           prendas={prendas}
           comisionPct={comisionPct}
+          tarifas={tarifas}
           onCerrar={() => setEditando(null)}
         />
       )}
@@ -86,7 +92,7 @@ export function MisBeneficios({
                   </p>
                   <p className="text-sm font-bold text-carbon">{textoBeneficio(b)}</p>
                   <p className="text-[12px] text-carbon-500">
-                    {b.prendas?.length ? `${b.prendas.length} productos` : b.categorias?.length ? b.categorias.map(nombreCategoria).join(', ') : 'Toda la tienda'}
+                    {alcanceTexto(b, tarifas)}
                     {b.tope_gs ? ` · tope ${gs(b.tope_gs)} por pedido` : ''}
                     {b.hasta ? ` · hasta el ${new Date(b.hasta).toLocaleDateString('es-PY')}` : ''}
                     {b.por_comprador ? ` · ${b.por_comprador} ${b.por_comprador === 1 ? 'vez' : 'veces'} por comprador` : ''}
@@ -96,7 +102,7 @@ export function MisBeneficios({
                   {b.motivo && (b.estado === 'rechazada' || b.estado === 'pausada') && <p className="mt-1 text-[12px] font-semibold text-error">Pasamanos: {b.motivo}</p>}
                   {st && (
                     <p className="mt-1 text-[12px] text-carbon-500">
-                      {st.usos} {st.usos === 1 ? 'pedido' : 'pedidos'} · {st.compradores} compradores · ventas {gs(st.ventas)} · descuentos {gs(st.descuento)}
+                      {st.usos} {st.usos === 1 ? 'pedido' : 'pedidos'} · {st.compradores} compradores · ventas {gs(st.ventas)} · {esEnvio(b.tipo) ? 'envíos pagados' : 'descuentos'} {gs(st.descuento)}
                       {b.presupuesto_gs ? ` · queda ${gs(Math.max(0, b.presupuesto_gs - st.descuento))}` : ''}
                     </p>
                   )}
@@ -132,10 +138,26 @@ export function MisBeneficios({
   );
 }
 
-function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial: BeneficioClub | null; prendas: PrendaMin[]; comisionPct: number; onCerrar: () => void }) {
+function FormBeneficio({
+  inicial: b,
+  prendas,
+  comisionPct,
+  tarifas,
+  onCerrar,
+}: {
+  inicial: BeneficioClub | null;
+  prendas: PrendaMin[];
+  comisionPct: number;
+  tarifas: TarifaFija[];
+  onCerrar: () => void;
+}) {
+  const [clase, setClase] = useState<Clase>(claseDe(b?.tipo ?? 'pct'));
   const [nombre, setNombre] = useState(b?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(b?.descripcion ?? '');
-  const [tipo, setTipo] = useState<'pct' | 'monto'>(b?.tipo ?? 'pct');
+  const [tipo, setTipo] = useState<TipoBeneficio>(b?.tipo ?? 'pct');
+  const [metodos, setMetodos] = useState<string[]>(b?.metodos ?? []);
+  const [deptos, setDeptos] = useState<string[]>(b?.departamentos ?? []);
+  const [ciudades, setCiudades] = useState((b?.ciudades ?? []).join(', '));
   const [valor, setValor] = useState(b ? String(b.valor) : '10');
   const [minimo, setMinimo] = useState(b?.minimo_gs ? String(b.minimo_gs) : '');
   const [tope, setTope] = useState(b?.tope_gs ? String(b.tope_gs) : '');
@@ -156,15 +178,23 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
   const [pendiente, start] = useTransition();
   const router = useRouter();
 
-  const v = tipo === 'pct' ? Number(valor.replace(',', '.')) || 0 : parseGs(valor);
+  const enGs = tipo === 'monto' || tipo === 'envio_fijo';
+  const v = tipo === 'envio_gratis' ? 100 : enGs ? parseGs(valor) : Number(valor.replace(',', '.')) || 0;
   const min = parseGs(minimo);
-  const necesitaAprobacion = tipo === 'pct' ? v > LIMITE_APROBACION : min <= 0 || v * 100 > min * LIMITE_APROBACION;
+  const necesitaAprobacion = tipo === 'pct' ? v > LIMITE_APROBACION : tipo === 'monto' ? min <= 0 || v * 100 > min * LIMITE_APROBACION : false;
+
+  function cambiarClase(c: Clase) {
+    setClase(c);
+    setTipo(c === 'envio' ? 'envio_gratis' : c === 'anticipado' ? 'anticipado' : 'pct');
+    setValor(c === 'anticipado' ? '24' : c === 'envio' ? '' : '10');
+  }
 
   // Simulador: una venta de ejemplo (por defecto la compra mínima o Gs. 300.000)
   const [venta, setVenta] = useState('');
   const [multi, setMulti] = useState('');
   const ventaN = parseGs(venta) || Math.max(min, 300000);
   const sim = simularVenta({ venta: ventaN, multiplica: parseGs(multi), tipo, valor: v, minimo: min, tope: parseGs(tope), comisionPct });
+  const tarifasSim = metodos.length ? tarifas.filter((t) => metodos.includes(t.codigo)) : tarifas;
 
   const filtradas = useMemo(() => {
     const t = busca.trim().toLowerCase();
@@ -177,8 +207,11 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
       descripcion,
       tipo,
       valor: v,
-      prendas: alcance === 'productos' ? elegidas : [],
-      categorias: alcance === 'categorias' ? categorias : [],
+      metodos: clase === 'envio' ? metodos : [],
+      departamentos: clase === 'envio' ? deptos : [],
+      ciudades: clase === 'envio' ? ciudades.split(',').map((c) => c.trim()).filter(Boolean) : [],
+      prendas: clase !== 'envio' && alcance === 'productos' ? elegidas : [],
+      categorias: clase !== 'envio' && alcance === 'categorias' ? categorias : [],
       minimo_gs: min,
       tope_gs: parseGs(tope),
       desde,
@@ -190,14 +223,14 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
       acumula_individual: acIndiv,
       acumula_club: acClub,
     };
-    if (alcance === 'productos' && !elegidas.length) return setError('Elegí al menos un producto.');
-    if (alcance === 'categorias' && !categorias.length) return setError('Elegí al menos una categoría.');
+    if (clase !== 'envio' && alcance === 'productos' && !elegidas.length) return setError('Elegí al menos un producto.');
+    if (clase !== 'envio' && alcance === 'categorias' && !categorias.length) return setError('Elegí al menos una categoría.');
     start(async () => {
       setError('');
       setOk('');
       const r = await guardarBeneficio(b?.id ?? null, d);
       if (r.error) return setError(r.error);
-      setOk(r.estado === 'pendiente' ? 'Guardado. Como supera el 40%, lo revisa Pasamanos antes de que empiece a correr.' : 'Guardado: ya está corriendo para los socios.');
+      setOk(r.estado === 'pendiente' ? 'Guardado. Como supera el 40%, lo revisa Pasamanos antes de que empiece a correr.' : r.estado === 'pausada' ? 'Guardado (sigue pausado).' : 'Guardado: ya está corriendo para los socios.');
       router.refresh();
       setTimeout(onCerrar, 1500);
     });
@@ -224,10 +257,27 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
       </div>
 
       <div>
+        <p className="etiqueta-campo">Tipo de beneficio</p>
+        <div className="flex flex-wrap gap-2">
+          {([
+            ['descuento', 'Descuento en el precio', Percent],
+            ['envio', 'Envío para socios', Truck],
+            ['anticipado', 'Acceso anticipado', Clock],
+          ] as const).map(([c, txt, Icono]) => (
+            <button key={c} type="button" onClick={() => cambiarClase(c)} className={`chip ${clase === c ? 'chip-activo' : ''}`}>
+              <Icono className="h-4 w-4" /> {txt}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {clase === 'descuento' && (
+        <>
+      <div>
         <p className="etiqueta-campo">Tipo de descuento</p>
         <div className="flex gap-2">
           {(['pct', 'monto'] as const).map((t) => (
-            <button key={t} type="button" onClick={() => setTipo(t)} className={`chip ${tipo === t ? 'chip-activo' : ''}`}>
+            <button key={t} type="button" onClick={() => { setTipo(t); setValor(t === 'pct' ? '10' : ''); }} className={`chip ${tipo === t ? 'chip-activo' : ''}`}>
               {t === 'pct' ? 'Porcentaje (%)' : 'Monto fijo (Gs.)'}
             </button>
           ))}
@@ -257,12 +307,102 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
         )}
       </div>
 
+        </>
+      )}
+      {clase === 'envio' && (
+        <>
       <div>
-        <p className="etiqueta-campo">¿En qué productos?</p>
+        <p className="etiqueta-campo">Qué le das al socio</p>
         <div className="flex flex-wrap gap-2">
           {([
-            ['todo', 'Toda la tienda'],
-            ['categorias', 'Por categoría'],
+            ['envio_gratis', 'Envío gratis'],
+            ['envio_fijo', 'Envío a precio fijo'],
+            ['envio_pct', 'Un % del envío'],
+          ] as const).map(([t, txt]) => (
+            <button key={t} type="button" onClick={() => { setTipo(t); setValor(''); }} className={`chip ${tipo === t ? 'chip-activo' : ''}`}>
+              {txt}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {tipo === 'envio_fijo' && <CampoGs etiqueta="El socio paga" valor={valor} onChange={setValor} placeholder="10.000" />}
+          {tipo === 'envio_pct' && (
+            <label>
+              <span className="etiqueta-campo">Vos pagás</span>
+              <div className="relative">
+                <input className="campo pr-8" inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="50" />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">%</span>
+              </div>
+            </label>
+          )}
+          <CampoGs etiqueta="Compra mínima en tu tienda (opcional)" valor={minimo} onChange={setMinimo} placeholder="150.000" />
+          <CampoGs etiqueta="Tope por pedido (opcional)" valor={tope} onChange={setTope} placeholder="Sin tope" />
+        </div>
+        <p className="mt-1 text-[11px] text-carbon-500">La compra mínima se mide con lo que paga el socio en tu tienda, ya con los descuentos. Bolt, Uber y la entrega en mano no entran: esos se pagan aparte.</p>
+      </div>
+
+      <div>
+        <p className="etiqueta-campo">Formas de entrega (si no elegís ninguna, valen todas)</p>
+        <div className="flex flex-wrap gap-2">
+          {tarifas.map((t) => (
+            <button
+              key={t.codigo}
+              type="button"
+              onClick={() => setMetodos((x) => (x.includes(t.codigo) ? x.filter((y) => y !== t.codigo) : [...x, t.codigo]))}
+              className={`chip ${metodos.includes(t.codigo) ? 'chip-activo' : ''}`}
+            >
+              {t.nombre} · {gs(t.precio_gs)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p className="etiqueta-campo">Solo para envíos a (opcional)</p>
+        <div className="flex flex-wrap gap-2">
+          {DEPARTAMENTOS.map((d) => (
+            <button key={d} type="button" onClick={() => setDeptos((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))} className={`chip ${deptos.includes(d) ? 'chip-activo' : ''}`}>
+              {d}
+            </button>
+          ))}
+        </div>
+        <label className="mt-3 block">
+          <span className="etiqueta-campo">Ciudades (opcional, separadas por coma)</span>
+          <input className="campo" value={ciudades} onChange={(e) => setCiudades(e.target.value.slice(0, 300))} placeholder="Luque, San Lorenzo, Fernando de la Mora" />
+        </label>
+      </div>
+
+        </>
+      )}
+      {clase === 'anticipado' && (
+        <>
+      <div>
+        <p className="etiqueta-campo">Cuánto tiempo son solo para socios</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {[12, 24, 48, 72].map((h) => (
+            <button key={h} type="button" onClick={() => setValor(String(h))} className={`chip ${Number(valor) === h ? 'chip-activo' : ''}`}>
+              {h} horas
+            </button>
+          ))}
+          <input className="campo h-10 w-28 text-sm" inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Horas" />
+          <span className="text-sm text-carbon-500">horas (máx. 168)</span>
+        </div>
+        <p className="mt-2 text-[12px] text-carbon-500">
+          Durante ese tiempo los demás ven la prenda con el aviso &quot;Acceso anticipado Club&quot; y la hora en que se libera, pero solo los socios la pueden comprar.
+          Con &quot;Todo lo nuevo&quot;, cuenta desde que publicás cada prenda; con productos elegidos, desde que empieza el beneficio.
+        </p>
+      </div>
+
+        </>
+      )}
+      {clase !== 'envio' && (
+        <>
+      <div>
+        <p className="etiqueta-campo">{clase === 'anticipado' ? '¿Qué productos?' : '¿En qué productos?'}</p>
+        <div className="flex flex-wrap gap-2">
+          {([
+            ['todo', clase === 'anticipado' ? 'Todo lo nuevo que publique' : 'Toda la tienda'],
+            ['categorias', clase === 'anticipado' ? 'Lo nuevo de algunas categorías' : 'Por categoría'],
             ['productos', 'Productos elegidos'],
           ] as const).map(([k, t]) => (
             <button key={k} type="button" onClick={() => setAlcance(k)} className={`chip ${alcance === k ? 'chip-activo' : ''}`}>
@@ -314,6 +454,8 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
         )}
       </div>
 
+        </>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <label>
           <span className="etiqueta-campo">Empieza (opcional)</span>
@@ -323,6 +465,7 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
           <span className="etiqueta-campo">Termina (opcional)</span>
           <input type="date" className="campo" value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </label>
+        {clase !== 'anticipado' && (<>
         <label>
           <span className="etiqueta-campo">Usos máximos (opcional)</span>
           <input className="campo" inputMode="numeric" value={usos} onChange={(e) => setUsos(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Sin límite" />
@@ -332,18 +475,16 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
           <input className="campo" inputMode="numeric" value={porComprador} onChange={(e) => setPorComprador(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="Sin límite" />
         </label>
         <CampoGs etiqueta="Presupuesto total (opcional)" valor={presupuesto} onChange={setPresupuesto} placeholder="Sin límite" />
+        </>)}
       </div>
 
+      {clase === 'descuento' && (
+        <>
       <div className="space-y-2">
         <p className="etiqueta-campo">Se acumula con</p>
         <Interruptor valor={acMulti} onChange={setAcMulti} texto="Pasamanos Multiplica (descuento por llevar varias)" />
         <Interruptor valor={acIndiv} onChange={setAcIndiv} texto="Productos que ya tienen descuento propio" />
         <Interruptor valor={acClub} onChange={setAcClub} texto="Otros beneficios Club tuyos que también se acumulen" />
-      </div>
-
-      <div className="flex items-start gap-2 rounded-2xl bg-lavanda/50 px-4 py-3 text-[12px] text-violeta">
-        <Truck className="mt-0.5 h-4 w-4 shrink-0" />
-        Envío gratis o con descuento para socios: llega en la próxima actualización del Club.
       </div>
 
       <section className="space-y-3 rounded-2xl bg-fondo p-4">
@@ -364,6 +505,26 @@ function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial
         </dl>
         <p className="text-[11px] text-carbon-500">Ejemplo aproximado, sin envío. El descuento Club lo pagás vos: Pasamanos no lo cubre.</p>
       </section>
+
+        </>
+      )}
+      {clase === 'envio' && (
+        <>
+      <section className="space-y-3 rounded-2xl bg-fondo p-4">
+        <h4 className="flex items-center gap-2 font-extrabold text-violeta">
+          <Calculator className="h-4 w-4" /> Cuánto pagás por cada envío
+        </h4>
+        {!tarifasSim.length && <p className="text-sm text-carbon-500">No hay formas de entrega con precio fijo activas.</p>}
+        <dl className="space-y-1 text-sm">
+          {tarifasSim.map((t) => {
+            const tienda = envioQuePagaLaTienda(tipo, v, t.precio_gs, parseGs(tope));
+            return <Fila key={t.codigo} t={`${t.nombre} (${gs(t.precio_gs)})`} v={`socio ${gs(t.precio_gs - tienda)} · vos ${gs(tienda)}`} />;
+          })}
+        </dl>
+        <p className="text-[11px] text-carbon-500">Un envío por pedido. Lo que pagás se descuenta de lo que cobrás por esa venta; la transportadora cobra lo de siempre y Pasamanos no lo cubre.</p>
+      </section>
+        </>
+      )}
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
@@ -402,4 +563,16 @@ function CampoGs({ etiqueta, valor, onChange, placeholder }: { etiqueta: string;
       </div>
     </label>
   );
+}
+
+function alcanceTexto(b: BeneficioClub, tarifas: TarifaFija[]) {
+  if (esEnvio(b.tipo)) {
+    const entregas = b.metodos?.length ? b.metodos.map((m) => tarifas.find((t) => t.codigo === m)?.nombre ?? m).join(', ') : 'Todas las entregas con precio fijo';
+    const donde = [b.departamentos?.join(', '), b.ciudades?.join(', ')].filter(Boolean).join(' · ');
+    return donde ? `${entregas} · ${donde}` : entregas;
+  }
+  if (b.tipo === 'anticipado') {
+    return b.prendas?.length ? `${b.prendas.length} productos elegidos` : b.categorias?.length ? `Lo nuevo de ${b.categorias.map(nombreCategoria).join(', ')}` : 'Todo lo nuevo que publiques';
+  }
+  return b.prendas?.length ? `${b.prendas.length} productos` : b.categorias?.length ? b.categorias.map(nombreCategoria).join(', ') : 'Toda la tienda';
 }

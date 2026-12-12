@@ -22,6 +22,8 @@ No hay membresía paga. Unirse y salir del Club es gratis y se hace desde **Mi c
 3. Los descuentos se calculan en este orden: precio vigente, descuento propio del producto, Pasamanos Multiplica, beneficio Club y cupones. Cada descuento se calcula sobre lo que queda después del anterior. Los importes se redondean a guaraníes enteros.
 4. No se suman compras de distintas tiendas para alcanzar el beneficio de una tienda.
 5. El beneficio que figura en el pedido al momento de comprar es el que se respeta, aunque después la tienda lo cambie, lo pause o deje el Club.
+6. **Envío para socios.** Una Tienda Club puede regalar el envío, dejarlo a un precio fijo o pagar una parte, con o sin compra mínima y solo para algunas formas de entrega o destinos. Vale para entregas con tarifa fija (no para Bolt, Uber ni otras que se pagan al motorista). Se ve en el paso de entrega antes de pagar. La diferencia la paga la tienda, no la transportadora ni Pasamanos.
+7. **Acceso anticipado.** Una Tienda Club puede reservar sus prendas nuevas, o las que elija, solo para socios durante un tiempo de hasta 7 días. Mientras dure, cualquiera las ve con el aviso y la hora en que se liberan, pero solo los socios las pueden comprar.
 
 ## 4. Puntos
 

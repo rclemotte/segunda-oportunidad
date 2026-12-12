@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpDown, BadgeCheck, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
-import { textoBeneficio } from '@/lib/club';
+import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
 import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { consultarTiendasClub, consultarCatalogo } from '@/lib/consultas';
@@ -138,11 +138,11 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
             {club.beneficios.slice(0, 3).map((b) => (
               <span key={b.id} className="block text-sm">
                 <b>{textoBeneficio(b)}</b>
-                {b.prendas ? ` en ${b.prendas} productos` : b.categorias?.length ? ` en ${b.categorias.map(nombreCategoria).join(', ')}` : ''}
+                {b.tipo !== 'pct' && b.tipo !== 'monto' ? ` · ${alcanceBeneficio(b, nombreCategoria)}` : b.prendas ? ` en ${b.prendas} productos` : b.categorias?.length ? ` en ${b.categorias.map(nombreCategoria).join(', ')}` : ''}
                 {b.descripcion ? <span className="text-white/70"> · {b.descripcion}</span> : null}
               </span>
             ))}
-            <span className="mt-1 block text-[12px] text-white/70">Unite gratis al Club y el descuento se aplica solo en el carrito.</span>
+            <span className="mt-1 block text-[12px] text-white/70">Unite gratis al Club: los beneficios se aplican solos al comprar.</span>
           </span>
         </Link>
       )}

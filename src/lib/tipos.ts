@@ -26,6 +26,8 @@ export type Prenda = {
   club_tipo?: 'pct' | 'monto' | null;
   club_valor?: number | null;
   club_minimo_gs?: number | null;
+  /** Acceso anticipado Club (0044): hasta cuándo solo la pueden comprar socios */
+  club_anticipado_hasta?: string | null;
   fotos: string[];
   estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada' | 'vencida';
   creado_en: string;

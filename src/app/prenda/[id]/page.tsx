@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, Receipt, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, Lock, MapPin, Receipt, ShieldCheck, Sparkles } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
-import { textoBeneficio } from '@/lib/club';
+import { hastaCorto, textoBeneficio } from '@/lib/club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
@@ -47,6 +47,9 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   // El admin ve un atajo para editar la publicación de cualquier vendedor
   const esAdmin = !!user && !esMia && (await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle()).data?.rol === 'admin';
   const sugerencias = await consultarSugerencias(prenda);
+  // Acceso anticipado Club (0044): mientras dure, solo la compran los socios
+  const anticipada = prenda.estado === 'activa' && !!prenda.club_anticipado_hasta && new Date(prenda.club_anticipado_hasta).getTime() > Date.now();
+  const socio = anticipada && !!user && (await supabase.from('perfiles').select('club_socio').eq('id', user.id).maybeSingle()).data?.club_socio === true;
   // Pasamanos Multiplica de la tienda (0033; si la migración no corrió, los escalones de 0031)
   let { data: desc, error: errDesc } = await supabase.rpc('multiplica_tiendas', { p_vendedores: [prenda.vendedor_id] });
   if (errDesc) ({ data: desc } = await supabase.rpc('descuentos_cantidad', { p_vendedores: [prenda.vendedor_id] }));
@@ -137,6 +140,16 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
           </div>
 
           {camp.tipo === 'flash' && camp.hasta && prenda.estado === 'activa' && <CuentaRegresiva hasta={camp.hasta} />}
+
+          {anticipada && (
+            <div className="flex items-center gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+              <Sparkles className="h-5 w-5 shrink-0" />
+              <span className="text-[13px]">
+                <b>Acceso anticipado Club hasta el {hastaCorto(prenda.club_anticipado_hasta!)}</b>
+                <span className="block">{socio || esMia ? 'La estás viendo antes que nadie: solo los socios la pueden comprar ahora.' : 'Hasta entonces solo la pueden comprar los socios de Pasamanos Club.'}</span>
+              </span>
+            </div>
+          )}
 
           {/* Pasamanos Club (0043): beneficio exclusivo de la tienda para socios */}
           {prenda.estado === 'activa' && prenda.tienda_club && prenda.club_tipo && Number(prenda.club_valor) > 0 && (
@@ -255,6 +268,14 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             </Link>
           )}
 
+          {anticipada && !socio && !esMia ? (
+            <div className="space-y-2">
+              <Link href={user ? '/cuenta/club' : `/ingresar?next=${encodeURIComponent(`/prenda/${prenda.id}`)}`} className="btn-primario w-full">
+                <Lock className="h-4 w-4" /> Unite gratis al Club para comprarla ahora
+              </Link>
+              <p className="text-center text-[12px] text-carbon-500">Desde el {hastaCorto(prenda.club_anticipado_hasta!)} la puede comprar cualquiera.</p>
+            </div>
+          ) : (
           <BotonComprar
             prenda={itemCarrito}
             disponible={prenda.estado === 'activa'}
@@ -263,6 +284,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             escalones={aportePm && escalones ? { ...escalones, pct_2: escalones.pct_2 + aportePm.pct_2, pct_3: escalones.pct_3 + aportePm.pct_3, pct_4: (escalones.pct_4 ?? 0) + aportePm.pct_4 } : escalones}
             tienda={prenda.vendedor_alias ? `/tienda/${prenda.vendedor_slug || prenda.vendedor_id}` : null}
           />
+          )}
         </div>
       </div>
 

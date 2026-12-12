@@ -18,6 +18,8 @@ type Pedido = {
   aporte_pasamanos_gs?: number;
   margen_gs?: number | null;
   envio_gs: number;
+  /** Parte del envío que paga la tienda (Club, 0044) */
+  envio_tienda_gs?: number;
   comision_gs: number;
   metodo_envio: string;
   guia: string | null;
@@ -83,7 +85,7 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
               </div>
               <div>
                 <p className="text-[12px] font-bold uppercase text-carbon-500">Montos</p>
-                <p>Prendas {gs(p.subtotal_gs)}{(p.descuento_gs ?? 0) > 0 && ` (con −${gs(p.descuento_gs!)} de descuento de la tienda)`} · envío {gs(p.envio_gs)}</p>
+                <p>Prendas {gs(p.subtotal_gs)}{(p.descuento_gs ?? 0) > 0 && ` (con −${gs(p.descuento_gs!)} de descuento de la tienda)`} · envío {gs(p.envio_gs)}{(p.envio_tienda_gs ?? 0) > 0 && ` (${gs(p.envio_tienda_gs!)} lo paga la tienda por Club)`}</p>
                 <p>Comisión {gs(p.comision_gs)} · al vendedor <b>{gs(p.subtotal_gs - p.comision_gs)}</b></p>
                 {(p.aporte_pasamanos_gs ?? 0) > 0 && (
                   <p>
