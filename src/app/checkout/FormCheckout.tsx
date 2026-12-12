@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bike, Car, Check, Handshake, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
+import { Bike, Car, Check, Coins, Handshake, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
+import { pts } from '@/lib/club';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
@@ -146,7 +147,8 @@ export function FormCheckout({
       });
   }, []);
   useEffect(() => {
-    if (!idsPrendas || (!cupon && !usarPuntos)) {
+    // Siempre: además del cupón y los puntos que usa, dice cuántos puntos gana el socio (0046)
+    if (!idsPrendas) {
       setBen(null);
       setBenListo(true);
       return;
@@ -567,7 +569,7 @@ export function FormCheckout({
                         ? `Usás ${Number(ben?.puntos ?? 0).toLocaleString('es-PY').replace(/,/g, '.')} puntos: −${gs(Number(ben?.puntos_gs ?? 0))}`
                         : usarPuntos && benListo && ben?.puntos_msg
                           ? ben.puntos_msg
-                          : 'Pagás hasta una parte de tu compra con puntos. No se suman a otro descuento de Pasamanos.'}
+                          : 'Hasta el 10% de cada compra de Gs. 100.000 o más, en la tienda que te dio los puntos. 1 punto = Gs. 1.'}
                     </span>
                   </span>
                 </span>
@@ -576,7 +578,7 @@ export function FormCheckout({
             )}
           </section>
 
-          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} ganaPuntos={Number(ben?.gana_puntos ?? 0)} />
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
@@ -594,7 +596,7 @@ export function FormCheckout({
         </div>
       ) : (
         <div className="space-y-5">
-          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} ganaPuntos={Number(ben?.gana_puntos ?? 0)} />
 
           <section className="tarjeta space-y-4 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">
@@ -667,6 +669,7 @@ function Resumen({
   cuponGs = 0,
   puntosGs = 0,
   envioClub = 0,
+  ganaPuntos = 0,
 }: {
   subtotal: number;
   descuento: number;
@@ -678,6 +681,7 @@ function Resumen({
   cuponGs?: number;
   puntosGs?: number;
   envioClub?: number;
+  ganaPuntos?: number;
 }) {
   const tiendas = descuento - cuponGs - puntosGs;
   return (
@@ -718,6 +722,14 @@ function Resumen({
         <span>Total</span>
         <span>{gs(total)}</span>
       </div>
+      {ganaPuntos > 0 && (
+        <p className="flex items-start gap-2 rounded-2xl bg-lavanda/60 px-3 py-2 text-[12px] text-violeta">
+          <Coins className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            <b>Ganás {pts(ganaPuntos)}</b> con esta compra por ser socio del Club. Los podés usar 7 días después de recibirla, en la misma tienda.
+          </span>
+        </p>
+      )}
     </section>
   );
 }
@@ -761,4 +773,6 @@ type Beneficios = {
   cupon_msg: string;
   puntos_msg: string;
   saldo_puntos: number;
+  /** Puntos Club que gana con esta compra (0046) */
+  gana_puntos?: number;
 };

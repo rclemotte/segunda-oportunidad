@@ -16,8 +16,8 @@ export const NOMBRE_ESTADO_CLUB: Record<EstadoClub, string> = {
   vencida: 'Membresía profesional vencida',
 };
 
-/** Tipos de beneficio: descuento sobre el precio (0043), envío que paga la tienda y acceso anticipado (0044) */
-export type TipoBeneficio = 'pct' | 'monto' | 'envio_gratis' | 'envio_fijo' | 'envio_pct' | 'anticipado';
+/** Tipos de beneficio: descuento sobre el precio (0043), envío que paga la tienda y acceso anticipado (0044), cashback en puntos (0046) */
+export type TipoBeneficio = 'pct' | 'monto' | 'envio_gratis' | 'envio_fijo' | 'envio_pct' | 'anticipado' | 'cashback';
 export const esEnvio = (t: string) => t.startsWith('envio');
 export const esDescuento = (t: string) => t === 'pct' || t === 'monto';
 
@@ -57,6 +57,7 @@ export function textoBeneficio(b: { tipo: string; valor: number; minimo_gs?: num
     : b.tipo === 'envio_gratis' ? 'Envío gratis'
     : b.tipo === 'envio_fijo' ? `Envío a ${gs(n)}`
     : b.tipo === 'envio_pct' ? `${n}% OFF en el envío`
+    : b.tipo === 'cashback' ? `${n.toLocaleString('es-PY')}% en puntos`
     : `Acceso anticipado ${n} h`;
   return conMinimo && Number(b.minimo_gs) > 0 ? `${v} desde ${gs(Number(b.minimo_gs))}` : v;
 }
@@ -107,6 +108,10 @@ export function alcanceBeneficio(
     const donde = [...(b.departamentos ?? []), ...(b.ciudades ?? [])];
     return donde.length ? `envíos a ${donde.join(', ')}` : 'envíos a todo el país';
   }
+  if (b.tipo === 'cashback') return 'toda la tienda';
   if (b.tipo === 'anticipado') return nProd ? `${nProd} productos` : b.categorias?.length ? `lo nuevo de ${b.categorias.map(nombreCategoria).join(', ')}` : 'prendas nuevas';
   return nProd ? `${nProd} productos` : b.categorias?.length ? b.categorias.map(nombreCategoria).join(', ') : 'toda la tienda';
 }
+
+/** Puntos Club (0046): 1 punto = Gs. 1. "12.500 pts" */
+export const pts = (n: number) => `${Math.round(Number(n) || 0).toLocaleString('es-PY').replace(/,/g, '.')} pts`;

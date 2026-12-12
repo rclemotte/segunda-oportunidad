@@ -11,6 +11,8 @@ export type Liquidacion = {
   comision_pct: number;
   comision: number;
   envio_club: number;
+  /** Puntos que regaló la tienda (0046), 1 punto = Gs. 1 */
+  cashback?: number;
   para_vos: number;
   aporte_pasamanos: number;
   cupon_pasamanos: number;
@@ -52,6 +54,7 @@ export function DetalleLiquidacion({ l }: { l: Liquidacion }) {
         </div>
         {fila(`Comisión Pasamanos (${n(l.comision_pct)}%)`, n(l.comision))}
         {fila('Envío Club que regalaste', n(l.envio_club))}
+        {fila('Puntos Club que regalaste', n(l.cashback))}
         <div className="flex justify-between border-t border-carbon/5 pt-1 text-base font-extrabold text-violeta">
           <dt>Para vos</dt>
           <dd>{gs(n(l.para_vos))}</dd>
@@ -59,7 +62,7 @@ export function DetalleLiquidacion({ l }: { l: Liquidacion }) {
       </dl>
       {deOtros > 0 && (
         <p className="mt-2 text-[12px] font-semibold text-ok">
-          Además el comprador tuvo {gs(deOtros)} de descuento que pagó Pasamanos (aporte, cupón o puntos): no se te descuenta.
+          Además el comprador pagó {gs(deOtros)} con puntos, aporte o cupón de Pasamanos: no se te descuenta, cobrás la venta completa.
         </p>
       )}
       <p className="mt-2 text-[11px] text-carbon-500">Los descuentos los pone tu tienda; la comisión se calcula sobre lo que pagó el comprador por tus productos.</p>

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, Lock, MapPin, Receipt, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, Lock, MapPin, Receipt, ShieldCheck, Sparkles, Coins } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
-import { hastaCorto, textoBeneficio } from '@/lib/club';
+import { hastaCorto, pts, textoBeneficio } from '@/lib/club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
@@ -50,6 +50,12 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   // Acceso anticipado Club (0044): mientras dure, solo la compran los socios
   const anticipada = prenda.estado === 'activa' && !!prenda.club_anticipado_hasta && new Date(prenda.club_anticipado_hasta).getTime() > Date.now();
   const socio = anticipada && !!user && (await supabase.from('perfiles').select('club_socio').eq('id', user.id).maybeSingle()).data?.club_socio === true;
+  // Cashback en puntos de la tienda para socios (0046; si la migración no corrió, no aparece)
+  const { data: cbs } = prenda.tienda_club && prenda.estado === 'activa'
+    ? await supabase.rpc('club_cashback_tiendas', { p_vendedores: [prenda.vendedor_id] })
+    : { data: null };
+  const cashback = ((cbs ?? []) as { valor: number; minimo_gs: number; tope_gs: number | null }[])[0];
+  const ptsPrenda = cashback ? Math.min(Math.floor((prenda.precio_gs * Number(cashback.valor)) / 100), cashback.tope_gs ?? Infinity) : 0;
   // Pasamanos Multiplica de la tienda (0033; si la migración no corrió, los escalones de 0031)
   let { data: desc, error: errDesc } = await supabase.rpc('multiplica_tiendas', { p_vendedores: [prenda.vendedor_id] });
   if (errDesc) ({ data: desc } = await supabase.rpc('descuentos_cantidad', { p_vendedores: [prenda.vendedor_id] }));
@@ -158,6 +164,18 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               <span className="text-[13px]">
                 <b className="text-lima">Socios de Pasamanos Club: {textoBeneficio({ tipo: prenda.club_tipo, valor: Number(prenda.club_valor), minimo_gs: prenda.club_minimo_gs })}</b>
                 <span className="block text-white/75">Lo paga la tienda y se aplica solo en el carrito. Unite gratis.</span>
+              </span>
+            </Link>
+          )}
+
+          {cashback && ptsPrenda > 0 && (
+            <Link href="/cuenta/club" className="flex items-center gap-3 rounded-2xl bg-lavanda px-4 py-3 text-violeta">
+              <Coins className="h-5 w-5 shrink-0" />
+              <span className="text-[13px]">
+                <b>Socios: ganás hasta {pts(ptsPrenda)} con esta prenda</b>
+                <span className="block text-carbon-500">
+                  {Number(cashback.valor).toLocaleString('es-PY')}% en puntos{Number(cashback.minimo_gs) > 0 ? ` en compras desde ${gs(Number(cashback.minimo_gs))}` : ''}, para usar en esta tienda. 1 punto = Gs. 1.
+                </span>
               </span>
             </Link>
           )}
