@@ -153,3 +153,30 @@ export async function resolverPagoProveedor(pedidoId: string, pagar: string, not
   refrescar();
   return { error: error?.message };
 }
+
+export async function resolverReclamoLote(d: {
+  id: string; estado: string; resolucion: string; pago: string; descuento: number; compensacion: number; cancelar: boolean;
+}) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('resolver_reclamo_lote', {
+    p_incidencia: d.id, p_estado: d.estado, p_resolucion: d.resolucion, p_pago: d.pago || null,
+    p_descuento: d.descuento || 0, p_compensacion: d.compensacion || 0, p_cancelar: d.cancelar,
+  });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function resolverDiferenciaLote(id: string, resolucion?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('resolver_diferencia_lote', { p_id: id, p_resolucion: resolucion ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function ajustarStockLote(lote: string, item: string, cantidad: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const n = Number(String(cantidad).replace(/\D/g, ''));
+  const { error } = await supabase.rpc('lote_ajustar_stock', { p_lote: lote, p_item: item || null, p_cantidad: n, p_motivo: motivo ?? '' });
+  refrescar();
+  return { error: error?.message };
+}

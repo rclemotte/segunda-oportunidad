@@ -47,3 +47,12 @@ export async function confirmarRecepcionLote(id: string, conforme: boolean, nota
   revalidatePath('/mayoristas/lotes/pedidos');
   return { error: error?.message };
 }
+
+export async function reclamarLote(d: { id: string; tipo: string; nota: string; unidades: number; evidencias: string[] }) {
+  const { supabase } = await requerirSesion('/mayoristas/lotes/pedidos');
+  const { error } = await supabase.rpc('reclamar_lote', {
+    p_pedido: d.id, p_tipo: d.tipo, p_nota: d.nota, p_unidades: d.unidades || 0, p_evidencias: d.evidencias,
+  });
+  revalidatePath('/mayoristas/lotes/pedidos');
+  return { error: error?.message };
+}

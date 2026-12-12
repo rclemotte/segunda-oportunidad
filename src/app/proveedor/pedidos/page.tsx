@@ -9,7 +9,7 @@ import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { miProveedor } from '../datos';
-import { Deshacer, Preparar } from './Preparar';
+import { Deshacer, Faltante, Preparar } from './Preparar';
 import { Imprimir } from './Imprimir';
 
 export const metadata = { title: 'Pedidos para preparar' };
@@ -72,12 +72,17 @@ export default async function PedidosProveedor({ searchParams }: { searchParams:
                   </div>
                   <div className="space-y-1 text-[13px] md:w-56">
                     <p>Recibís <b>{gs(e.monto_gs)}</b></p>
+                    {Number(e.descuento_gs) > 0 && <p className="text-error">Descuento por reclamo: {gs(e.descuento_gs!)}</p>}
                     <Etiqueta tono={PAGOS_PROVEEDOR[e.pago_proveedor].tono}>{PAGOS_PROVEEDOR[e.pago_proveedor].nombre}</Etiqueta>
                     <p className="text-carbon-500">Confirmado el {fechaHora(e.creado_en)}</p>
                     <Imprimir />
                   </div>
                 </div>
-                {e.estado === 'preparando' && <Preparar envioId={e.id} usuarioId={user.id} pesoEstimado={e.peso_estimado_kg} />}
+                {e.estado === 'preparando' && e.faltante_informado && (
+                  <Aviso tipo="alerta">Avisaste que te falta mercadería. Esperá nuestra respuesta antes de armar el pedido.</Aviso>
+                )}
+                {e.estado === 'preparando' && !e.faltante_informado && <Preparar envioId={e.id} usuarioId={user.id} pesoEstimado={e.peso_estimado_kg} />}
+                {e.estado === 'preparando' && !e.faltante_informado && <Faltante envioId={e.id} unidades={e.unidades} />}
                 {e.estado === 'listo' && e.retiro && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-lavanda p-3">
                     <p>

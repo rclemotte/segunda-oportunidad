@@ -330,6 +330,7 @@ export type PedidoLote = {
   recepcion?: 'pendiente' | 'conforme' | 'reclamo' | null;
   recepcion_en?: string | null;
   recepcion_nota?: string | null;
+  reclamo?: { numero: number; tipo: string; estado: string; resolucion: string | null; compensacion_gs: number | null; resuelto_en: string | null } | null;
   pago_proveedor?: PagoProveedor;
   envio?: { codigo: string; estado: EstadoEnvioLote; estado_desde: string; modalidad: string; guia: string | null; paquetes: number | null;
     entregado_en: string | null; retiro_fecha: string | null; transportadora: string | null } | null;
@@ -449,6 +450,8 @@ export type EnvioLoteProveedor = {
   pago_proveedor: PagoProveedor;
   pago_proveedor_en: string | null;
   pago_proveedor_ref: string | null;
+  descuento_gs?: number;
+  faltante_informado?: boolean;
   recepcion: string | null;
   recepcion_en: string | null;
   lote: { id: string; numero: number; nombre: string };
@@ -477,4 +480,70 @@ export type PagoProveedorResumen = {
   cuenta: { banco: string; titular: string; numero: string; documento: string; alias: string };
   a_pagar_gs: number; a_pagar_n: number; en_camino_gs: number; retenido_gs: number; pagado_gs: number;
   reclamos: { id: string; numero: number; monto_gs: number; nota: string | null; en: string | null; codigo: string | null }[];
+};
+
+// ── Tanda 5: reclamos, diferencias y panel ──
+export const TIPOS_RECLAMO_LOTE: Record<string, string> = {
+  faltante: 'Faltan prendas',
+  mercaderia_distinta: 'Llegó otra mercadería',
+  danado: 'Llegó dañado',
+  otro: 'Otro problema',
+  faltante_proveedor: 'Al proveedor le falta mercadería',
+  entrega_fallida: 'No se pudo entregar',
+};
+
+export const ESTADOS_RECLAMO: Record<string, { nombre: string; tono: Tono }> = {
+  abierta: { nombre: 'Abierto', tono: 'error' },
+  en_gestion: { nombre: 'En gestión', tono: 'alerta' },
+  resuelta: { nombre: 'Resuelto', tono: 'ok' },
+  descartada: { nombre: 'Descartado', tono: 'gris' },
+};
+
+export const DECISION_PAGO: Record<string, string> = {
+  pagar: 'Se le paga completo al proveedor',
+  descontar: 'Se le descuenta al proveedor',
+  no_pagar: 'No se le paga al proveedor',
+};
+
+export const TIPOS_DIFERENCIA: Record<string, string> = {
+  faltante: 'Faltante',
+  sobrante: 'Sobrante',
+  peso: 'Peso distinto',
+  ajuste: 'Ajuste de stock',
+};
+
+export type ReclamoLoteAdmin = {
+  id: string; numero: number; tipo: string; estado: string; descripcion: string; origen: string;
+  monto_afectado_gs: number | null; creado_en: string; resolucion: string | null; compensacion_gs: number | null;
+  decision_pago: string | null; resuelto_en: string | null;
+  pedido: { id: string; numero: number; unidades: number; estado: string; total_gs: number | null; precio_gs: number;
+    monto_proveedor_gs: number; neto_gs: number; pago_proveedor: PagoProveedor; recepcion: string | null;
+    comprador: string | null; telefono: string | null; ciudad: string | null };
+  lote: { id: string; numero: number; nombre: string; proveedor: string; proveedor_tel: string | null };
+  envio: { codigo: string; estado: EstadoEnvioLote } | null;
+  lineas: { cantidad: number; descripcion: string }[];
+  eventos: { actor_rol: string; texto: string; evidencias: string[] | null; creado_en: string }[];
+};
+
+export type DiferenciaLote = {
+  id: string; tipo: string; origen: string; unidades: number; peso_esperado_kg: number | null; peso_real_kg: number | null;
+  descripcion: string | null; estado: 'abierta' | 'resuelta'; resolucion: string | null; creado_en: string; incidencia_id: string | null;
+  lote: { id: string; numero: number; nombre: string }; pedido_numero: number | null; envio: string | null;
+};
+
+export type PanelLotes = {
+  totales: { pedidos: number; pedidos_pagados: number; unidades_vendidas: number; ventas_gs: number; envios_gs: number;
+    proveedores_gs: number; contribucion_gs: number; compradores: number; por_estado: Record<string, number>; por_modalidad: Record<string, number> };
+  lotes: { id: string; numero: number; nombre: string; estado: Lote['estado']; proveedor: string; foto: string | null; cantidad_total: number;
+    disponibles: number; acepta_colectiva: boolean; colectiva_estado: string | null; fecha_limite: string | null; vendidas: number;
+    ventas_gs: number; contribucion_gs: number; compradores: number; pedidos: number; reclamos: number; diferencias: number }[];
+  compradores: { alias: string; ciudad: string | null; pedidos: number; unidades: number; total_gs: number }[];
+  colectivas: { id: string; numero: number; nombre: string; estado: ColectivaInfo['estado']; cerrada_en: string | null; info: ColectivaInfo | null }[];
+  retiros: { programados: number; atrasados: number; retirados: number };
+  envios: Record<string, number>;
+  sin_preparar: number;
+  reclamos_abiertos: number;
+  diferencias_abiertas: number;
+  devoluciones: { n: number; gs: number };
+  pagos: { a_pagar_gs: number; retenido_gs: number };
 };
