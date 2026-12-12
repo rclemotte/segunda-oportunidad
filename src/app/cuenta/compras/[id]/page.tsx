@@ -11,6 +11,9 @@ import { Titulo } from '@/components/ui/Titulo';
 import type { Entrega } from '@/lib/entregas';
 import { EntregaComprador } from './EntregaComprador';
 import { Seguimiento } from '@/components/envios/Seguimiento';
+import { BloqueIncidencias } from '@/components/envios/BloqueIncidencias';
+import { DevolucionComprador } from '@/components/envios/Devolucion';
+import { ESTADOS_ENVIO, type Incidencia } from '@/lib/envios';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,6 +63,16 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
     : { data: [] };
   type EnvioComprador = { pedido_id: string; codigo: string; estado: string; modalidad: string; envio_eventos: { estado: string | null; tipo: string; nota: string | null; creado_en: string }[] };
   const envioDe = new Map(((envios ?? []) as EnvioComprador[]).map((x) => [x.pedido_id, x]));
+  // Incidencias y devoluciones (0040)
+  const [{ data: incs }, { data: devs }] = ids.length
+    ? await Promise.all([
+        supabase.from('incidencias').select('*, incidencia_eventos(actor_rol, texto, evidencias, creado_en)').in('pedido_id', ids).order('creado_en'),
+        supabase.from('envios').select('id, pedido_id, codigo, estado, motivo_devolucion, datos_retorno, reembolso_gs, reembolso_estado, envio_eventos(estado, tipo, nota, creado_en)').in('pedido_id', ids).eq('tipo', 'devolucion'),
+      ])
+    : [{ data: [] }, { data: [] }];
+  type DevComprador = { id: string; pedido_id: string; codigo: string; estado: string; motivo_devolucion: string; datos_retorno: Record<string, string>; reembolso_gs: number; reembolso_estado: string; envio_eventos: { estado: string | null; tipo: string; nota: string | null; creado_en: string }[] };
+  const devDe = new Map(((devs ?? []) as DevComprador[]).map((x) => [x.pedido_id, x]));
+  const incsDe = (id: string) => ((incs ?? []) as (Incidencia & { pedido_id: string })[]).filter((i) => i.pedido_id === id);
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
@@ -126,6 +139,34 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
                     modalidad={envioDe.get(p.id)!.modalidad}
                     eventos={[...envioDe.get(p.id)!.envio_eventos].sort((a, b) => a.creado_en.localeCompare(b.creado_en))}
                   />
+                </div>
+              )}
+              {devDe.get(p.id) && (() => {
+                const dv = devDe.get(p.id)!;
+                return (
+                  <div className="mt-3 rounded-2xl border-2 border-alerta/30 p-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="mr-auto font-extrabold text-violeta">Devolución {dv.codigo}</p>
+                      <Etiqueta tono="alerta">{ESTADOS_ENVIO[dv.estado]?.nombre}</Etiqueta>
+                    </div>
+                    <p className="mt-1 text-carbon-500">
+                      Motivo: {dv.motivo_devolucion}.
+                      {dv.reembolso_gs > 0 && <> Reembolso: <b>{gs(dv.reembolso_gs)}</b> {dv.reembolso_estado === 'hecho' ? '(ya transferido)' : '(cuando el vendedor reciba las prendas)'}.</>}
+                    </p>
+                    {dv.estado === 'preparando' ? (
+                      <DevolucionComprador envioId={dv.id} inicial={dv.datos_retorno ?? {}} />
+                    ) : (
+                      <div className="mt-2">
+                        <a href={`/api/etiqueta/${dv.codigo}`} target="_blank" rel="noreferrer" className="chip mb-2">Etiqueta de devolución (PDF)</a>
+                        <Seguimiento estado={dv.estado} modalidad="domicilio" eventos={[...dv.envio_eventos].sort((a, b) => a.creado_en.localeCompare(b.creado_en))} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+              {(incsDe(p.id).length > 0 || envioDe.get(p.id)) && (
+                <div className="mt-3">
+                  <BloqueIncidencias pedidoId={p.id} incidencias={incsDe(p.id)} puedeReportar={!!envioDe.get(p.id) && !['cancelado'].includes(p.estado) && !devDe.get(p.id)} />
                 </div>
               )}
               {hayMigracion && compra.estado_pago === 'aprobado' && (

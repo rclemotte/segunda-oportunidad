@@ -157,6 +157,9 @@ export type EnvioPanel = {
   creado_en: string;
   entregado_en: string | null;
   pedido_numero: number;
+  pedido_id?: string;
+  /** 0040: incidencias abiertas del pedido */
+  incidencias?: { id: string; numero: number; tipo: string; estado: string; descripcion: string; creado_en: string }[];
   paquete: {
     cantidad_paquetes: number;
     cantidad_prendas: number;
@@ -196,4 +199,53 @@ export function diaCorto(iso: string | null | undefined) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   const f = new Date(Date.UTC(y, m - 1, d, 12));
   return f.toLocaleDateString('es-PY', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+}
+
+/** Incidencias (0040). `partes`: tipos que pueden reportar vendedor y comprador. */
+export const TIPOS_INCIDENCIA: Record<string, { nombre: string; suspende?: boolean; partes?: boolean }> = {
+  vendedor_ausente: { nombre: 'Vendedor ausente' },
+  comprador_ausente: { nombre: 'Comprador ausente' },
+  direccion_incorrecta: { nombre: 'Dirección incorrecta', partes: true },
+  paquete_no_preparado: { nombre: 'Paquete no preparado' },
+  entrega_fallida: { nombre: 'Entrega fallida' },
+  danado: { nombre: 'Paquete dañado', suspende: true, partes: true },
+  extravio: { nombre: 'Extravío', suspende: true },
+  sustraccion: { nombre: 'Presunta sustracción', suspende: true },
+  retraso: { nombre: 'Retraso', partes: true },
+  diferencia_peso: { nombre: 'Diferencia de peso' },
+  diferencia_tarifa: { nombre: 'Diferencia de tarifa' },
+  devuelto: { nombre: 'Devuelto al remitente' },
+  otro: { nombre: 'Otro', partes: true },
+};
+
+export const ESTADOS_INCIDENCIA: Record<string, { nombre: string; tono: Tono }> = {
+  abierta: { nombre: 'Abierta', tono: 'error' },
+  en_gestion: { nombre: 'En gestión', tono: 'alerta' },
+  resuelta: { nombre: 'Resuelta', tono: 'ok' },
+  descartada: { nombre: 'Descartada', tono: 'gris' },
+};
+
+export type Incidencia = {
+  id: string;
+  numero: number;
+  tipo: string;
+  estado: string;
+  descripcion: string;
+  monto_afectado_gs: number;
+  suspende_liquidacion: boolean;
+  creado_en: string;
+  resolucion: string | null;
+  incidencia_eventos: { actor_rol: string; texto: string; evidencias: string[]; creado_en: string }[];
+};
+
+export const COSTO_A_CARGO: Record<string, string> = {
+  comprador: 'El comprador',
+  vendedor: 'El vendedor',
+  pasamanos: 'Pasamanos',
+  transportadora: 'La transportadora',
+};
+
+export function nombreActor(rol: string) {
+  if (rol.startsWith('transportadora')) return 'Multienvíos';
+  return { admin: 'Pasamanos', logistica: 'Logística Pasamanos', vendedor: 'Vendedor', comprador: 'Comprador', sistema: 'Sistema' }[rol] ?? rol;
 }

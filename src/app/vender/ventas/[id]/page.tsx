@@ -16,6 +16,9 @@ import QRCode from 'qrcode';
 import { FileDown } from 'lucide-react';
 import { ESTADOS_ENVIO, diaCorto } from '@/lib/envios';
 import { Seguimiento } from '@/components/envios/Seguimiento';
+import { BloqueIncidencias } from '@/components/envios/BloqueIncidencias';
+import { DevolucionVendedor } from '@/components/envios/Devolucion';
+import type { Incidencia } from '@/lib/envios';
 import { sitioPublico } from '@/lib/entregasServidor';
 
 export const dynamic = 'force-dynamic';
@@ -47,6 +50,11 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
   const qr = envio && envio.estado !== 'preparando'
     ? await QRCode.toDataURL(`${sitioPublico()}/transportadora?q=${envio.codigo}`, { margin: 1, width: 360 })
     : null;
+  // Incidencias y devolución (0040); si la migración no corrió, quedan vacías
+  const [{ data: incs }, { data: devolucion }] = await Promise.all([
+    supabase.from('incidencias').select('*, incidencia_eventos(actor_rol, texto, evidencias, creado_en)').eq('pedido_id', v.id).order('creado_en'),
+    supabase.from('envios').select('id, codigo, estado, motivo_devolucion, recibido_vendedor_en, retiro_programado_para, envio_eventos(estado, tipo, nota, creado_en)').eq('pedido_id', v.id).eq('tipo', 'devolucion').maybeSingle(),
+  ]);
   const eventosEnvio = ((envio?.envio_eventos ?? []) as { estado: string | null; tipo: string; nota: string | null; creado_en: string }[]).sort((a, b) => a.creado_en.localeCompare(b.creado_en));
   const entrega = e as Entrega | null;
   const est = ESTADOS_PEDIDO[v.estado];
@@ -113,6 +121,22 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
           )}
         </section>
       )}
+
+      {devolucion && (
+        <section className="tarjeta mt-4 p-4 text-sm">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-extrabold text-violeta">Devolución {devolucion.codigo}</h2>
+            <Etiqueta tono={devolucion.recibido_vendedor_en ? 'ok' : 'alerta'}>{devolucion.recibido_vendedor_en ? 'Recibida' : ESTADOS_ENVIO[devolucion.estado]?.nombre}</Etiqueta>
+          </div>
+          <p className="text-carbon-500">Motivo: {devolucion.motivo_devolucion}. Las prendas vuelven a tu dirección de retiro por Multienvíos. Esta venta se anula cuando confirmes que te llegaron.</p>
+          <div className="mt-3">
+            <Seguimiento estado={devolucion.estado} modalidad="domicilio" eventos={((devolucion.envio_eventos ?? []) as { estado: string | null; tipo: string; nota: string | null; creado_en: string }[]).sort((a, b) => a.creado_en.localeCompare(b.creado_en))} />
+          </div>
+          {!devolucion.recibido_vendedor_en && !['preparando', 'solicitud_recibida'].includes(devolucion.estado) && <DevolucionVendedor envioId={devolucion.id} />}
+        </section>
+      )}
+
+      {envio && <BloqueIncidencias pedidoId={v.id} incidencias={(incs ?? []) as Incidencia[]} puedeReportar={abierto} />}
 
       {entrega && (
         <section className="tarjeta mt-4 space-y-1 p-4 text-sm">

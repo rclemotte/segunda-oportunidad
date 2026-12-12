@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const TABS = [
   { href: '/admin', label: 'Pagos por validar' },
+  { href: '/admin/tareas', label: 'Tareas' },
   { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin/entregas', label: 'Entregas' },
   { href: '/admin/envios', label: 'Envíos' },
