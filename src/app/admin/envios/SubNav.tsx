@@ -8,6 +8,8 @@ const TABS = [
   { href: '/admin/envios/sucursales', label: 'Sucursales en el mapa' },
   { href: '/admin/envios/calendario', label: 'Horarios y feriados' },
   { href: '/admin/envios/transportadoras', label: 'Transportadoras' },
+  { href: '/admin/envios/conciliacion', label: 'Conciliación' },
+  { href: '/admin/envios/reportes', label: 'Reportes' },
   { href: '/transportadora', label: 'Panel Multienvíos ↗' },
 ];
 

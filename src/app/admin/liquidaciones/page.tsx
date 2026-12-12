@@ -2,15 +2,23 @@ import { Wallet } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { Vacio } from '@/components/ui/Vacio';
+import { Etiqueta } from '@/components/ui/Etiqueta';
+import { ESTADOS_LIQ, type VentaLiq } from '@/lib/liquidacion';
 import { BotonAccion } from '../Boton';
 import { liquidar } from '../actions';
 
 export default async function Liquidaciones() {
   const { supabase } = await requerirAdmin();
-  const [{ data: saldos }, { data: historial }] = await Promise.all([
+  const [{ data: saldos }, { data: historial }, { data: liq }] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').gt('disponible_gs', 0),
     supabase.from('liquidaciones').select('*, vendedores(alias)').order('creado_en', { ascending: false }).limit(30),
+    supabase.rpc('liq_ventas', { p_vendedor: null, p_dias: 60 }),
   ]);
+  // Ventas que todavía no se pueden transferir (0041): por qué esperan
+  const esperando = ((liq ?? []) as VentaLiq[])
+    .filter((v) => ['retenida', 'en_revision', 'reclamo', 'suspendida'].includes(v.estado))
+    .sort((a, b) => ESTADOS_LIQ[b.estado].orden - ESTADOS_LIQ[a.estado].orden || a.creado_en.localeCompare(b.creado_en));
+  const totalEsperando = (e: string) => esperando.filter((v) => v.estado === e).reduce((s, v) => s + v.monto, 0);
 
   const ids = (saldos ?? []).map((s) => s.vendedor_id);
   const { data: vendedores } = ids.length
@@ -20,8 +28,10 @@ export default async function Liquidaciones() {
   return (
     <div className="space-y-6">
       <section>
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">Saldos para transferir</h2>
-        <p className="mb-3 text-sm text-carbon-500">Transferí desde la banca web y registrá la transferencia acá. Solo se paga a vendedores aprobados con la cuenta verificada.</p>
+        <h2 className="mb-1 text-lg font-extrabold text-violeta">Autorizadas para transferir</h2>
+        <p className="mb-3 text-sm text-carbon-500">
+          La app autoriza sola cada venta cuando se confirma la entrega y no hay incidencias abiertas. Transferí desde la banca web y tocá &quot;Marcar acreditada&quot; con la referencia. Solo se paga a vendedores aprobados con la cuenta verificada.
+        </p>
         {!saldos?.length && <Vacio icono={Wallet} titulo="No hay saldos disponibles" texto="Aparecen cuando un comprador confirma que recibió su pedido." />}
         <div className="space-y-3">
           {(saldos ?? []).map((s) => {
@@ -42,7 +52,7 @@ export default async function Liquidaciones() {
                 </div>
                 <p className="text-xl font-extrabold text-violeta">{gs(s.disponible_gs)}</p>
                 {habilitado && (
-                  <BotonAccion accion={liquidar} args={[s.vendedor_id]} texto="Registrar transferencia" pedirTexto={`Transferiste ${gs(s.disponible_gs)}. Número de operación o referencia:`} />
+                  <BotonAccion accion={liquidar} args={[s.vendedor_id]} texto="Marcar acreditada" pedirTexto={`¿Transferiste ${gs(s.disponible_gs)}? Número de operación o referencia:`} />
                 )}
               </article>
             );
@@ -50,8 +60,33 @@ export default async function Liquidaciones() {
         </div>
       </section>
 
+      {liq && (
+        <section>
+          <h2 className="mb-1 text-lg font-extrabold text-violeta">Todavía no se pueden transferir</h2>
+          <div className="mb-3 flex flex-wrap gap-2 text-[12px]">
+            {['suspendida', 'reclamo', 'en_revision', 'retenida'].map((e) => (
+              <span key={e} className="rounded-full bg-white px-3 py-1 shadow-tarjeta">
+                {ESTADOS_LIQ[e].nombre}: <b>{gs(totalEsperando(e))}</b>
+              </span>
+            ))}
+          </div>
+          {!esperando.length && <p className="text-sm text-carbon-500">Nada en espera.</p>}
+          <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
+            {esperando.map((v) => (
+              <li key={v.pedido_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <Etiqueta tono={ESTADOS_LIQ[v.estado].tono}>{ESTADOS_LIQ[v.estado].nombre}</Etiqueta>
+                <span className="min-w-0 flex-1">
+                  <b>{v.vendedor}</b> · compra #{v.compra_numero} <span className="text-carbon-500">· {v.detalle}</span>
+                </span>
+                <b>{gs(v.monto)}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
-        <h2 className="mb-3 text-lg font-extrabold text-violeta">Últimas liquidaciones</h2>
+        <h2 className="mb-3 text-lg font-extrabold text-violeta">Acreditadas</h2>
         <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
           {(historial ?? []).map((l) => (
             <li key={l.id} className="flex justify-between py-3">

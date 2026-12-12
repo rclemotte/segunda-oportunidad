@@ -7,7 +7,9 @@ export function gs(monto: number | null | undefined): string {
 
 export function fecha(iso: string | null | undefined): string {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('es-PY', {
+  // Una fecha sola (2026-12-01) se toma al mediodía para que no se corra un día por la zona horaria
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso;
+  return new Date(d).toLocaleDateString('es-PY', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

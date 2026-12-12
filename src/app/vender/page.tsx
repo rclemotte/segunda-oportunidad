@@ -139,7 +139,12 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         </div>
         <p className="mt-4 text-sm text-white/70">Saldo a cobrar</p>
         <p className="text-3xl font-extrabold text-lima">{gs(saldo?.disponible_gs ?? 0)}</p>
-        <p className="text-[12px] text-white/60">Se transfiere a tu cuenta en la próxima liquidación</p>
+        <p className="text-[12px] text-white/60">
+          Se transfiere a tu cuenta en la próxima liquidación ·{' '}
+          <Link href="/vender/cobros" className="font-bold text-white underline">
+            Ver mis cobros
+          </Link>
+        </p>
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Kpi oscuro titulo="Retenido" valor={gs(saldo?.retenido_gs ?? 0)} nota="hasta la entrega" />
           <Kpi oscuro titulo="Vendido" valor={gs(vendidoTotal)} />
