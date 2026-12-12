@@ -5,6 +5,7 @@ import { gs, fecha } from '@/lib/format';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormClub } from './FormClub';
 import { textoBeneficio } from '@/lib/club';
+import { TuAhorro, type Ahorro } from '@/components/club/TuAhorro';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pasamanos Club' };
@@ -15,11 +16,12 @@ const MOVIMIENTO: Record<string, string> = { gana: 'Ganaste', usa: 'Usaste', dev
 export default async function Club() {
   const { supabase, user, perfil } = await requerirSesion('/cuenta/club');
   const ahora = new Date().toISOString();
-  const [{ data: pts }, { data: movs }, { data: cupones }, { data: tiendas }] = await Promise.all([
+  const [{ data: pts }, { data: movs }, { data: cupones }, { data: tiendas }, { data: ahorro }] = await Promise.all([
     supabase.rpc('mis_puntos'),
     supabase.from('puntos_movimientos').select('id, tipo, puntos, valor_gs, vence_en, nota, creado_en').eq('perfil_id', user.id).order('creado_en', { ascending: false }).limit(20),
     supabase.from('cupones').select('codigo, descripcion, tipo, valor, minimo_gs, hasta').eq('comprador_id', user.id).eq('activo', true).or(`hasta.is.null,hasta.gt.${ahora}`).limit(20),
     supabase.rpc('club_tiendas_detalle', { p_vendedor: null }),
+    supabase.rpc('mi_ahorro'),
   ]);
   const p = ((pts ?? []) as { saldo: number; valor_gs: number; vencen_pronto: number; proximo_vencimiento: string | null; activo: boolean }[])[0];
   const socio = (perfil as { club_socio?: boolean } | null)?.club_socio === true;
@@ -30,6 +32,7 @@ export default async function Club() {
     <div className="contenedor max-w-xl space-y-5 pt-4 md:pt-8">
       <Titulo titulo="Pasamanos Club" subtitulo="Tus beneficios, puntos y cupones" volver="/cuenta" />
       <FormClub club={socio} whatsapp={whatsapp} />
+      <TuAhorro ahorro={ahorro as Ahorro | null} />
 
       {p?.activo && (
         <section className="rounded-3xl bg-violeta p-5 text-white">

@@ -15,6 +15,7 @@ import { BloqueIncidencias } from '@/components/envios/BloqueIncidencias';
 import { ChatPedido, type Mensaje } from '@/components/pedidos/ChatPedido';
 import { DevolucionComprador } from '@/components/envios/Devolucion';
 import { ESTADOS_ENVIO, type Incidencia } from '@/lib/envios';
+import { NOMBRE_AHORRO } from '@/components/club/TuAhorro';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,11 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   const dir = (compra.direccion ?? {}) as Record<string, string>;
   const multi = esMultienvios(compra.metodo_envio);
   const enSucursal = esRetiroEnSucursal(compra.metodo_envio);
+
+  // Lo que ahorró en esta compra (0045)
+  const { data: ahorroRpc } = await supabase.rpc('ahorro_compra', { p_compra: compra.id });
+  const ahorro = (ahorroRpc ?? {}) as Record<string, number>;
+  const ahorroTipos = Object.entries(ahorro).filter(([k, v]) => k !== 'total' && Number(v) > 0);
 
   // Confirmación de entrega (0037): código y estado. Si la migración no corrió, no se muestra nada.
   const ids = pedidos.map((p) => p.id);
@@ -205,6 +211,12 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
           <span>{envioEsVariable(compra.metodo_envio) ? 'Lo pagás al motorista' : gs(compra.envio_gs)}</span>
         </div>
         <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta"><span>Total</span><span>{gs(compra.total_gs)}</span></div>
+        {Number(ahorro.total) > 0 && (
+          <div className="rounded-2xl bg-ok-bg px-4 py-3 text-ok">
+            <p className="font-extrabold">Ahorraste {gs(Number(ahorro.total))} en esta compra</p>
+            <p className="text-[12px]">{ahorroTipos.map(([k, v]) => `${NOMBRE_AHORRO[k] ?? k} ${gs(Number(v))}`).join(' · ')}</p>
+          </div>
+        )}
       </section>
 
       {envioEsVariable(compra.metodo_envio) && (

@@ -7,6 +7,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { Aviso } from '@/components/ui/Aviso';
 import { salir } from '../ingresar/actions';
+import { TuAhorro, type Ahorro } from '@/components/club/TuAhorro';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi cuenta' };
@@ -15,7 +16,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
   const { supabase, user, perfil } = await requerirSesion('/cuenta');
   const { data: trUsuario } = await supabase.from('transportadora_usuarios').select('perfil_id').eq('perfil_id', user.id).eq('activo', true).maybeSingle();
   const esTransportadora = !!trUsuario;
-  const [{ data: compras }, { data: vendedor }] = await Promise.all([
+  const [{ data: compras }, { data: vendedor }, { data: ahorro }] = await Promise.all([
     supabase
       .from('compras')
       .select('id, numero, total_gs, estado_pago, creado_en, pedidos(estado, pedido_items(foto))')
@@ -23,6 +24,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
       .order('creado_en', { ascending: false })
       .limit(30),
     supabase.from('vendedores').select('alias').eq('perfil_id', user.id).maybeSingle(),
+    supabase.rpc('mi_ahorro'),
   ]);
 
   return (
@@ -33,6 +35,8 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           <Aviso tipo="ok">Listo, tu contraseña nueva quedó guardada.</Aviso>
         </div>
       )}
+
+      <TuAhorro ahorro={ahorro as Ahorro | null} compacto />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/vender" className="tarjeta flex items-center gap-3 p-4">
