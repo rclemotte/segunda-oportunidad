@@ -31,6 +31,15 @@ export default async function ClubAdmin() {
   if (error) return <Aviso tipo="alerta">Falta correr la migración 0043 en Supabase. ({error.message})</Aviso>;
 
   const r = (resumen ?? {}) as Record<string, number>;
+  const ranking = ((resumen as { ranking_tiendas?: unknown } | null)?.ranking_tiendas ?? []) as {
+    vendedor_id: string;
+    alias: string;
+    slug: string | null;
+    ventas: number;
+    ventas_club: number;
+    pedidos_club: number;
+    beneficios_gs: number;
+  }[];
   const sol = (solicitudes ?? []) as Solicitud[];
   const pendientes = sol.filter((s) => s.estado === 'pendiente');
   const resueltas = sol.filter((s) => s.estado !== 'pendiente').slice(0, 15);
@@ -51,6 +60,55 @@ export default async function ClubAdmin() {
         <Kpi titulo="Ventas con Club" valor={gs(n(r.ventas_club_gs))} nota={`${n(r.pedidos_club)} pedidos`} />
         <Kpi titulo="Descuentos y envíos Club" valor={gs(n(r.descuento_club_gs) + n(r.envio_club_gs))} nota={`${gs(n(r.envio_club_gs))} en envíos · todo lo pagan las tiendas, Pasamanos Gs. 0`} />
       </div>
+
+      {/* KPIs del Club (0045): últimos 30 días, salvo frecuencia (90) y ahorro (siempre) */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Kpi titulo="Socios que compraron (30 días)" valor={String(n(r.socios_compradores_30))} nota={`de ${n(r.socios)} socios`} />
+        <Kpi
+          titulo="Ticket socio vs. no socio"
+          valor={gs(n(r.ticket_socio_30))}
+          nota={`no socio ${gs(n(r.ticket_no_socio_30))}${n(r.ticket_no_socio_30) ? ` · ${n(r.ticket_socio_30) >= n(r.ticket_no_socio_30) ? '+' : ''}${Math.round((n(r.ticket_socio_30) / n(r.ticket_no_socio_30) - 1) * 100)}%` : ''}`}
+        />
+        <Kpi titulo="Compras por socio (90 días)" valor={n(r.frecuencia_socio_90).toLocaleString('es-PY')} nota={`no socio ${n(r.frecuencia_no_socio_90).toLocaleString('es-PY')}`} />
+        <Kpi
+          titulo="Ventas con Club (30 días)"
+          valor={n(r.ventas_30) ? `${Math.round((n(r.ventas_club_30) / n(r.ventas_30)) * 100)}%` : '0%'}
+          nota={`${gs(n(r.ventas_club_30))} de ${gs(n(r.ventas_30))} · a socios ${gs(n(r.ventas_socios_30))}`}
+        />
+      </div>
+      <p className="-mt-3 text-[12px] text-carbon-500">Ahorro total que se llevaron los compradores con todos los descuentos y beneficios: <b className="text-ok">{gs(n(r.ahorro_compradores_gs))}</b></p>
+
+      {ranking.length > 0 && (
+        <section className="tarjeta p-5">
+          <h2 className="mb-3 text-lg font-extrabold text-violeta">Tiendas Club que más venden con el Club (30 días)</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase text-carbon-500">
+                <th className="py-1 font-semibold">Tienda</th>
+                <th className="py-1 text-right font-semibold">Ventas con Club</th>
+                <th className="hidden py-1 text-right font-semibold sm:table-cell">Pedidos</th>
+                <th className="hidden py-1 text-right font-semibold sm:table-cell">Ventas totales</th>
+                <th className="py-1 text-right font-semibold">Beneficios dados</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-carbon/5">
+              {ranking.map((t) => (
+                <tr key={t.vendedor_id}>
+                  <td className="py-1.5">
+                    <Link href={`/tienda/${t.slug ?? t.vendedor_id}`} target="_blank" className="font-bold text-violeta hover:underline">
+                      {t.alias}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 text-right font-bold">{gs(n(t.ventas_club))}</td>
+                  <td className="hidden py-1.5 text-right sm:table-cell">{n(t.pedidos_club)}</td>
+                  <td className="hidden py-1.5 text-right sm:table-cell">{gs(n(t.ventas))}</td>
+                  <td className="py-1.5 text-right text-carbon-500">{gs(n(t.beneficios_gs))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="tarjeta p-5">
         <h2 className="mb-3 text-lg font-extrabold text-violeta">Solicitudes pendientes ({pendientes.length})</h2>

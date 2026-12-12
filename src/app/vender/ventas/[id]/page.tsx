@@ -22,6 +22,7 @@ import { DevolucionVendedor } from '@/components/envios/Devolucion';
 import type { Incidencia } from '@/lib/envios';
 import { sitioPublico } from '@/lib/entregasServidor';
 
+import { DetalleLiquidacion, type Liquidacion } from '@/components/club/DetalleLiquidacion';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Informar entrega' };
 
@@ -66,6 +67,8 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
     supabase.rpc('chat_abierto', { p_pedido: v.id }),
   ]);
   const puedeInformar = abierto && (!entrega || ['informada', 'pendiente', 'escalada'].includes(entrega.estado));
+  // Liquidación desglosada (0045); si la migración no corrió, no se muestra
+  const { data: liq } = await supabase.rpc('liquidacion_detalle', { p_pedido: v.id });
   const items = v.pedido_items as { id: string; titulo: string; talle: string; foto: string | null }[];
 
   return (
@@ -86,6 +89,8 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
           ))}
         </ul>
       </section>
+
+      {liq && <DetalleLiquidacion l={liq as Liquidacion} />}
 
       {envio && (
         <section className="tarjeta mt-4 p-4 text-sm">

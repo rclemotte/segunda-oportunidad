@@ -10,6 +10,7 @@ import { Titulo } from '@/components/ui/Titulo';
 import { SelloClub } from '@/components/SelloClub';
 import { FormSolicitud, type Requisitos } from './FormSolicitud';
 import { MisBeneficios, type UsoBeneficio } from './MisBeneficios';
+import { AntesDespues, type EstadisticasClub } from './AntesDespues';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis beneficios Club' };
@@ -21,15 +22,17 @@ export default async function ClubTienda() {
   if (!v) redirect('/vender');
   const { codigo, comision } = await planDelVendedor(supabase, v);
 
-  const [{ data: estadoRpc, error: errEstado }, { data: req }, { data: solicitud }, { data: beneficios }, { data: usos }, { data: prendas }, { data: tarifas }] = await Promise.all([
+  const [{ data: estadoRpc, error: errEstado }, { data: req }, { data: solicitud }, { data: beneficios }, { data: usos }, { data: prendas }, { data: tarifas }, { data: stats }] = await Promise.all([
     supabase.rpc('club_estado_tienda', { p_vendedor: user.id }),
     supabase.rpc('club_requisitos', { p_vendedor: user.id }),
     supabase.from('club_solicitudes').select('estado, motivo, creado_en, revisado_en, ruc, razon_social').eq('vendedor_id', user.id).order('creado_en', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('club_beneficios').select('*').eq('vendedor_id', user.id).order('creado_en', { ascending: false }),
-    supabase.from('club_beneficio_usos').select('beneficio_id, monto_gs, comprador_id, pedidos(subtotal_gs)').eq('vendedor_id', user.id).eq('estado', 'usado').limit(5000),
+    supabase.from('club_beneficio_usos').select('beneficio_id, pedido_id, monto_gs, comprador_id, pedidos(subtotal_gs)').eq('vendedor_id', user.id).eq('estado', 'usado').limit(5000),
     supabase.from('catalogo').select('id, titulo, talle, precio_gs, categoria').eq('vendedor_id', user.id).eq('estado', 'activa').order('publicada_en', { ascending: false }).limit(500),
     // Entregas con precio fijo: las únicas donde la tienda puede regalar o bajar el envío (0044)
     supabase.from('tarifas_envio').select('codigo, nombre, precio_gs').eq('activo', true).eq('precio_variable', false).gt('precio_gs', 0).order('orden'),
+    // Antes y después de entrar al Club (0045)
+    supabase.rpc('club_estadisticas_tienda', { p_vendedor: null }),
   ]);
 
   if (errEstado) {
@@ -48,7 +51,7 @@ export default async function ClubTienda() {
   const miembro = ['aprobada', 'activa', 'vencida'].includes(estado);
 
   // Estadísticas por beneficio (usos, descuento dado, ventas con el beneficio y compradores distintos)
-  const lista = (usos ?? []) as unknown as { beneficio_id: string; monto_gs: number; comprador_id: string; pedidos: { subtotal_gs: number } | null }[];
+  const lista = (usos ?? []) as unknown as { beneficio_id: string; pedido_id: string; monto_gs: number; comprador_id: string; pedidos: { subtotal_gs: number } | null }[];
   const porBeneficio: Record<string, UsoBeneficio> = {};
   for (const u of lista) {
     const x = (porBeneficio[u.beneficio_id] ??= { usos: 0, descuento: 0, ventas: 0, compradores: 0 });
@@ -57,7 +60,13 @@ export default async function ClubTienda() {
     x.ventas += Number(u.pedidos?.subtotal_gs) || 0;
   }
   for (const id of Object.keys(porBeneficio)) porBeneficio[id].compradores = new Set(lista.filter((u) => u.beneficio_id === id).map((u) => u.comprador_id)).size;
-  const total = Object.values(porBeneficio).reduce((a, x) => ({ usos: a.usos + x.usos, descuento: a.descuento + x.descuento, ventas: a.ventas + x.ventas }), { usos: 0, descuento: 0, ventas: 0 });
+  // Totales por pedido (un pedido puede usar un descuento y un envío Club a la vez)
+  const pedidosClub = new Map(lista.map((u) => [u.pedido_id, Number(u.pedidos?.subtotal_gs) || 0]));
+  const total = {
+    usos: pedidosClub.size,
+    ventas: Array.from(pedidosClub.values()).reduce((a, x) => a + x, 0),
+    descuento: lista.reduce((a, u) => a + (Number(u.monto_gs) || 0), 0),
+  };
   const compradoresClub = new Set(lista.map((u) => u.comprador_id)).size;
 
   return (
@@ -134,9 +143,10 @@ export default async function ClubTienda() {
                 <Dato titulo="Compradores Club" valor={String(compradoresClub)} />
                 <Dato titulo="Descuentos y envíos que diste" valor={gs(total.descuento)} />
               </div>
-              <p className="mt-3 text-[12px] text-carbon-500">Ticket promedio con Club: {gs(Math.round(total.ventas / total.usos))}. Las estadísticas completas llegan en la próxima actualización.</p>
+              <p className="mt-3 text-[12px] text-carbon-500">Ticket promedio con Club: {gs(Math.round(total.ventas / total.usos))}.</p>
             </section>
           )}
+          {stats && <AntesDespues s={stats as EstadisticasClub} />}
           <MisBeneficios
             beneficios={(beneficios ?? []) as BeneficioClub[]}
             stats={porBeneficio}
