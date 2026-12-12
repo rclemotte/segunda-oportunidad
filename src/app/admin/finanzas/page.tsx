@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Download, FileText, Wallet } from 'lucide-react';
+import { Download, FileText, ShieldCheck, Wallet } from 'lucide-react';
 import { requerirSocio } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { CAJA, PERIODOS_FINANZAS, gastosMensuales, hoyAsuncion, nombreCategoria, rangoPeriodo, resumenPorPersona, type Movimiento } from '@/lib/finanzas';
@@ -73,7 +73,8 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
             {p.nombre}
           </Link>
         ))}
-        <a href={`/admin/finanzas/csv?periodo=${periodo}`} className="chip ml-auto gap-1"><Download className="h-4 w-4" /> Descargar Excel (CSV)</a>
+        <Link href="/admin/finanzas/reserva" className="chip ml-auto gap-1"><ShieldCheck className="h-4 w-4" /> Reserva de contingencias</Link>
+        <a href={`/admin/finanzas/csv?periodo=${periodo}`} className="chip gap-1"><Download className="h-4 w-4" /> Descargar Excel (CSV)</a>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

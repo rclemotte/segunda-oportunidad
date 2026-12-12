@@ -341,3 +341,34 @@ export async function guardarTarifa(form: FormData) {
   revalidatePath('/admin/envios');
   revalidatePath('/checkout');
 }
+
+// ── Tanda 3 logística (0041) ──
+export async function registrarReserva(tipo: string, monto: number, concepto: string, incidencia: string | null, periodo: string | null, nota: string) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('reserva_registrar', {
+    p_tipo: tipo, p_monto: monto, p_concepto: concepto, p_incidencia: incidencia, p_periodo: periodo, p_nota: nota,
+  });
+  revalidatePath('/admin', 'layout');
+  return { error: error?.message };
+}
+
+export async function borrarReserva(id: string) {
+  return rpc('reserva_borrar', { p_id: id });
+}
+
+export async function cargarFactura(numero: string, desde: string, hasta: string, monto: number, lineas: { codigo: string; monto: string }[], nota: string) {
+  const supabase = crearClienteServidor();
+  const { data, error } = await supabase.rpc('conc_cargar_factura', {
+    p_transportadora: 'multienvios', p_numero: numero, p_desde: desde, p_hasta: hasta, p_monto: monto, p_lineas: lineas, p_nota: nota,
+  });
+  revalidatePath('/admin', 'layout');
+  return { error: error?.message, estado: (data as { estado?: string } | null)?.estado };
+}
+
+export async function estadoFactura(id: string, estado: string, referencia = '') {
+  return rpc('conc_estado_factura', { p_factura: id, p_estado: estado, p_referencia: referencia || null });
+}
+
+export async function borrarFactura(id: string) {
+  return rpc('conc_borrar_factura', { p_factura: id });
+}
