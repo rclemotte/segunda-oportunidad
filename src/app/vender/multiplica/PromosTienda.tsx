@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Pause, Play, Sparkles, Ticket, Timer, Trash2 } from 'lucide-react';
+import { Loader2, Pause, Play, Ticket, Timer, Trash2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { gs, parseGs } from '@/lib/format';
-import { alternarCuponTienda, cambiarCampana, crearCampana, crearCuponTienda, guardarClubTienda } from '../actions';
+import { alternarCuponTienda, cambiarCampana, crearCampana, crearCuponTienda } from '../actions';
 
 type R = Promise<{ error?: string }>;
 
@@ -29,48 +29,6 @@ function useAccion() {
 const miles = (x: string) => (parseGs(x) ? parseGs(x).toLocaleString('es-PY').replace(/,/g, '.') : '');
 const fechaPy = (iso: string) =>
   new Date(iso).toLocaleString('es-PY', { timeZone: 'America/Asuncion', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-
-/** Descuento para socios de Pasamanos Club (0036): lo paga la tienda */
-export function ClubTienda({ inicial }: { inicial: { activo: boolean; pct: number; minimoGs: number } }) {
-  const [activo, setActivo] = useState(inicial.activo);
-  const [pct, setPct] = useState(inicial.pct ? String(inicial.pct) : '');
-  const [minimo, setMinimo] = useState(inicial.minimoGs ? String(inicial.minimoGs) : '');
-  const a = useAccion();
-  return (
-    <section className="tarjeta space-y-4 p-5">
-      <Encabezado icono={Sparkles} titulo="Descuento para socios del Club" texto="Los compradores que se unen a Pasamanos Club ven tu tienda en su lista de beneficios. El descuento lo pagás vos y se suma a tus otros descuentos." />
-      <label className="flex items-center justify-between gap-3 rounded-2xl bg-fondo px-4 py-3">
-        <span className="text-sm font-bold text-carbon">{activo ? 'Beneficio activo' : 'Beneficio apagado'}</span>
-        <input type="checkbox" className="h-5 w-5 accent-violeta" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
-      </label>
-      <div className="grid grid-cols-[90px_1fr] gap-3">
-        <label>
-          <span className="etiqueta-campo">Descuento</span>
-          <div className="relative">
-            <input className="campo pr-8" inputMode="numeric" value={pct} onChange={(e) => setPct(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="5" />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">%</span>
-          </div>
-        </label>
-        <label>
-          <span className="etiqueta-campo">Desde (opcional)</span>
-          <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-bold text-carbon-500">Gs.</span>
-            <input className="campo pl-12" inputMode="numeric" value={miles(minimo)} onChange={(e) => setMinimo(e.target.value)} placeholder="300.000" />
-          </div>
-        </label>
-      </div>
-      {a.error && <Aviso tipo="error">{a.error}</Aviso>}
-      {a.ok && <Aviso tipo="ok">{a.ok}</Aviso>}
-      <button
-        className="btn-primario w-full"
-        disabled={a.pendiente}
-        onClick={() => a.correr(() => guardarClubTienda({ activo, pct: Number(pct) || 0, minimoGs: parseGs(minimo) }), 'Guardamos el beneficio para socios.')}
-      >
-        {a.pendiente && <Loader2 className="h-5 w-5 animate-spin" />} Guardar beneficio
-      </button>
-    </section>
-  );
-}
 
 export type CampanaFila = { id: string; tipo: 'flash' | 'liquidacion'; nombre: string; pct: number; desde: string | null; hasta: string | null; dias_min: number | null; prendas: string[] | null; activo: boolean };
 type PrendaMin = { id: string; titulo: string; precio: number };

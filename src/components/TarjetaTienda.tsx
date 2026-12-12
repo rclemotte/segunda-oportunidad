@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { urlFoto } from '@/lib/storage';
 import { BadgeCheck, MapPin, Store } from 'lucide-react';
 import type { Tienda } from '@/lib/tipos';
+import { SelloClub } from './SelloClub';
 
 export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
   return (
@@ -18,7 +19,7 @@ export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
           <MapPin className="h-3 w-3" /> {tienda.ciudad} · {tienda.prendas_activas} {tienda.prendas_activas === 1 ? 'prenda' : 'prendas'}
         </p>
       </div>
-      {tienda.premium && <span className="shrink-0 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacada</span>}
+      {tienda.club ? <SelloClub chico /> : tienda.premium && <span className="shrink-0 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacada</span>}
     </Link>
   );
 }
@@ -68,8 +69,9 @@ export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrin
               <p className="flex items-center gap-1 text-[12px] text-carbon-500">
                 <MapPin className="h-3 w-3" /> {t.ciudad} · {t.prendas_activas} {t.prendas_activas === 1 ? 'producto' : 'productos'}
               </p>
-              {(t.fundadora || v.pct2 > 0) && (
+              {(t.fundadora || t.club || v.pct2 > 0) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
+                  {t.club && <SelloClub chico />}
                   {t.fundadora && <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lima">★ Tienda Fundadora</span>}
                   {v.pct2 > 0 && <span className="rounded-full bg-lima px-2 py-0.5 text-[11px] font-bold text-violeta">2ª prenda −{v.pct2}%</span>}
                 </div>

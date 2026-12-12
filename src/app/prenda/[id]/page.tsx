@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, Receipt, ShieldCheck } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCircle2, MapPin, Receipt, ShieldCheck, Sparkles } from 'lucide-react';
+import { SelloClub } from '@/components/SelloClub';
+import { textoBeneficio } from '@/lib/club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
 import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
@@ -136,6 +138,17 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
           {camp.tipo === 'flash' && camp.hasta && prenda.estado === 'activa' && <CuentaRegresiva hasta={camp.hasta} />}
 
+          {/* Pasamanos Club (0043): beneficio exclusivo de la tienda para socios */}
+          {prenda.estado === 'activa' && prenda.tienda_club && prenda.club_tipo && Number(prenda.club_valor) > 0 && (
+            <Link href="/club" className="flex items-center gap-3 rounded-2xl bg-violeta px-4 py-3 text-white">
+              <Sparkles className="h-5 w-5 shrink-0 text-lima" />
+              <span className="text-[13px]">
+                <b className="text-lima">Socios de Pasamanos Club: {textoBeneficio({ tipo: prenda.club_tipo, valor: Number(prenda.club_valor), minimo_gs: prenda.club_minimo_gs })}</b>
+                <span className="block text-white/75">Lo paga la tienda y se aplica solo en el carrito. Unite gratis.</span>
+              </span>
+            </Link>
+          )}
+
           <div>
             <p className="etiqueta-campo">Talle</p>
             <div className="flex items-center gap-2">
@@ -182,6 +195,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
                     NOMBRE_TIENDA_OCULTO
                   )}
                   {prenda.vendedor_verificado && <BadgeCheck className="h-4 w-4 text-ok" aria-label="Vendedor verificado" />}
+                  {prenda.tienda_club && <SelloClub chico />}
                 </span>
               }
             />

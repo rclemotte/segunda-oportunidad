@@ -159,7 +159,7 @@ export function FormPrenda({
     if (!fotos.length) return setError('Subí al menos una foto.');
     if (!titulo.trim()) return setError('Escribí un título.');
     if (!tipo) return setError('Elegí qué tipo de prenda es.');
-    if (categoria === 'calzados' && !genero) return setError('Contanos si el calzado es de mujer, de hombre o unisex.');
+    if (categoria === 'calzados' && !genero) return setError('Contanos si el calzado es de mujer, de hombre, unisex o de niños.');
     if (!talle) return setError('Elegí el talle.');
     if (!origen) return setError('Contanos si es nuevo, outlet, liquidación o de segunda mano.');
     if (!estado) return setError('Elegí el estado de la prenda.');

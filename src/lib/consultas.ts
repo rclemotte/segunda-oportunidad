@@ -23,6 +23,12 @@ export type FiltrosCatalogo = {
   sinDetalles?: boolean;
   orden?: 'recientes' | 'menor' | 'mayor';
   vendedor?: string;
+  /** Pasamanos Club (0043): solo prendas de Tiendas Club */
+  club?: boolean;
+  /** Solo prendas con descuento Club de al menos este % */
+  clubMinPct?: number;
+  /** Ciudad del vendedor (texto, sin distinguir mayúsculas) */
+  ciudad?: string;
   limite?: number;
 };
 
@@ -66,6 +72,10 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
   if (f.origen) consulta = consulta.eq('origen', f.origen);
   if (f.genero === 'mujer' || f.genero === 'hombre') consulta = consulta.in('genero', [f.genero, 'unisex']);
+  if (f.genero === 'ninos') consulta = consulta.eq('genero', 'ninos');
+  if (f.club) consulta = consulta.eq('tienda_club', true);
+  if (f.clubMinPct) consulta = consulta.eq('club_tipo', 'pct').gte('club_valor', f.clubMinPct);
+  if (f.ciudad) consulta = consulta.ilike('vendedor_ciudad', escaparLike(f.ciudad.trim()));
   if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
   if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
   if (f.marca) consulta = consulta.ilike('marca', escaparLike(f.marca.trim()));
@@ -174,7 +184,7 @@ export async function consultarParaVos(p: Preferencias, limite = 10): Promise<Pr
       // Saca las categorías de los otros (Mujer/Hombre/Niños) y el calzado que no es para quien busca
       const otras = GENEROS_PERFIL.map((g) => g.valor).filter((g) => !p.generos.includes(g));
       if (otras.length) grupos.push(`categoria.not.in.(${otras.join(',')})`);
-      const generosCalzado = p.generos.filter((g) => g !== 'ninos');
+      const generosCalzado = p.generos; // 0043: también hay calzado de niños
       if (generosCalzado.length) grupos.push(`categoria.neq.calzados,genero.in.${listaPgrst([...generosCalzado, 'unisex', ''])}`);
     }
     if (conTalles) {
@@ -234,4 +244,27 @@ export async function consultarVitrinaTiendas(ids: string[]): Promise<Record<str
     if (vitrina[d.vendedor_id]) vitrina[d.vendedor_id].pct2 = Number(d.pct_2) || 0;
   }
   return vitrina;
+}
+
+export type TiendaClub = {
+  vendedor_id: string;
+  alias: string;
+  slug: string;
+  ciudad: string;
+  verificada: boolean;
+  destacada: boolean;
+  prendas_activas: number;
+  beneficios: { id: string; nombre: string; descripcion: string; tipo: 'pct' | 'monto'; valor: number; minimo_gs: number; tope_gs: number | null; hasta: string | null; prendas: number; categorias: string[] | null; acumula_multiplica: boolean }[];
+};
+
+/** Tiendas Club con sus beneficios corriendo (0043). Destacadas primero. Sin la migración, lista vacía. */
+export async function consultarTiendasClub(vendedor?: string): Promise<TiendaClub[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const supabase = crearClienteServidor();
+  const { data, error } = await supabase.rpc('club_tiendas_detalle', { p_vendedor: vendedor ?? null });
+  if (error) {
+    console.error('tiendas club', error.message);
+    return [];
+  }
+  return (data ?? []) as TiendaClub[];
 }

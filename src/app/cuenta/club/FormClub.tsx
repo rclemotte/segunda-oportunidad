@@ -32,7 +32,13 @@ export function FormClub({ club: c0, whatsapp: w0 }: { club: boolean; whatsapp: 
           <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-violeta" />
           <span>
             <span className="block font-bold text-violeta">{club ? 'Sos socia o socio de Pasamanos Club' : 'Unirme a Pasamanos Club'}</span>
-            <span className="block text-[12px] text-carbon-500">Gratis. Descuentos en tiendas adheridas, cupones y puntos por tus compras.</span>
+            <span className="block text-[12px] text-carbon-500">
+              Gratis. Descuentos exclusivos en las Tiendas Club. {club ? 'Aceptaste' : 'Al unirte aceptás'} las{' '}
+              <a href="/club/condiciones" className="font-bold text-violeta underline">
+                condiciones del Club
+              </a>
+              .
+            </span>
           </span>
         </span>
         <input

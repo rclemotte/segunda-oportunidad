@@ -7,9 +7,9 @@ import { Titulo } from '@/components/ui/Titulo';
 import { FormMultiplica } from './FormMultiplica';
 import { Participantes } from './Participantes';
 import { FormMonto } from './FormMonto';
-import { Campanas, ClubTienda, CuponesTienda, type CampanaFila, type CuponFila } from './PromosTienda';
+import { Campanas, CuponesTienda, type CampanaFila, type CuponFila } from './PromosTienda';
 import { gs } from '@/lib/format';
-import { ShoppingCart } from 'lucide-react';
+import { ChevronRight, ShoppingCart, Sparkles } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pasamanos Multiplica' };
@@ -39,7 +39,7 @@ export default async function Multiplica() {
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
-      <Titulo titulo="Pasamanos Multiplica" subtitulo="Tus promociones: varias prendas, monto, flash, cupones y socios" volver="/vender" />
+      <Titulo titulo="Pasamanos Multiplica" subtitulo="Tus promociones: varias prendas, monto, flash y cupones" volver="/vender" />
       {plan.descuento_cantidad ? (
         <div className="space-y-6">
           <FormMultiplica
@@ -107,7 +107,14 @@ export default async function Multiplica() {
               usos: (c.cupon_usos ?? []).filter((u) => u.estado === 'usado').length,
             }))}
           />
-          <ClubTienda inicial={{ activo: v.club_activo === true, pct: Number(v.club_pct ?? 0), minimoGs: Number(v.club_minimo_gs ?? 0) }} />
+          <Link href="/vender/club" className="tarjeta flex items-center gap-3 p-5">
+            <Sparkles className="h-6 w-6 shrink-0 text-violeta" />
+            <span className="flex-1">
+              <span className="block font-extrabold text-violeta">Beneficios para socios de Pasamanos Club</span>
+              <span className="block text-[13px] text-carbon-500">Las tiendas con Plan Profesional piden la entrada al Club y arman sus descuentos exclusivos en “Mis beneficios Club”.</span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-violeta" />
+          </Link>
         </div>
       )}
     </div>

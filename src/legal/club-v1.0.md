@@ -1,0 +1,61 @@
+# Condiciones de Pasamanos Club
+
+Versión 1.0 · Estas condiciones complementan el Contrato de adhesión de Pasamanos. Si algo no está previsto acá, rige el contrato.
+
+## 1. Qué es Pasamanos Club
+
+Pasamanos Club es el programa gratuito de beneficios de Pasamanos para compradores registrados. Las tiendas adheridas, llamadas **Tiendas Club**, ofrecen descuentos y beneficios exclusivos a los socios del Club.
+
+No hay membresía paga. Unirse y salir del Club es gratis y se hace desde **Mi cuenta → Pasamanos Club**.
+
+## 2. Socios del Club
+
+1. Puede ser socio cualquier persona con cuenta en Pasamanos que acepte estas condiciones al unirse.
+2. Los beneficios son personales: no se transfieren a otra cuenta ni se cambian por dinero.
+3. Una persona puede tener una sola cuenta. Las cuentas duplicadas o creadas para aprovechar beneficios se pueden suspender.
+4. El socio puede salir del Club cuando quiera. Al salir deja de recibir los beneficios en compras nuevas.
+
+## 3. Beneficios de las Tiendas Club
+
+1. Cada Tienda Club decide sus beneficios: un porcentaje o un monto de descuento, para toda su tienda, algunas categorías o productos elegidos, con o sin compra mínima, tope por pedido, fechas, cantidad de usos y límite por comprador.
+2. El beneficio se aplica solo en el carrito, a los socios, cuando la compra cumple sus condiciones. La compra mínima se mide con los productos de esa tienda que participan, después del descuento Pasamanos Multiplica.
+3. Los descuentos se calculan en este orden: precio vigente, descuento propio del producto, Pasamanos Multiplica, beneficio Club y cupones. Cada descuento se calcula sobre lo que queda después del anterior. Los importes se redondean a guaraníes enteros.
+4. No se suman compras de distintas tiendas para alcanzar el beneficio de una tienda.
+5. El beneficio que figura en el pedido al momento de comprar es el que se respeta, aunque después la tienda lo cambie, lo pause o deje el Club.
+
+## 4. Puntos
+
+Los puntos Pasamanos todavía no están habilitados. Cuando se habiliten se aplicarán estas reglas, además de las que se informen en ese momento:
+
+1. Un punto equivale a Gs. 1 de beneficio para compras en Pasamanos. No es dinero: no se deposita, no se transfiere y no se cambia por efectivo.
+2. Los puntos los financia la tienda o el aliado que los ofrece. Pasamanos no regala puntos por registrarse ni por todas las compras.
+3. Los puntos quedan pendientes hasta que la compra se entrega y pasa el período de devolución. Recién ahí se pueden usar.
+4. Vencen a los 180 días de acreditados. Se usan primero los que vencen antes.
+5. Si una compra se cancela o se devuelve, se descuentan los puntos que generó y se devuelven los que se usaron, en proporción a lo devuelto.
+
+## 5. Tiendas Club
+
+1. Pueden pedir la entrada al Club las tiendas con Plan Profesional vigente, incluidas las Tiendas Fundadoras y las que usan la prueba gratis. La entrada no es automática: Pasamanos aprueba cada tienda.
+2. Para pedir la entrada, la tienda informa su RUC y razón social, y debe tener la identidad verificada, inventario publicado, precios reales y competitivos, y buen historial de atención y entregas.
+3. **Los beneficios los paga la tienda.** Se descuentan de lo que cobra por cada venta. Pasamanos no pone dinero en los beneficios Club, salvo en campañas propias que anuncie expresamente, con presupuesto propio.
+4. La comisión de Pasamanos se calcula sobre lo que efectivamente paga el comprador por los productos de la tienda.
+5. La tienda no puede subir precios para simular un descuento ni publicar beneficios que no va a respetar.
+6. Los beneficios que superan el 40% pasan por aprobación de Pasamanos antes de empezar a correr.
+7. Pasamanos puede pausar un beneficio o suspender una Tienda Club que no cumpla estas condiciones, informando el motivo.
+8. Si vence el Plan Profesional, la tienda deja de dar beneficios nuevos hasta renovarlo. Los beneficios que sus compradores ya obtuvieron se respetan.
+
+## 6. Cancelaciones y devoluciones
+
+Si un pedido se cancela, el uso del beneficio queda libre otra vez para el comprador. En una devolución, el reembolso al comprador es lo que efectivamente pagó: el beneficio nunca reduce lo que le corresponde devolver.
+
+## 7. Uso indebido
+
+Pasamanos puede anular beneficios, puntos o cupones obtenidos con cuentas duplicadas, compras simuladas, autocompras, cancelaciones repetidas o cualquier maniobra para aprovechar el programa de forma indebida, y suspender las cuentas involucradas.
+
+## 8. Avisos
+
+Los socios pueden recibir avisos sobre sus beneficios dentro de Pasamanos y por email. Por WhatsApp, solo si lo aceptaron en Mi cuenta. Pueden cambiar esa elección cuando quieran.
+
+## 9. Cambios en el programa
+
+Pasamanos puede cambiar estas condiciones o terminar el programa avisando con anticipación en la plataforma. Los cambios no quitan beneficios ya obtenidos en compras hechas antes del cambio.

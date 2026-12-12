@@ -21,6 +21,11 @@ export type Prenda = {
   campana_pct?: number | null;
   campana_tipo?: 'flash' | 'liquidacion' | null;
   campana_hasta?: string | null;
+  /** Pasamanos Club (0043): la tienda es Tienda Club y su mejor beneficio para esta prenda */
+  tienda_club?: boolean;
+  club_tipo?: 'pct' | 'monto' | null;
+  club_valor?: number | null;
+  club_minimo_gs?: number | null;
   fotos: string[];
   estado: 'activa' | 'pausada' | 'reservada' | 'vendida' | 'retirada' | 'vencida';
   creado_en: string;
@@ -54,6 +59,8 @@ export type Tienda = {
   verificada: boolean;
   premium: boolean;
   fundadora?: boolean;
+  /** Tienda Club aprobada con Plan Profesional vigente (0043) */
+  club?: boolean;
   prendas_activas: number;
   creado_en: string;
   slug: string;
