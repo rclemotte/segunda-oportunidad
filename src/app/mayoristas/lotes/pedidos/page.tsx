@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Boxes } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
-import { fechaHora, gs } from '@/lib/format';
+import { fecha, fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, nombreLogistica, type PedidoLote } from '@/lib/lotes';
 import { Aviso } from '@/components/ui/Aviso';
@@ -9,6 +9,7 @@ import { CuentaRegresiva } from '@/components/CuentaRegresiva';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { Pagar } from './Pagar';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export default async function PedidosLoteComprador({ searchParams }: { searchPar
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
       <Titulo titulo="Mis pedidos de lotes" volver="/mayoristas/lotes" />
-      {searchParams.nuevo && <div className="mb-4"><Aviso tipo="ok">¡Listo! Reservamos las unidades para vos.</Aviso></div>}
+      {searchParams.nuevo && <div className="mb-4"><Aviso tipo="ok">¡Listo! {pedidos.find((p) => p.id === searchParams.nuevo)?.estado === 'anotado' ? 'Ya estás anotado en la compra colectiva. Te avisamos cuando haya que pagar.' : 'Reservamos las unidades para vos.'}</Aviso></div>}
       {pedidos.length ? (
         <div className="space-y-3">
           {pedidos.map((p) => {
@@ -56,7 +57,20 @@ export default async function PedidosLoteComprador({ searchParams }: { searchPar
                   <summary className="cursor-pointer text-[13px] font-bold text-violeta">Qué incluye</summary>
                   <ul className="mt-1 max-h-48 overflow-y-auto text-[13px]">{p.pedido_lote_items?.map((l, i) => <li key={i}>{l.cantidad} × {l.descripcion}</li>)}</ul>
                 </details>
-                {p.motivo && ['esperando_pago', 'cancelado', 'vencido'].includes(p.estado) && <Aviso tipo={p.estado === 'esperando_pago' ? 'error' : 'info'}>{p.motivo}</Aviso>}
+                {p.colectiva && ['anotado', 'cotizando_envio', 'esperando_pago', 'pago_en_revision', 'pagado'].includes(p.estado) && p.colectiva.estado !== 'confirmada' && (
+                  <ProgresoColectiva c={p.colectiva} compacto />
+                )}
+                {p.estado === 'anotado' && p.colectiva && (
+                  <div className="space-y-2 rounded-2xl bg-fondo p-3">
+                    <p>
+                      Estás anotado con <b>{p.unidades} unidades</b>. Todavía no pagás nada: cuando la compra llegue a {p.colectiva.objetivo.toLocaleString('es-PY')} unidades
+                      te avisamos y tenés {p.colectiva.horas_pago} horas para pagar{p.total_gs != null ? <> <b>{gs(p.total_gs)}</b></> : ''}.
+                      {p.colectiva.cierre ? ` Si no se llega antes del ${fecha(p.colectiva.cierre)}, se cierra sin costo.` : ''}
+                    </p>
+                    <Pagar pedidoId={p.id} usuarioId={user.id} puedePagar={false} textoCancelar="Bajarme de la compra colectiva" />
+                  </div>
+                )}
+                {p.motivo && ['esperando_pago', 'cancelado', 'vencido', 'a_reintegrar'].includes(p.estado) && <Aviso tipo={p.estado === 'esperando_pago' ? 'error' : 'info'}>{p.motivo}</Aviso>}
                 {p.estado === 'cotizando_envio' && <Aviso tipo="info">Estamos cotizando el envío. Te avisamos con el total para que pagues.</Aviso>}
                 {p.estado === 'esperando_pago' && (
                   <div className="space-y-3 rounded-2xl bg-fondo p-3">
@@ -74,7 +88,13 @@ export default async function PedidosLoteComprador({ searchParams }: { searchPar
                 )}
                 {p.estado === 'cotizando_envio' && <Pagar pedidoId={p.id} usuarioId={user.id} puedePagar={false} />}
                 {p.estado === 'pago_en_revision' && <Aviso tipo="info">Recibimos tu comprobante. Lo validamos y avisamos al proveedor para que prepare tu pedido.</Aviso>}
-                {p.estado === 'pagado' && <Aviso tipo="ok">Pago confirmado. El proveedor está preparando tu pedido y te avisamos cuando salga.</Aviso>}
+                {p.estado === 'pagado' && p.confirmado === false && (
+                  <Aviso tipo="info">Pago confirmado. Cuando lo pagado entre todos llegue al objetivo, avisamos al proveedor. Si no se llega, te devolvemos el dinero.</Aviso>
+                )}
+                {p.estado === 'pagado' && p.confirmado !== false && <Aviso tipo="ok">Pago confirmado. El proveedor está preparando tu pedido y te avisamos cuando salga.</Aviso>}
+                {p.estado === 'reintegrado' && (
+                  <Aviso tipo="ok">Te devolvimos {gs(p.total_gs ?? p.precio_gs)}{p.reintegrado_en ? ` el ${fecha(p.reintegrado_en)}` : ''}.{p.reintegro_nota ? ` ${p.reintegro_nota}` : ''}</Aviso>
+                )}
               </article>
             );
           })}

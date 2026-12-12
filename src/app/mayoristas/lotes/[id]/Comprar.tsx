@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock } from 'lucide-react';
-import { gs } from '@/lib/format';
+import { fecha, gs } from '@/lib/format';
 import { DEPARTAMENTOS } from '@/lib/catalogo';
 import { MODALIDADES_COMPRA, nombreLogistica, textoRegla, type CotizacionPedido, type LotePublico } from '@/lib/lotes';
 import { Aviso } from '@/components/ui/Aviso';
+import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { comprarLote, cotizarLote } from '../actions';
 
 export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombre: string; telefono: string; ciudad: string; departamento: string } }) {
@@ -25,7 +26,7 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
   const [pendiente, start] = useTransition();
 
   const datos = useMemo(() => {
-    if (modalidad === 'microlote') return { unidades: Number(unidades) || 0 };
+    if (modalidad === 'microlote' || modalidad === 'colectiva') return { unidades: Number(unidades) || 0 };
     if (modalidad === 'surtido') return { paquete, paquetes: Number(paquetes) || 0 };
     if (modalidad === 'elegir') return { seleccion: Object.entries(sel).filter(([, c]) => c > 0).map(([item, cantidad]) => ({ item, cantidad })) };
     return {};
@@ -46,6 +47,8 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
 
+  const col = lote.colectiva;
+  const anotarse = modalidad === 'colectiva' && col?.estado === 'abierta';
   const elegidas = Object.values(sel).reduce((a, b) => a + (b || 0), 0);
   const set = (k: keyof typeof ent) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setEnt({ ...ent, [k]: e.target.value });
 
@@ -72,7 +75,25 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
         </div>
 
         {modalidad === 'completo' && <p>Te llevás las <b>{lote.disponibles.toLocaleString('es-PY')}</b> unidades disponibles.</p>}
-        {modalidad === 'microlote' && (
+        {modalidad === 'colectiva' && col && (
+          <div className="space-y-3">
+            <ProgresoColectiva c={col} compacto />
+            <Aviso tipo="info">
+              {col.estado === 'abierta' ? (
+                <>
+                  Te anotás <b>sin pagar</b> y tus unidades quedan apartadas. Si entre todos llegamos a <b>{col.objetivo.toLocaleString('es-PY')} unidades</b>
+                  {col.cierre ? <> antes del <b>{fecha(col.cierre)}</b></> : null}, te avisamos y tenés <b>{col.horas_pago} horas</b> para pagar.
+                  Si no se llega, no pagás nada.
+                </>
+              ) : col.estado === 'pago' ? (
+                <>¡Ya se llegó al objetivo! Si te sumás ahora, tenés <b>{col.horas_pago} horas</b> para pagar. La compra se confirma cuando lo pagado llega al objetivo; si no, te devolvemos el dinero.</>
+              ) : (
+                <>La compra colectiva ya se confirmó: todavía podés sumarte al mismo precio por volumen mientras queden unidades.</>
+              )}
+            </Aviso>
+          </div>
+        )}
+        {(modalidad === 'microlote' || modalidad === 'colectiva') && (
           <label className="block max-w-xs">
             <span className="etiqueta-campo">Unidades (mínimo {lote.compra_minima}{lote.maximo_comprador ? `, máximo ${lote.maximo_comprador}` : ''})</span>
             <input className="campo" inputMode="numeric" value={unidades} onChange={(e) => setUnidades(e.target.value.replace(/\D/g, ''))} />
@@ -155,6 +176,7 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
               <div className="flex justify-between"><span>Envío</span><b>{q.envio_a_cotizar ? 'A cotizar' : gs(q.envio_gs)}</b></div>
               <div className="flex justify-between border-t border-carbon/10 pt-2 text-base"><span className="font-bold">Total</span><b className="text-violeta">{q.total_gs ? gs(q.total_gs) : `${gs(q.cotizacion.total_gs)} + envío`}</b></div>
             </div>
+            {anotarse && <Aviso tipo="ok">Hoy no pagás nada: este total lo pagás solo si la compra colectiva llega al objetivo.</Aviso>}
             {q.envio_a_cotizar && <Aviso tipo="info">Tu pedido pesa más de 5 kg o va por flete: reservamos las unidades, Logística cotiza el envío y recién ahí pagás.</Aviso>}
           </>
         )}
@@ -178,9 +200,14 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
           </div>
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button className="btn-lima h-12 w-full sm:w-auto sm:px-8" disabled={pendiente || !q || !!errorQ || calculando} onClick={comprar}>
-            {pendiente && <Loader2 className="h-5 w-5 animate-spin" />} {q?.envio_a_cotizar ? 'Reservar y pedir cotización del envío' : 'Reservar y pagar por transferencia'}
+            {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}{' '}
+            {anotarse ? 'Anotarme sin pagar' : q?.envio_a_cotizar ? 'Reservar y pedir cotización del envío' : 'Reservar y pagar por transferencia'}
           </button>
-          <p className="text-[12px] text-carbon-500">Las unidades quedan reservadas para vos mientras pagás. Si no se paga a tiempo, vuelven al lote.</p>
+          <p className="text-[12px] text-carbon-500">
+            {anotarse
+              ? 'Tus unidades quedan apartadas hasta que se cierre la compra colectiva. Podés bajarte mientras no haya que pagar.'
+              : 'Las unidades quedan reservadas para vos mientras pagás. Si no se paga a tiempo, vuelven al lote.'}
+          </p>
         </section>
       )}
     </div>

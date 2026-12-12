@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requerirAdmin } from '@/lib/sesion';
-import { ESTADOS_LOTE, ESTADOS_PROVEEDOR, type Cotizacion, type Lote, type LoteItem, type Paquete, type Proveedor, type Regla } from '@/lib/lotes';
+import { ESTADOS_LOTE, ESTADOS_PROVEEDOR, type Cotizacion, type ColectivaInfo, type Lote, type LoteItem, type Paquete, type Proveedor, type Regla } from '@/lib/lotes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
@@ -9,6 +9,7 @@ import { PreciosLote } from '@/components/lotes/PreciosLote';
 import { ResumenLote } from '@/components/lotes/ResumenLote';
 import { TablaInventario } from '@/components/lotes/TablaInventario';
 import { VentasLote, type VentaLote } from '@/components/lotes/VentasLote';
+import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { BotonAccion } from '../../../Boton';
 import { revisarLote } from '../../actions';
 
@@ -27,6 +28,7 @@ export default async function LoteAdmin({ params }: { params: { id: string } }) 
     supabase.from('lote_reglas').select('*').eq('lote_id', lote.id),
     supabase.rpc('ventas_de_lote', { p_lote: lote.id }),
   ]);
+  const { data: colectiva } = lote.acepta_colectiva ? await supabase.rpc('lote_colectiva', { p_lote: lote.id }) : { data: null };
   const p = prov as Proveedor | null;
   const est = ESTADOS_LOTE[lote.estado];
 
@@ -63,6 +65,7 @@ export default async function LoteAdmin({ params }: { params: { id: string } }) 
         {p && <Link href="/admin/mayoristas/proveedores" className="btn-secundario h-11 px-4 text-sm">Ver proveedores</Link>}
       </div>
 
+      {colectiva && lote.estado !== 'borrador' && <ProgresoColectiva c={colectiva as ColectivaInfo} />}
       <PreciosLote precios={precios as Record<string, Cotizacion> | null} />
       <ResumenLote lote={lote} />
       <VentasLote paquetes={(paqs ?? []) as Paquete[]} reglas={(regs ?? []) as Regla[]} ventas={(ventas ?? []) as VentaLote[]} />

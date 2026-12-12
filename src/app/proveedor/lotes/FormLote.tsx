@@ -84,6 +84,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
     if (nombre.trim().length < 3) return setError('Poné un nombre al lote.');
     if (!logistica.length) return setError('Elegí al menos una forma de envío.');
     if (colectiva && !soloCompleto && !(Number(objetivo) > 0)) return setError('Poné el objetivo mínimo de la compra colectiva.');
+    if (colectiva && !soloCompleto && !fechaLimite) return setError('La compra colectiva necesita una fecha límite: es el día en que se cierra si no se llega al objetivo.');
     if (maximo && Number(maximo) < Number(minima)) return setError('La cantidad máxima por comprador no puede ser menor que la compra mínima.');
     setGuardando(true);
     const r = await guardarLote({
@@ -289,6 +290,12 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
               <span className="etiqueta-campo">Objetivo mínimo (unidades)</span>
               <input className="campo" inputMode="numeric" value={objetivo} onChange={(e) => setObjetivo(e.target.value.replace(/\D/g, ''))} />
             </label>
+          )}
+          {colectiva && !soloCompleto && (
+            <p className="p-2 text-[12px] text-carbon-500">
+              Los compradores se anotan sin pagar. Al llegar al objetivo tienen 48 horas para pagar, y recién cuando lo pagado llega al objetivo te avisamos para preparar.
+              Si llega la fecha límite sin juntarse: {'"'}Acepto ventas parciales{'"'} vende lo que se pagó; si no, se devuelve el dinero y las unidades vuelven al lote.
+            </p>
           )}
         </div>
       </section>

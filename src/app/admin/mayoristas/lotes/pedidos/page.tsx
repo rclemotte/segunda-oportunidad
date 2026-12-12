@@ -6,14 +6,16 @@ import { ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, nombreLogistica, type PedidoLo
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { BotonAccion } from '../../../Boton';
-import { cancelarPedidoLoteAdmin, cotizarEnvioLote, validarPagoLote } from '../../actions';
+import { cancelarPedidoLoteAdmin, cotizarEnvioLote, marcarReintegrado, validarPagoLote } from '../../actions';
 
 export const dynamic = 'force-dynamic';
 
 const FILTROS = [
   { v: 'pendientes', t: 'Para atender' },
+  { v: 'colectivas', t: 'Compras colectivas' },
+  { v: 'devoluciones', t: 'Devoluciones' },
   { v: 'pagado', t: 'Pagados' },
-  { v: 'cerrados', t: 'Cancelados y vencidos' },
+  { v: 'cerrados', t: 'Cancelados, vencidos y devueltos' },
   { v: 'todos', t: 'Todos' },
 ];
 
@@ -29,25 +31,31 @@ export default async function PedidosLotesAdmin({ searchParams }: { searchParams
     .limit(300);
   const todos = (data ?? []) as unknown as Fila[];
   const pedidos = todos.filter((p) =>
-    ver === 'todos' ? true : ver === 'pagado' ? p.estado === 'pagado' : ver === 'cerrados' ? ['cancelado', 'vencido'].includes(p.estado)
-      : ['cotizando_envio', 'esperando_pago', 'pago_en_revision'].includes(p.estado),
+    ver === 'todos' ? true
+      : ver === 'pagado' ? p.estado === 'pagado'
+      : ver === 'colectivas' ? p.modalidad === 'colectiva' && !['cancelado', 'vencido', 'reintegrado'].includes(p.estado)
+      : ver === 'devoluciones' ? p.estado === 'a_reintegrar'
+      : ver === 'cerrados' ? ['cancelado', 'vencido', 'reintegrado'].includes(p.estado)
+      : ['cotizando_envio', 'esperando_pago', 'pago_en_revision', 'a_reintegrar'].includes(p.estado)
+        || (p.estado === 'anotado' && p.envio_a_cotizar && p.envio_gs == null),
   );
   const urls = await Promise.all(
     pedidos.map(async (p) => {
-      if (!p.comprobante_path || p.estado !== 'pago_en_revision') return null;
+      if (!p.comprobante_path || !['pago_en_revision', 'a_reintegrar'].includes(p.estado)) return null;
       const { data: u } = await supabase.storage.from('comprobantes').createSignedUrl(p.comprobante_path, 600);
       return u?.signedUrl ?? null;
     }),
   );
-  const pagados = todos.filter((p) => p.estado === 'pagado');
+  const pagados = todos.filter((p) => p.estado === 'pagado' && p.confirmado !== false);
   const n = (e: string) => todos.filter((p) => p.estado === e).length;
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi titulo="Pagos por validar" valor={String(n('pago_en_revision'))} />
         <Kpi titulo="Envíos por cotizar" valor={String(n('cotizando_envio'))} />
-        <Kpi titulo="Esperando pago" valor={String(n('esperando_pago'))} />
+        <Kpi titulo="Esperando pago" valor={String(n('esperando_pago'))} nota={`${n('anotado')} anotados en colectivas`} />
+        <Kpi titulo="Dinero por devolver" valor={String(n('a_reintegrar'))} nota={gs(todos.filter((p) => p.estado === 'a_reintegrar').reduce((a, p) => a + Number(p.total_gs ?? p.precio_gs), 0))} />
         <Kpi titulo="Contribución Pasamanos" valor={gs(pagados.reduce((a, p) => a + Number(p.cotizacion?.contribucion_gs ?? 0), 0))} nota={`${pagados.length} pedidos pagados`} />
       </div>
       <div className="flex flex-wrap gap-2">
@@ -55,7 +63,7 @@ export default async function PedidosLotesAdmin({ searchParams }: { searchParams
       </div>
       {!pedidos.length && <p className="text-sm text-carbon-500">No hay pedidos en esta bandeja.</p>}
       {pedidos.map((p, i) => {
-        const est = ESTADOS_PEDIDO_LOTE[p.estado];
+        const est = p.estado === 'pagado' && p.confirmado === false ? { nombre: 'Pagado · esperando objetivo', tono: 'violeta' as const } : ESTADOS_PEDIDO_LOTE[p.estado];
         const w = linkWhatsapp(p.entrega.telefono);
         return (
           <article key={p.id} className="tarjeta space-y-3 p-4 text-sm">
@@ -99,10 +107,14 @@ export default async function PedidosLotesAdmin({ searchParams }: { searchParams
                   <BotonAccion accion={validarPagoLote} args={[p.id, 'no']} texto="Rechazar comprobante" clase="btn-secundario h-10 px-4 text-sm" pedirTexto="¿Qué pasó con el comprobante? (lo ve el comprador)" />
                 </>
               )}
-              {p.estado === 'cotizando_envio' && (
+              {p.estado === 'a_reintegrar' && (
+                <BotonAccion accion={marcarReintegrado} args={[p.id]} texto="Ya devolví el dinero" clase="btn-lima h-10 px-4 text-sm"
+                  pedirTexto={`Devolvé ${gs(p.total_gs ?? p.precio_gs)} a la cuenta del comprador. Nota para el comprador (opcional, ej. "Transferencia del 13/12"):`} />
+              )}
+              {(p.estado === 'cotizando_envio' || (p.estado === 'anotado' && p.envio_a_cotizar && p.envio_gs == null)) && (
                 <BotonAccion accion={cotizarEnvioLote} args={[p.id]} texto="Cargar costo de envío" clase="btn-lima h-10 px-4 text-sm" pedirTexto={`Costo del envío en Gs. (${p.peso_kg ? `${p.peso_kg} kg` : 'peso sin declarar'}, ${p.entrega.ciudad})`} />
               )}
-              {['cotizando_envio', 'esperando_pago', 'pago_en_revision'].includes(p.estado) && (
+              {['anotado', 'cotizando_envio', 'esperando_pago', 'pago_en_revision'].includes(p.estado) && (
                 <BotonAccion accion={cancelarPedidoLoteAdmin} args={[p.id]} texto="Cancelar" clase="btn-secundario h-10 px-4 text-sm text-error" pedirTexto="Motivo de la cancelación (lo ve el comprador)" />
               )}
             </div>

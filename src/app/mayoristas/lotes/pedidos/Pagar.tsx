@@ -8,7 +8,7 @@ import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { Aviso } from '@/components/ui/Aviso';
 import { cancelarPedidoLote, informarPagoLote } from '../actions';
 
-export function Pagar({ pedidoId, usuarioId, puedePagar }: { pedidoId: string; usuarioId: string; puedePagar: boolean }) {
+export function Pagar({ pedidoId, usuarioId, puedePagar, textoCancelar = 'Cancelar pedido' }: { pedidoId: string; usuarioId: string; puedePagar: boolean; textoCancelar?: string }) {
   const router = useRouter();
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -54,7 +54,7 @@ export function Pagar({ pedidoId, usuarioId, puedePagar }: { pedidoId: string; u
           </button>
         </div>
       )}
-      <button className="text-[13px] font-bold text-error" onClick={cancelar}>Cancelar pedido</button>
+      <button className="text-[13px] font-bold text-error" onClick={cancelar}>{textoCancelar}</button>
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );

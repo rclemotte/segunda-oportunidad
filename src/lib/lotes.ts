@@ -51,6 +51,7 @@ export type Lote = {
   solo_completo: boolean;
   acepta_colectiva: boolean;
   objetivo_unidades: number | null;
+  colectiva_estado?: 'abierta' | 'pago' | 'confirmada' | 'fallida';
   divide_paquetes: boolean;
   compradores_eligen: boolean;
   solo_surtidos: boolean;
@@ -275,6 +276,28 @@ export const MODALIDADES_COMPRA: Record<string, { nombre: string; ayuda: string 
   microlote: { nombre: 'Microlote surtido', ayuda: 'Elegís cuántas unidades; te armamos un surtido proporcional al lote.' },
   surtido: { nombre: 'Paquetes surtidos', ayuda: 'Paquetes armados por el proveedor, con composición garantizada.' },
   elegir: { nombre: 'Elegir prendas', ayuda: 'Armás tu pedido eligiendo marca, modelo, talle y color.' },
+  colectiva: { nombre: 'Compra colectiva', ayuda: 'Te sumás con otros compradores para llegar al objetivo y pagar precio por volumen.' },
+};
+
+/** Estado de una compra colectiva (lote_colectiva) */
+export type ColectivaInfo = {
+  objetivo: number;
+  comprometidas: number;
+  financiadas: number;
+  restante: number;
+  participantes: number;
+  cierre: string | null;
+  estado: 'abierta' | 'pago' | 'confirmada' | 'fallida';
+  cerrada_en: string | null;
+  horas_pago: number;
+  por_unidad_gs?: number;
+};
+
+export const ESTADOS_COLECTIVA: Record<ColectivaInfo['estado'], { nombre: string; tono: Tono }> = {
+  abierta: { nombre: 'Juntando compradores', tono: 'violeta' },
+  pago: { nombre: 'Objetivo alcanzado: pagando', tono: 'alerta' },
+  confirmada: { nombre: 'Confirmada', tono: 'ok' },
+  fallida: { nombre: 'No llegó al objetivo', tono: 'gris' },
 };
 
 export type PedidoLote = {
@@ -294,7 +317,11 @@ export type PedidoLote = {
   envio_gs: number | null;
   total_gs: number | null;
   entrega: { nombre?: string; ci?: string; telefono?: string; ciudad?: string; departamento?: string; direccion?: string; referencia?: string };
-  estado: 'cotizando_envio' | 'esperando_pago' | 'pago_en_revision' | 'pagado' | 'cancelado' | 'vencido';
+  estado: 'anotado' | 'cotizando_envio' | 'esperando_pago' | 'pago_en_revision' | 'pagado' | 'cancelado' | 'vencido' | 'a_reintegrar' | 'reintegrado';
+  confirmado?: boolean;
+  reintegrado_en?: string | null;
+  reintegro_nota?: string | null;
+  colectiva?: ColectivaInfo | null;
   reservado_hasta: string | null;
   comprobante_path: string | null;
   motivo: string | null;
@@ -306,12 +333,15 @@ export type PedidoLote = {
 };
 
 export const ESTADOS_PEDIDO_LOTE: Record<PedidoLote['estado'], { nombre: string; tono: Tono }> = {
+  anotado: { nombre: 'Anotado (sin pagar)', tono: 'violeta' },
   cotizando_envio: { nombre: 'Cotizando envío', tono: 'alerta' },
   esperando_pago: { nombre: 'Esperando pago', tono: 'alerta' },
   pago_en_revision: { nombre: 'Pago en revisión', tono: 'violeta' },
   pagado: { nombre: 'Pagado', tono: 'ok' },
   cancelado: { nombre: 'Cancelado', tono: 'gris' },
   vencido: { nombre: 'Reserva vencida', tono: 'gris' },
+  a_reintegrar: { nombre: 'Devolver dinero', tono: 'error' },
+  reintegrado: { nombre: 'Dinero devuelto', tono: 'gris' },
 };
 
 /** Lo que ve el comprador de un lote (lote_publico) */
@@ -340,12 +370,14 @@ export type LotePublico = {
   items: { id: string; marca: string; modelo: string; tipo: string; talle: string; color: string; condicion: string; disponible: number }[];
   paquetes: { id: string; nombre: string; garantizado: string; unidades: number; disponibles: number; precio_gs: number; composicion: { cantidad: number; descripcion: string }[] }[];
   reglas: Pick<Regla, 'dimension' | 'valor' | 'min_pct' | 'max_pct'>[];
+  colectiva: ColectivaInfo | null;
   puede_comprar: string | null;
 };
 
 export type LoteCatalogo = Pick<LotePublico, 'id' | 'numero' | 'nombre' | 'categoria' | 'estado_mercaderia' | 'fotos' | 'cantidad_total' | 'disponibles' | 'marcas' | 'talles' | 'colores' | 'compra_minima' | 'fecha_limite' | 'modalidades'> & {
   desde_por_unidad_gs: number;
   desde_unidades: number;
+  colectiva: ColectivaInfo | null;
 };
 
 export type CotizacionPedido = {
