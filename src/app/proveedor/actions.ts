@@ -205,3 +205,69 @@ export async function pausarLote(id: string, pausar: string): Promise<R> {
   refrescar(id);
   return { error: error?.message };
 }
+
+// ── Surtidos predefinidos y reglas de composición (0049) ──────
+export type DatosPaquete = {
+  loteId: string;
+  nombre: string;
+  garantizado: string;
+  unidades: number;
+  cantidad: number;
+  netoGs: number | null;
+  composicion: { item: string; cantidad: number }[];
+};
+
+export async function guardarPaquete(d: DatosPaquete): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor');
+  const comp = d.composicion.filter((c) => c.cantidad > 0);
+  const unidades = comp.length ? comp.reduce((a, c) => a + c.cantidad, 0) : Math.round(d.unidades);
+  if (d.nombre.trim().length < 2) return { error: 'Poné un nombre al surtido.' };
+  if (!(unidades >= 1)) return { error: 'El surtido tiene que tener al menos 1 prenda.' };
+  if (!(d.cantidad >= 1)) return { error: 'Indicá cuántos paquetes ofrecés.' };
+  const { data, error } = await supabase
+    .from('lote_paquetes')
+    .insert({
+      lote_id: d.loteId,
+      nombre: d.nombre.trim().slice(0, 80),
+      garantizado: d.garantizado.trim().slice(0, 500),
+      unidades,
+      cantidad: Math.round(d.cantidad),
+      neto_gs: d.netoGs ? Math.round(d.netoGs) : null,
+    })
+    .select('id')
+    .single();
+  if (error) return { error: error.message };
+  if (comp.length) {
+    const r = await supabase.from('lote_paquete_items').insert(comp.map((c) => ({ paquete_id: data.id, item_id: c.item, cantidad: c.cantidad })));
+    if (r.error) {
+      await supabase.from('lote_paquetes').delete().eq('id', data.id);
+      return { error: r.error.message };
+    }
+  }
+  refrescar(d.loteId);
+  return { id: data.id as string };
+}
+
+export async function borrarPaquete(loteId: string, id: string): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor');
+  const { error } = await supabase.from('lote_paquetes').delete().eq('id', id).eq('lote_id', loteId);
+  refrescar(loteId);
+  return { error: error?.message };
+}
+
+export async function guardarRegla(loteId: string, dimension: string, valor: string, minPct: number, maxPct: number): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor');
+  if (!valor.trim()) return { error: 'Elegí el valor de la regla.' };
+  if (minPct < 0 || maxPct > 100 || minPct > maxPct) return { error: 'Revisá los porcentajes: el mínimo no puede ser mayor que el máximo.' };
+  if (minPct === 0 && maxPct === 100) return { error: 'Poné un mínimo o un máximo.' };
+  const { error } = await supabase.from('lote_reglas').insert({ lote_id: loteId, dimension, valor: valor.trim(), min_pct: minPct, max_pct: maxPct });
+  refrescar(loteId);
+  return { error: error?.message };
+}
+
+export async function borrarRegla(loteId: string, id: string): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor');
+  const { error } = await supabase.from('lote_reglas').delete().eq('id', id).eq('lote_id', loteId);
+  refrescar(loteId);
+  return { error: error?.message };
+}
