@@ -27,13 +27,12 @@ No hay membresía paga. Unirse y salir del Club es gratis y se hace desde **Mi c
 
 ## 4. Puntos
 
-Los puntos Pasamanos todavía no están habilitados. Cuando se habiliten se aplicarán estas reglas, además de las que se informen en ese momento:
-
 1. Un punto equivale a Gs. 1 de beneficio para compras en Pasamanos. No es dinero: no se deposita, no se transfiere y no se cambia por efectivo.
-2. Los puntos los financia la tienda o el aliado que los ofrece. Pasamanos no regala puntos por registrarse ni por todas las compras.
-3. Los puntos quedan pendientes hasta que la compra se entrega y pasa el período de devolución. Recién ahí se pueden usar.
-4. Vencen a los 180 días de acreditados. Se usan primero los que vencen antes.
-5. Si una compra se cancela o se devuelve, se descuentan los puntos que generó y se devuelven los que se usaron, en proporción a lo devuelto.
+2. Los puntos son el cashback que ofrece cada Tienda Club a sus socios: un porcentaje de lo que el socio paga por sus productos, sin el envío, con o sin compra mínima, tope por pedido y fechas. Los paga la tienda: se descuentan de lo que cobra por esa venta y Pasamanos los guarda hasta que se usan. Pasamanos no regala puntos por registrarse ni por todas las compras.
+3. Los puntos quedan pendientes hasta 7 días después de que se confirma la entrega de la compra. Recién ahí se pueden usar.
+4. Se usan en el checkout, en la misma tienda que los dio: hasta el 10% de una compra de Gs. 100.000 o más en esa tienda, cuando el socio tiene al menos 5.000 puntos disponibles de esa tienda. Si Pasamanos habilita el uso en todas las tiendas, lo informa en la plataforma.
+5. Vencen a los 180 días de estar disponibles. Se usan primero los que vencen antes.
+6. Si una compra se cancela o se devuelve, se anulan los puntos que generó y se devuelven los que se usaron en ella.
 
 ## 5. Tiendas Club
 

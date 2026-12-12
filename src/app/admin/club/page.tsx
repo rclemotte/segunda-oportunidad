@@ -6,7 +6,7 @@ import { nombreCategoria } from '@/lib/catalogo';
 import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
 import { BotonAccion } from '../Boton';
-import { accionBeneficioClub, accionTiendaClub, resolverSolicitudClub } from '../actions';
+import { accionBeneficioClub, accionTiendaClub, interruptorPuntosClub, resolverSolicitudClub } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,16 +18,25 @@ type Beneficio = BeneficioClub & { vendedor_id: string; vendedores: { alias: str
 type Tienda = { perfil_id: string; alias: string; slug: string; club_estado: string; club_estado_en: string | null; club_motivo: string; club_destacada: boolean; plan: string; plan_vence_en: string | null };
 
 const n = (x: unknown) => Number(x) || 0;
+const mil = (x: unknown) => n(x).toLocaleString('es-PY').replace(/,/g, '.');
+/** public.admin_puntos_resumen() (0046) */
+type PuntosResumen = {
+  emitidos: number; pendientes: number; disponibles: number; usados: number; vencidos: number; anulados: number;
+  activo: boolean; canje_global: boolean;
+  tiendas: { vendedor_id: string; alias: string; emitidos: number; sin_usar: number; usados_aqui: number }[];
+};
 
 /** Admin → Club (0043): solicitudes de tiendas, beneficios para aprobar, Tiendas Club y números */
 export default async function ClubAdmin() {
   const { supabase } = await requerirAdmin();
-  const [{ data: resumen, error }, { data: solicitudes }, { data: beneficios }, { data: tiendas }] = await Promise.all([
+  const [{ data: resumen, error }, { data: solicitudes }, { data: beneficios }, { data: tiendas }, { data: puntos }] = await Promise.all([
     supabase.rpc('admin_club_resumen'),
     supabase.from('club_solicitudes').select('*, vendedores(alias, slug)').order('creado_en', { ascending: false }).limit(60),
     supabase.from('club_beneficios').select('*, vendedores(alias)').order('creado_en', { ascending: false }).limit(300),
     supabase.from('vendedores').select('perfil_id, alias, slug, club_estado, club_estado_en, club_motivo, club_destacada, plan, plan_vence_en').neq('club_estado', 'no_adherido').order('alias').limit(500),
+    supabase.rpc('admin_puntos_resumen'),
   ]);
+  const pt = puntos as PuntosResumen | null;
   if (error) return <Aviso tipo="alerta">Falta correr la migración 0043 en Supabase. ({error.message})</Aviso>;
 
   const r = (resumen ?? {}) as Record<string, number>;
@@ -77,6 +86,69 @@ export default async function ClubAdmin() {
         />
       </div>
       <p className="-mt-3 text-[12px] text-carbon-500">Ahorro total que se llevaron los compradores con todos los descuentos y beneficios: <b className="text-ok">{gs(n(r.ahorro_compradores_gs))}</b></p>
+
+      {/* Puntos Club (0046): cashback que dan las tiendas; Pasamanos guarda el respaldo hasta que se usan */}
+      {pt && (
+        <section className="tarjeta space-y-4 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-violeta">Puntos Club</h2>
+              <p className="text-[12px] text-carbon-500">1 punto = Gs. 1. Los da cada tienda como cashback y se descuentan de lo que cobra: Pasamanos guarda ese dinero hasta que el socio los usa.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <BotonAccion
+                accion={interruptorPuntosClub}
+                args={['club_pts_activo', pt.activo ? 'no' : 'si']}
+                texto={pt.activo ? 'Apagar puntos' : 'Encender puntos'}
+                clase="btn-secundario h-10 px-4 text-sm"
+                confirmar={pt.activo ? '¿Apagar los puntos? No se ganan ni se usan hasta que los vuelvas a encender.' : '¿Encender los puntos Club?'}
+              />
+              <BotonAccion
+                accion={interruptorPuntosClub}
+                args={['club_pts_canje_global', pt.canje_global ? 'no' : 'si']}
+                texto={pt.canje_global ? 'Canje solo en la tienda que los dio' : 'Abrir canje a todas las tiendas'}
+                clase="btn-secundario h-10 px-4 text-sm"
+                confirmar={
+                  pt.canje_global
+                    ? '¿Volver a que los puntos se usen solo en la tienda que los dio?'
+                    : '¿Abrir el canje a todas las tiendas? Hacelo solo con el OK del contador: Pasamanos le paga a la tienda donde se usan.'
+                }
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Kpi titulo="Puntos dados" valor={mil(pt.emitidos)} nota={`${mil(pt.anulados)} anulados por cancelaciones o devoluciones`} />
+            <Kpi titulo="Respaldo guardado" valor={gs(n(pt.pendientes) + n(pt.disponibles))} nota={`${gs(n(pt.pendientes))} pendientes · ${gs(n(pt.disponibles))} disponibles`} />
+            <Kpi titulo="Puntos usados" valor={gs(n(pt.usados))} nota="descontados en compras" />
+            <Kpi titulo="Vencidos" valor={gs(n(pt.vencidos))} nota="sin usar a los 180 días" />
+          </div>
+          <p className="text-[12px] font-semibold text-carbon-500">
+            Estado: {pt.activo ? 'encendidos' : 'apagados'} · canje {pt.canje_global ? 'en cualquier tienda' : 'solo en la tienda que los dio'}
+          </p>
+          {pt.tiendas.length > 0 && (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] uppercase text-carbon-500">
+                  <th className="py-1 font-semibold">Tienda</th>
+                  <th className="py-1 text-right font-semibold">Dados</th>
+                  <th className="py-1 text-right font-semibold">Sin usar</th>
+                  <th className="py-1 text-right font-semibold">Usados ahí</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-carbon/5">
+                {pt.tiendas.map((t) => (
+                  <tr key={t.vendedor_id}>
+                    <td className="py-1.5 font-bold text-violeta">{t.alias}</td>
+                    <td className="py-1.5 text-right">{mil(t.emitidos)}</td>
+                    <td className="py-1.5 text-right">{mil(t.sin_usar)}</td>
+                    <td className="py-1.5 text-right">{mil(t.usados_aqui)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
       {ranking.length > 0 && (
         <section className="tarjeta p-5">

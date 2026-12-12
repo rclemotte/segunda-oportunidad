@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Gift, MapPin, ShoppingBag, Sparkles, Store, Truck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Coins, Gift, MapPin, ShoppingBag, Sparkles, Store } from 'lucide-react';
 import { consultarCatalogo, consultarTiendasClub } from '@/lib/consultas';
 import { obtenerSesion } from '@/lib/sesion';
 import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
@@ -73,7 +73,7 @@ export default async function Club() {
         {[
           { i: Gift, t: 'Unite gratis', d: 'Desde tu cuenta, en un toque. No hay membresía paga.' },
           { i: ShoppingBag, t: 'Comprá en Tiendas Club', d: 'Buscá el sello Tienda Club: el descuento se aplica solo en el carrito.' },
-          { i: Truck, t: 'Muy pronto', d: 'Envíos bonificados por las tiendas y puntos que valen para tus próximas compras.' },
+          { i: Coins, t: 'Envíos y puntos', d: 'Envíos que pagan las tiendas y puntos de cashback: 1 punto = Gs. 1 para tu próxima compra en esa tienda.' },
         ].map(({ i: I, t, d }) => (
           <div key={t} className="tarjeta flex gap-3 p-5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">

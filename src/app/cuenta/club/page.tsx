@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { Gift, Store, Ticket } from 'lucide-react';
+import { Clock, Coins, Store, Ticket } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { gs, fecha } from '@/lib/format';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormClub } from './FormClub';
-import { textoBeneficio } from '@/lib/club';
+import { pts as fmtPts, textoBeneficio } from '@/lib/club';
 import { TuAhorro, type Ahorro } from '@/components/club/TuAhorro';
 
 export const dynamic = 'force-dynamic';
@@ -16,9 +16,15 @@ const MOVIMIENTO: Record<string, string> = { gana: 'Ganaste', usa: 'Usaste', dev
 export default async function Club() {
   const { supabase, user, perfil } = await requerirSesion('/cuenta/club');
   const ahora = new Date().toISOString();
-  const [{ data: pts }, { data: movs }, { data: cupones }, { data: tiendas }, { data: ahorro }] = await Promise.all([
+  const [{ data: pts }, { data: detalle }, { data: movs }, { data: cupones }, { data: tiendas }, { data: ahorro }] = await Promise.all([
     supabase.rpc('mis_puntos'),
-    supabase.from('puntos_movimientos').select('id, tipo, puntos, valor_gs, vence_en, nota, creado_en').eq('perfil_id', user.id).order('creado_en', { ascending: false }).limit(20),
+    supabase.rpc('mis_puntos_detalle'),
+    supabase
+      .from('puntos_movimientos')
+      .select('id, tipo, puntos, valor_gs, vence_en, nota, creado_en, disponible_en, anulado, vendedor_id')
+      .eq('perfil_id', user.id)
+      .order('creado_en', { ascending: false })
+      .limit(20),
     supabase.from('cupones').select('codigo, descripcion, tipo, valor, minimo_gs, hasta').eq('comprador_id', user.id).eq('activo', true).or(`hasta.is.null,hasta.gt.${ahora}`).limit(20),
     supabase.rpc('club_tiendas_detalle', { p_vendedor: null }),
     supabase.rpc('mi_ahorro'),
@@ -27,6 +33,9 @@ export default async function Club() {
   const socio = (perfil as { club_socio?: boolean } | null)?.club_socio === true;
   const whatsapp = (perfil as { acepta_whatsapp?: boolean } | null)?.acepta_whatsapp === true;
   const n = (x: number) => x.toLocaleString('es-PY').replace(/,/g, '.');
+  const d = detalle as PuntosDetalle | null;
+  const alias = new Map((d?.tiendas ?? []).map((t) => [t.vendedor_id, t.alias]));
+  const r = d?.reglas;
 
   return (
     <div className="contenedor max-w-xl space-y-5 pt-4 md:pt-8">
@@ -34,15 +43,63 @@ export default async function Club() {
       <FormClub club={socio} whatsapp={whatsapp} />
       <TuAhorro ahorro={ahorro as Ahorro | null} />
 
-      {p?.activo && (
+      {p?.activo && d && (
         <section className="rounded-3xl bg-violeta p-5 text-white">
           <p className="flex items-center gap-2 text-[13px] font-semibold text-white/70">
-            <Gift className="h-4 w-4" /> Tus puntos
+            <Coins className="h-4 w-4" /> Tus puntos Club
           </p>
-          <p className="mt-1 text-3xl font-extrabold text-lima">{n(Number(p.saldo) || 0)}</p>
-          <p className="text-sm text-white/80">Equivalen a {gs(Number(p.valor_gs) || 0)} para tu próxima compra.</p>
-          {Number(p.vencen_pronto) > 0 && <p className="mt-2 text-[12px] text-white/70">{n(Number(p.vencen_pronto))} vencen en los próximos 30 días.</p>}
-          <p className="mt-2 text-[12px] text-white/70">Ganás puntos por cada compra entregada y los usás en el checkout.</p>
+          <div className="mt-1 flex flex-wrap items-end gap-x-6 gap-y-1">
+            <p>
+              <span className="block text-3xl font-extrabold text-lima">{n(Number(d.disponibles) || 0)}</span>
+              <span className="text-[12px] text-white/70">disponibles = {gs(Number(d.disponibles) || 0)}</span>
+            </p>
+            {Number(d.pendientes) > 0 && (
+              <p>
+                <span className="block text-xl font-extrabold">{n(Number(d.pendientes))}</span>
+                <span className="text-[12px] text-white/70">pendientes</span>
+              </p>
+            )}
+          </div>
+          {Number(p.vencen_pronto) > 0 && <p className="mt-2 text-[12px] text-lima">{n(Number(p.vencen_pronto))} vencen en los próximos 30 días.</p>}
+          {d.tiendas.length > 0 && (
+            <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-white/10 px-3 text-[13px]">
+              {d.tiendas.map((t) => (
+                <li key={t.vendedor_id ?? 'pm'} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    {t.slug ? (
+                      <Link href={`/tienda/${t.slug}`} className="block truncate font-bold underline-offset-2 hover:underline">
+                        {t.alias}
+                      </Link>
+                    ) : (
+                      <span className="block font-bold">{t.alias}</span>
+                    )}
+                    <span className="block text-[11px] text-white/70">
+                      {Number(t.pendientes) > 0
+                        ? `${fmtPts(t.pendientes)} pendientes${t.libera_en ? ` · se liberan el ${fecha(t.libera_en)}` : ' · se liberan 7 días después de la entrega'}`
+                        : t.vence_en
+                          ? `vencen el ${fecha(t.vence_en)}`
+                          : ''}
+                    </span>
+                  </span>
+                  {Number(t.disponibles) > 0 || !Number(t.pendientes) ? (
+                    <span className="shrink-0 font-extrabold text-lima">{fmtPts(t.disponibles)}</span>
+                  ) : (
+                    <span className="shrink-0 text-right font-extrabold text-white/80">
+                      {fmtPts(t.pendientes)}
+                      <span className="block text-[10px] font-semibold text-white/60">pendientes</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {r && (
+            <p className="mt-3 text-[12px] leading-relaxed text-white/75">
+              1 punto = Gs. 1. Los ganás en las Tiendas Club que dan puntos y se pueden usar {r.dias_pendiente} días después de recibir tu compra.
+              {r.canje_global ? ' Los usás en cualquier tienda' : ' Los usás en la misma tienda que te los dio'}: hasta el {r.canje_pct}% de una compra de{' '}
+              {gs(r.compra_min_gs)} o más, cuando tenés al menos {n(r.min_canje)}. Vencen a los {r.vence_dias} días.
+            </p>
+          )}
         </section>
       )}
 
@@ -100,25 +157,64 @@ export default async function Club() {
         <section className="tarjeta space-y-2 p-5">
           <h2 className="font-extrabold text-violeta">Movimientos de puntos</h2>
           <ul className="divide-y divide-carbon/5 text-sm">
-            {(movs as { id: string; tipo: string; puntos: number; valor_gs: number; vence_en: string | null; nota: string; creado_en: string }[]).map((m) => (
-              <li key={m.id} className="flex items-center justify-between py-2">
-                <span>
-                  <span className="block font-semibold">{MOVIMIENTO[m.tipo] ?? m.tipo}</span>
+            {(movs as Movimiento[]).map((m) => {
+              const pendiente = m.tipo === 'gana' && !m.anulado && m.vendedor_id && (!m.disponible_en || new Date(m.disponible_en).getTime() > Date.now());
+              return (
+              <li key={m.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-2 font-semibold">
+                    {MOVIMIENTO[m.tipo] ?? m.tipo}
+                    {m.vendedor_id && alias.get(m.vendedor_id) ? <span className="font-normal text-carbon-500">· {alias.get(m.vendedor_id)}</span> : null}
+                    {pendiente && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-lima px-2 py-0.5 text-[11px] font-bold text-violeta">
+                        <Clock className="h-3 w-3" /> Pendiente
+                      </span>
+                    )}
+                    {m.anulado && <span className="rounded-full bg-carbon/10 px-2 py-0.5 text-[11px] font-bold text-carbon">Anulados</span>}
+                  </span>
                   <span className="block text-[12px] text-carbon-500">
                     {fecha(m.creado_en)}
                     {m.nota ? ` · ${m.nota}` : ''}
-                    {m.vence_en && m.puntos > 0 ? ` · vencen el ${fecha(m.vence_en)}` : ''}
+                    {pendiente
+                      ? m.disponible_en
+                        ? ` · se liberan el ${fecha(m.disponible_en)}`
+                        : ' · se liberan 7 días después de la entrega'
+                      : m.vence_en && m.puntos > 0 && !m.anulado
+                        ? ` · vencen el ${fecha(m.vence_en)}`
+                        : ''}
                   </span>
                 </span>
-                <span className={`font-extrabold ${m.puntos > 0 ? 'text-ok' : 'text-carbon'}`}>
+                <span className={`shrink-0 font-extrabold ${m.anulado ? 'text-carbon-300 line-through' : m.puntos > 0 ? 'text-ok' : 'text-carbon'}`}>
                   {m.puntos > 0 ? '+' : ''}
                   {n(m.puntos)}
                 </span>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </section>
       )}
     </div>
   );
 }
+
+type Movimiento = {
+  id: string;
+  tipo: string;
+  puntos: number;
+  valor_gs: number;
+  vence_en: string | null;
+  nota: string;
+  creado_en: string;
+  disponible_en: string | null;
+  anulado: boolean;
+  vendedor_id: string | null;
+};
+
+/** public.mis_puntos_detalle() (0046) */
+type PuntosDetalle = {
+  disponibles: number;
+  pendientes: number;
+  tiendas: { vendedor_id: string | null; alias: string; slug: string | null; disponibles: number; pendientes: number; libera_en: string | null; vence_en: string | null }[];
+  reglas: { activo: boolean; canje_pct: number; min_canje: number; compra_min_gs: number; dias_pendiente: number; vence_dias: number; canje_global: boolean };
+};

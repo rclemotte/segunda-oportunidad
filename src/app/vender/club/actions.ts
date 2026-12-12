@@ -77,7 +77,7 @@ export async function guardarBeneficio(id: string | null, d: DatosBeneficio): Pr
       nombre: d.nombre,
       descripcion: d.descripcion,
       tipo: d.tipo,
-      valor: d.tipo === 'pct' ? Number(d.valor) || 0 : n(d.valor),
+      valor: d.tipo === 'pct' || d.tipo === 'cashback' ? Number(d.valor) || 0 : n(d.valor),
       prendas: d.prendas,
       categorias: d.categorias,
       metodos: d.metodos,
@@ -101,7 +101,7 @@ export async function guardarBeneficio(id: string | null, d: DatosBeneficio): Pr
     await avisarAdmins({
       asunto: 'Pasamanos Club: beneficio para aprobar',
       titulo: 'Una tienda creó un beneficio Club que necesita aprobación',
-      lineas: [['Beneficio', d.nombre], ['Valor', d.tipo === 'pct' ? `${d.valor}%` : `Gs. ${n(d.valor).toLocaleString('es-PY')}`]],
+      lineas: [['Beneficio', d.nombre], ['Valor', d.tipo === 'pct' || d.tipo === 'cashback' ? `${d.valor}%` : `Gs. ${n(d.valor).toLocaleString('es-PY')}`]],
       boton: { texto: 'Revisar', ruta: '/admin/club' },
     });
   }
