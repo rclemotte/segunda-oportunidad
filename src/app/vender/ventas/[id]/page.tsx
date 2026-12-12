@@ -17,6 +17,7 @@ import { FileDown } from 'lucide-react';
 import { ESTADOS_ENVIO, diaCorto } from '@/lib/envios';
 import { Seguimiento } from '@/components/envios/Seguimiento';
 import { BloqueIncidencias } from '@/components/envios/BloqueIncidencias';
+import { ChatPedido, type Mensaje } from '@/components/pedidos/ChatPedido';
 import { DevolucionVendedor } from '@/components/envios/Devolucion';
 import type { Incidencia } from '@/lib/envios';
 import { sitioPublico } from '@/lib/entregasServidor';
@@ -59,6 +60,11 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
   const entrega = e as Entrega | null;
   const est = ESTADOS_PEDIDO[v.estado];
   const abierto = ABIERTOS.includes(v.estado);
+  // Chat del pedido (0042)
+  const [{ data: msgs, error: errChat }, { data: chatAbierto }] = await Promise.all([
+    supabase.from('pedido_mensajes').select('id, rol, texto, creado_en').eq('pedido_id', v.id).order('creado_en'),
+    supabase.rpc('chat_abierto', { p_pedido: v.id }),
+  ]);
   const puedeInformar = abierto && (!entrega || ['informada', 'pendiente', 'escalada'].includes(entrega.estado));
   const items = v.pedido_items as { id: string; titulo: string; talle: string; foto: string | null }[];
 
@@ -134,6 +140,12 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
           </div>
           {!devolucion.recibido_vendedor_en && !['preparando', 'solicitud_recibida'].includes(devolucion.estado) && <DevolucionVendedor envioId={devolucion.id} />}
         </section>
+      )}
+
+      {!errChat && (
+        <div className="mt-4">
+          <ChatPedido pedidoId={v.id} yo="vendedor" inicial={(msgs ?? []) as Mensaje[]} abierto={!!chatAbierto} titulo="Chat con el comprador" />
+        </div>
       )}
 
       {envio && <BloqueIncidencias pedidoId={v.id} incidencias={(incs ?? []) as Incidencia[]} puedeReportar={abierto} />}

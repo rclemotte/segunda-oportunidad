@@ -1,5 +1,6 @@
 'use client';
 
+import { ChatPedido, type Mensaje } from '@/components/pedidos/ChatPedido';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Clock, MapPin, MessageCircle, Store, Truck, User } from 'lucide-react';
@@ -20,12 +21,14 @@ export function TarjetaLogistica({
   firmados = {},
   sitio = '',
   envioTr = null,
+  mensajes = [],
 }: {
   pedido: PedidoLogistica;
   firmados?: Record<string, string>;
   sitio?: string;
   /** Envío por el panel de la transportadora (0039) */
   envioTr?: { codigo: string; estado: string; retiro_programado_para: string | null } | null;
+  mensajes?: Mensaje[];
 }) {
   const router = useRouter();
   const [pendiente, start] = useTransition();
@@ -350,6 +353,9 @@ export function TarjetaLogistica({
           </div>
         </details>
       )}
+      <div className="mt-3">
+        <ChatPedido pedidoId={p.id} yo="pasamanos" inicial={mensajes} abierto plegado titulo="Chat comprador ↔ vendedor" />
+      </div>
     </article>
   );
 }

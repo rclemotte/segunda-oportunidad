@@ -12,6 +12,7 @@ import type { Entrega } from '@/lib/entregas';
 import { EntregaComprador } from './EntregaComprador';
 import { Seguimiento } from '@/components/envios/Seguimiento';
 import { BloqueIncidencias } from '@/components/envios/BloqueIncidencias';
+import { ChatPedido, type Mensaje } from '@/components/pedidos/ChatPedido';
 import { DevolucionComprador } from '@/components/envios/Devolucion';
 import { ESTADOS_ENVIO, type Incidencia } from '@/lib/envios';
 
@@ -72,6 +73,15 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
     : [{ data: [] }, { data: [] }];
   type DevComprador = { id: string; pedido_id: string; codigo: string; estado: string; motivo_devolucion: string; datos_retorno: Record<string, string>; reembolso_gs: number; reembolso_estado: string; envio_eventos: { estado: string | null; tipo: string; nota: string | null; creado_en: string }[] };
   const devDe = new Map(((devs ?? []) as DevComprador[]).map((x) => [x.pedido_id, x]));
+  // Chat de cada pedido (0042)
+  const [{ data: msgs, error: errChat }, abiertos] = ids.length
+    ? await Promise.all([
+        supabase.from('pedido_mensajes').select('id, pedido_id, rol, texto, creado_en').in('pedido_id', ids).order('creado_en'),
+        Promise.all(ids.map((id) => supabase.rpc('chat_abierto', { p_pedido: id }).then((r) => [id, !!r.data] as const))),
+      ])
+    : [{ data: [], error: null }, [] as (readonly [string, boolean])[]];
+  const chatAbierto = new Map(abiertos);
+  const msgsDe = (id: string) => ((msgs ?? []) as (Mensaje & { pedido_id: string })[]).filter((m) => m.pedido_id === id);
   const incsDe = (id: string) => ((incs ?? []) as (Incidencia & { pedido_id: string })[]).filter((i) => i.pedido_id === id);
 
   return (
@@ -164,6 +174,11 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
                   </div>
                 );
               })()}
+              {!errChat && compra.estado_pago === 'aprobado' && (
+                <div className="mt-3">
+                  <ChatPedido pedidoId={p.id} yo="comprador" inicial={msgsDe(p.id)} abierto={!!chatAbierto.get(p.id)} plegado={!msgsDe(p.id).length} titulo="Chat con el vendedor" />
+                </div>
+              )}
               {(incsDe(p.id).length > 0 || envioDe.get(p.id)) && (
                 <div className="mt-3">
                   <BloqueIncidencias pedidoId={p.id} incidencias={incsDe(p.id)} puedeReportar={!!envioDe.get(p.id) && !['cancelado'].includes(p.estado) && !devDe.get(p.id)} />
