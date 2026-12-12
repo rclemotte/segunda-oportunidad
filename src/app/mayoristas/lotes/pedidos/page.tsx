@@ -3,7 +3,7 @@ import { Boxes } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
-import { ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, nombreLogistica, type PedidoLote } from '@/lib/lotes';
+import { ESTADOS_ENVIO_LOTE, ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, nombreLogistica, type PedidoLote } from '@/lib/lotes';
 import { Aviso } from '@/components/ui/Aviso';
 import { CuentaRegresiva } from '@/components/CuentaRegresiva';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -11,6 +11,7 @@ import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { Pagar } from './Pagar';
+import { Recepcion } from './Recepcion';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis pedidos de lotes' };
@@ -91,7 +92,26 @@ export default async function PedidosLoteComprador({ searchParams }: { searchPar
                 {p.estado === 'pagado' && p.confirmado === false && (
                   <Aviso tipo="info">Pago confirmado. Cuando lo pagado entre todos llegue al objetivo, avisamos al proveedor. Si no se llega, te devolvemos el dinero.</Aviso>
                 )}
-                {p.estado === 'pagado' && p.confirmado !== false && <Aviso tipo="ok">Pago confirmado. El proveedor está preparando tu pedido y te avisamos cuando salga.</Aviso>}
+                {p.estado === 'pagado' && p.confirmado !== false && !p.envio && <Aviso tipo="ok">Pago confirmado. El proveedor está preparando tu pedido y te avisamos cuando salga.</Aviso>}
+                {p.estado === 'pagado' && p.envio && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-carbon/10 p-3">
+                    <div>
+                      <p className="font-bold">Envío {p.envio.codigo}{p.envio.guia ? ` · guía ${p.envio.guia}` : ''}</p>
+                      <p className="text-[13px] text-carbon-500">
+                        {p.envio.estado === 'preparando' ? 'El proveedor está preparando tu pedido.'
+                          : p.envio.estado === 'listo' ? `Preparado. Lo retiran del depósito el ${p.envio.retiro_fecha ? fecha(p.envio.retiro_fecha) : 'próximo día hábil'}.`
+                          : p.envio.estado === 'entregado' && p.envio.entregado_en ? `Entregado el ${fechaHora(p.envio.entregado_en)}`
+                          : `${p.envio.transportadora ?? 'Pasamanos'} · ${p.envio.paquetes ?? 1} paquete(s).`}
+                      </p>
+                    </div>
+                    <Etiqueta tono={ESTADOS_ENVIO_LOTE[p.envio.estado].tono}>{ESTADOS_ENVIO_LOTE[p.envio.estado].nombre}</Etiqueta>
+                  </div>
+                )}
+                {p.estado === 'pagado' && p.envio && !['preparando', 'listo', 'cancelado'].includes(p.envio.estado) && (!p.recepcion || p.recepcion === 'pendiente') && (
+                  <Recepcion pedidoId={p.id} entregado={p.envio.estado === 'entregado'} />
+                )}
+                {p.recepcion === 'conforme' && <Aviso tipo="ok">Confirmaste que lo recibiste{p.recepcion_en ? ` el ${fecha(p.recepcion_en)}` : ''}. ¡Gracias!</Aviso>}
+                {p.recepcion === 'reclamo' && <Aviso tipo="alerta">Recibimos tu reclamo: {p.recepcion_nota}. Te contactamos para resolverlo.</Aviso>}
                 {p.estado === 'reintegrado' && (
                   <Aviso tipo="ok">Te devolvimos {gs(p.total_gs ?? p.precio_gs)}{p.reintegrado_en ? ` el ${fecha(p.reintegrado_en)}` : ''}.{p.reintegro_nota ? ` ${p.reintegro_nota}` : ''}</Aviso>
                 )}

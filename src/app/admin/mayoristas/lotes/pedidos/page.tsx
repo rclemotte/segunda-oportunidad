@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requerirAdmin } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
 import { linkWhatsapp } from '@/lib/whatsapp';
-import { ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, nombreLogistica, type PedidoLote } from '@/lib/lotes';
+import { ESTADOS_ENVIO_LOTE, ESTADOS_PEDIDO_LOTE, PAGOS_PROVEEDOR, type EstadoEnvioLote, MODALIDADES_COMPRA, nombreLogistica, type PedidoLote } from '@/lib/lotes';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { BotonAccion } from '../../../Boton';
@@ -19,14 +19,14 @@ const FILTROS = [
   { v: 'todos', t: 'Todos' },
 ];
 
-type Fila = PedidoLote & { vendedores: { alias: string } | null };
+type Fila = PedidoLote & { vendedores: { alias: string } | null; envios_lote: { codigo: string; estado: EstadoEnvioLote; guia: string | null } | null };
 
 export default async function PedidosLotesAdmin({ searchParams }: { searchParams: { ver?: string } }) {
   const { supabase } = await requerirAdmin();
   const ver = searchParams.ver ?? 'pendientes';
   const { data } = await supabase
     .from('pedidos_lote')
-    .select('*, lotes(numero, nombre, fotos), vendedores(alias), pedido_lote_items(cantidad, descripcion, neto_unidad_gs)')
+    .select('*, lotes(numero, nombre, fotos), vendedores(alias), pedido_lote_items(cantidad, descripcion, neto_unidad_gs), envios_lote(codigo, estado, guia)')
     .order('creado_en', { ascending: false })
     .limit(300);
   const todos = (data ?? []) as unknown as Fila[];
@@ -98,6 +98,14 @@ export default async function PedidosLotesAdmin({ searchParams }: { searchParams
                 <ul className="mt-1 max-h-40 overflow-y-auto text-[13px]">{p.pedido_lote_items?.map((l, j) => <li key={j}>{l.cantidad} × {l.descripcion}</li>)}</ul>
               </details>
             </div>
+            {p.envios_lote && (
+              <p className="flex flex-wrap items-center gap-2 text-[13px]">
+                Envío <b>{p.envios_lote.codigo}</b>{p.envios_lote.guia ? ` · guía ${p.envios_lote.guia}` : ''}
+                <Etiqueta tono={ESTADOS_ENVIO_LOTE[p.envios_lote.estado].tono}>{ESTADOS_ENVIO_LOTE[p.envios_lote.estado].nombre}</Etiqueta>
+                {p.recepcion && <span>· recepción {p.recepcion === 'conforme' ? 'confirmada' : p.recepcion === 'reclamo' ? 'con reclamo' : 'pendiente'}</span>}
+                {p.pago_proveedor && <Etiqueta tono={PAGOS_PROVEEDOR[p.pago_proveedor].tono}>Proveedor: {PAGOS_PROVEEDOR[p.pago_proveedor].nombre}</Etiqueta>}
+              </p>
+            )}
             {p.motivo && <p className="text-[13px] text-carbon-500">Nota: {p.motivo}</p>}
             <div className="flex flex-wrap items-center gap-2">
               {urls[i] && <a href={urls[i]!} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-4 text-sm">Ver comprobante ↗</a>}

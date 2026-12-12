@@ -56,17 +56,26 @@ export default async function PanelProveedor() {
   const { data } = await supabase.from('lotes').select('*').eq('proveedor_id', proveedor.id).order('creado_en', { ascending: false });
   const lotes = (data ?? []) as Lote[];
   const activos = lotes.filter((l) => l.estado === 'aprobado');
+  const { data: env } = await supabase.from('envios_lote').select('id').eq('proveedor_id', proveedor.id).eq('estado', 'preparando');
+  const porPreparar = env?.length ?? 0;
 
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Titulo titulo={proveedor.nombre} subtitulo="Panel de proveedor mayorista" />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/proveedor/pedidos" className="btn-secundario h-11 px-4 text-sm"><Truck className="h-4 w-4" /> Pedidos para preparar</Link>
+          <Link href="/proveedor/cobros" className="btn-secundario h-11 px-4 text-sm">Cobros</Link>
           <Link href="/proveedor/datos" className="btn-secundario h-11 px-4 text-sm">Mis datos</Link>
           <Link href="/proveedor/lotes/nuevo" className="btn-lima h-11 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo lote</Link>
         </div>
       </div>
 
+      {porPreparar > 0 && (
+        <Link href="/proveedor/pedidos" className="mb-4 block">
+          <Aviso tipo="alerta"><b>Tenés {porPreparar} {porPreparar === 1 ? 'pedido' : 'pedidos'} para preparar.</b> Armalos y marcalos como listos para programar el retiro →</Aviso>
+        </Link>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi titulo="Lotes aprobados" valor={String(activos.length)} />
         <Kpi titulo="En revisión" valor={String(lotes.filter((l) => l.estado === 'en_revision').length)} />

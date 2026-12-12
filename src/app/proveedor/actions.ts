@@ -271,3 +271,29 @@ export async function borrarRegla(loteId: string, id: string): Promise<R> {
   refrescar(loteId);
   return { error: error?.message };
 }
+
+// ─── Tanda 4: preparar pedidos y cobrar ───
+export async function marcarPreparado(d: { envio: string; paquetes: number; pesoKg: number; dimensiones: string; fotos: string[]; nota: string }): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor/pedidos');
+  const { error } = await supabase.rpc('lote_preparado', {
+    p_envio: d.envio, p_paquetes: d.paquetes, p_peso_kg: d.pesoKg, p_dimensiones: d.dimensiones, p_fotos: d.fotos, p_nota: d.nota,
+  });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function deshacerPreparado(envio: string): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor/pedidos');
+  const { error } = await supabase.rpc('lote_preparado_deshacer', { p_envio: envio });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function guardarCuenta(d: { banco: string; titular: string; numero: string; documento: string; alias: string }): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor/cobros');
+  const { error } = await supabase.rpc('guardar_cuenta_proveedor', {
+    p_banco: d.banco, p_titular: d.titular, p_numero: d.numero, p_documento: d.documento, p_alias: d.alias,
+  });
+  refrescar();
+  return { error: error?.message };
+}

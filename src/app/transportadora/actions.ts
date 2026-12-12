@@ -38,3 +38,12 @@ export async function guardarPersona(email: string, subrol: string, activo: bool
   revalidatePath('/admin/envios', 'layout');
   return r;
 }
+
+// ─── Lotes mayoristas (0051) ───
+export async function marcarRetiroLote(retiroId: string, nota: string) {
+  return rpc<number>('retiro_lote_retirado', { p_retiro: retiroId, p_nota: nota || null });
+}
+
+export async function estadoEnvioLote(envioId: string, estado: string, nota: string, guia: string) {
+  return rpc('envio_lote_estado', { p_envio: envioId, p_estado: estado, p_nota: nota || null, p_guia: guia || null });
+}

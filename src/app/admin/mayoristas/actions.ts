@@ -139,3 +139,17 @@ export async function marcarReintegrado(id: string, nota?: string) {
   refrescar();
   return { error: error?.message };
 }
+
+export async function pagarProveedorLotes(proveedorId: string, referencia?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pagar_proveedor_lotes', { p_proveedor: proveedorId, p_referencia: referencia ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function resolverPagoProveedor(pedidoId: string, pagar: string, nota?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('resolver_pago_proveedor', { p_pedido: pedidoId, p_pagar: pagar === 'si', p_nota: nota ?? null });
+  refrescar();
+  return { error: error?.message };
+}

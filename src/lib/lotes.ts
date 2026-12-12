@@ -18,6 +18,11 @@ export type Proveedor = {
   estado: 'pendiente' | 'aprobado' | 'rechazado' | 'suspendido';
   motivo: string | null;
   creado_en: string;
+  cuenta_banco?: string;
+  cuenta_titular?: string;
+  cuenta_numero?: string;
+  cuenta_documento?: string;
+  cuenta_alias?: string;
 };
 
 export type TramoVolumen = { desde: number; neto_unidad_gs: number };
@@ -322,6 +327,12 @@ export type PedidoLote = {
   reintegrado_en?: string | null;
   reintegro_nota?: string | null;
   colectiva?: ColectivaInfo | null;
+  recepcion?: 'pendiente' | 'conforme' | 'reclamo' | null;
+  recepcion_en?: string | null;
+  recepcion_nota?: string | null;
+  pago_proveedor?: PagoProveedor;
+  envio?: { codigo: string; estado: EstadoEnvioLote; estado_desde: string; modalidad: string; guia: string | null; paquetes: number | null;
+    entregado_en: string | null; retiro_fecha: string | null; transportadora: string | null } | null;
   reservado_hasta: string | null;
   comprobante_path: string | null;
   motivo: string | null;
@@ -387,4 +398,83 @@ export type CotizacionPedido = {
   envio_gs: number | null;
   total_gs: number | null;
   puede_comprar: string | null;
+};
+
+// ─── Logística de lotes (tanda 4) ───
+export type EstadoEnvioLote = 'preparando' | 'listo' | 'retirado' | 'en_transito' | 'disponible_retiro' | 'en_reparto' | 'entregado' | 'entrega_fallida' | 'cancelado';
+export type PagoProveedor = 'pendiente' | 'retenido' | 'a_pagar' | 'pagado' | 'anulado';
+
+export const ESTADOS_ENVIO_LOTE: Record<EstadoEnvioLote, { nombre: string; tono: Tono }> = {
+  preparando: { nombre: 'Para preparar', tono: 'alerta' },
+  listo: { nombre: 'Listo para retirar', tono: 'violeta' },
+  retirado: { nombre: 'Retirado', tono: 'violeta' },
+  en_transito: { nombre: 'En tránsito', tono: 'violeta' },
+  disponible_retiro: { nombre: 'Disponible en sucursal', tono: 'violeta' },
+  en_reparto: { nombre: 'En reparto', tono: 'violeta' },
+  entregado: { nombre: 'Entregado', tono: 'ok' },
+  entrega_fallida: { nombre: 'Entrega fallida', tono: 'error' },
+  cancelado: { nombre: 'Cancelado', tono: 'gris' },
+};
+
+export const PAGOS_PROVEEDOR: Record<PagoProveedor, { nombre: string; tono: Tono }> = {
+  pendiente: { nombre: 'Se paga al recibirlo el comprador', tono: 'gris' },
+  retenido: { nombre: 'Retenido por reclamo', tono: 'error' },
+  a_pagar: { nombre: 'A pagar', tono: 'alerta' },
+  pagado: { nombre: 'Pagado', tono: 'ok' },
+  anulado: { nombre: 'Sin pago (reclamo)', tono: 'gris' },
+};
+
+/** Orden de preparación tal como la ve el proveedor (mis_envios_lote): sin datos del comprador */
+export type EnvioLoteProveedor = {
+  id: string;
+  codigo: string;
+  estado: EstadoEnvioLote;
+  estado_desde: string;
+  modalidad: 'domicilio' | 'sucursal' | 'flete';
+  paquetes: number | null;
+  peso_kg: number | null;
+  dimensiones: string | null;
+  guia: string | null;
+  preparado_en: string | null;
+  retirado_en: string | null;
+  entregado_en: string | null;
+  creado_en: string;
+  retiro: { codigo: string; fecha: string; estado: string } | null;
+  transportadora: string | null;
+  pedido_numero: number;
+  unidades: number;
+  ciudad: string | null;
+  peso_estimado_kg: number | null;
+  monto_gs: number;
+  pago_proveedor: PagoProveedor;
+  pago_proveedor_en: string | null;
+  pago_proveedor_ref: string | null;
+  recepcion: string | null;
+  recepcion_en: string | null;
+  lote: { id: string; numero: number; nombre: string };
+  lineas: { cantidad: number; descripcion: string }[];
+};
+
+/** Retiro en un depósito con sus envíos (tr_retiros_lote) */
+export type RetiroLote = {
+  id: string;
+  codigo: string;
+  fecha: string;
+  estado: 'programado' | 'retirado' | 'cancelado';
+  deposito: { nombre?: string; telefono?: string; direccion?: string; ciudad?: string; departamento?: string; referencia?: string };
+  retirado_en: string | null;
+  nota: string | null;
+  transportadora_id: string | null;
+  envios: {
+    id: string; codigo: string; estado: EstadoEnvioLote; estado_desde: string; modalidad: string; paquetes: number | null; peso_kg: number | null;
+    dimensiones: string | null; guia: string | null; nota_proveedor: string | null; fotos: string[]; pedido_numero: number; unidades: number;
+    destinatario: PedidoLote['entrega']; historial: { estado: string; rol: string; nota: string | null; en: string }[];
+  }[];
+};
+
+export type PagoProveedorResumen = {
+  id: string; nombre: string; razon_social: string; ruc: string; telefono: string;
+  cuenta: { banco: string; titular: string; numero: string; documento: string; alias: string };
+  a_pagar_gs: number; a_pagar_n: number; en_camino_gs: number; retenido_gs: number; pagado_gs: number;
+  reclamos: { id: string; numero: number; monto_gs: number; nota: string | null; en: string | null; codigo: string | null }[];
 };
