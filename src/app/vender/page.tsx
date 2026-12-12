@@ -133,8 +133,8 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
               {vendedor.estado_kyc === 'aprobado' && <BadgeCheck className="h-5 w-5 text-lima" />}
             </h1>
           </div>
-          <Link href="/vender/datos" className="grid h-10 w-10 place-items-center rounded-full bg-white/10" aria-label="Mis datos">
-            <Settings className="h-5 w-5" />
+          <Link href="/vender/datos" className="flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-bold" aria-label="Mis datos">
+            <Settings className="h-4 w-4" /> Mis datos
           </Link>
         </div>
         <p className="mt-4 text-sm text-white/70">Saldo a cobrar</p>
