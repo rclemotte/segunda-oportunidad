@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Gift, MapPin, ShoppingBag, Sparkles, Store, Truck } from 'lucide-react';
 import { consultarCatalogo, consultarTiendasClub } from '@/lib/consultas';
 import { obtenerSesion } from '@/lib/sesion';
-import { textoBeneficio } from '@/lib/club';
+import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
 import { nombreCategoria } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
@@ -23,10 +23,11 @@ const ATAJOS = [
 
 /** Página de Pasamanos Club (0043): qué es, Tiendas Club con sus beneficios y productos participantes */
 export default async function Club() {
-  const [sesion, tiendas, prendas] = await Promise.all([
+  const [sesion, tiendas, prendas, anticipadas] = await Promise.all([
     process.env.NEXT_PUBLIC_SUPABASE_URL ? obtenerSesion() : Promise.resolve({ user: null, perfil: null }),
     consultarTiendasClub(),
     consultarCatalogo({ club: true, limite: 20 }),
+    consultarCatalogo({ club: true, anticipado: true, limite: 12 }),
   ]);
   const socio = (sesion.perfil as { club_socio?: boolean } | null)?.club_socio === true;
   const conBeneficio = prendas.filter((p) => p.club_tipo);
@@ -125,9 +126,9 @@ export default async function Club() {
                         <b className="text-ok">{textoBeneficio(b)}</b>
                         <span className="text-carbon-500">
                           {' '}
-                          · {b.prendas ? `${b.prendas} productos` : b.categorias?.length ? b.categorias.map(nombreCategoria).join(', ') : 'toda la tienda'}
+                          · {alcanceBeneficio(b, nombreCategoria)}
                           {b.tope_gs ? ` · tope ${gs(b.tope_gs)}` : ''}
-                          {b.acumula_multiplica ? ' · se suma a Multiplica' : ''}
+                          {b.acumula_multiplica && (b.tipo === 'pct' || b.tipo === 'monto') ? ' · se suma a Multiplica' : ''}
                         </span>
                       </li>
                     ))}
@@ -148,6 +149,18 @@ export default async function Club() {
         )}
       </section>
 
+      {anticipadas.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-end justify-between">
+            <div>
+              <h2 className="text-xl font-extrabold text-violeta">Acceso anticipado</h2>
+              <p className="text-sm text-carbon-500">Recién llegadas que por ahora solo pueden comprar los socios.</p>
+            </div>
+            <Link href="/buscar?club=1&anticipado=1" className="text-sm font-bold text-violeta">Ver todo →</Link>
+          </div>
+          <GrillaPrendas prendas={anticipadas} />
+        </section>
+      )}
       {conBeneficio.length > 0 && (
         <section>
           <div className="mb-3 flex items-end justify-between">

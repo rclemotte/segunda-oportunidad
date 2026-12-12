@@ -25,7 +25,8 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   // Pasamanos Club (0043): solo Tiendas Club, con % mínimo y ciudad
   const club = sp.club === '1';
   const clubMin = club && sp.club_min && /^\d{1,2}$/.test(sp.club_min) ? sp.club_min : undefined;
-  const actual: ParamsBusqueda = { ...sp, tipo, genero, club: club ? '1' : undefined, club_min: clubMin };
+  const anticipado = club && sp.anticipado === '1';
+  const actual: ParamsBusqueda = { ...sp, tipo, genero, club: club ? '1' : undefined, club_min: clubMin, anticipado: anticipado ? '1' : undefined };
   // Sin categoría la lista completa es muy larga: atajos con los más buscados (y el elegido, si no está)
   const mezclado = ['', 'premium', 'ofertas'].includes(categoria);
   const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
@@ -56,6 +57,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
       club,
       clubMinPct: clubMin ? Number(clubMin) : undefined,
+      anticipado,
       ciudad: sp.ciudad,
     }),
     consultarMarcas(sp.categoria),
@@ -126,7 +128,10 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
                   {x}% o más
                 </Chip>
               ))}
-              <Link href={armarUrl({ ...actual, club: undefined, club_min: undefined })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
+              <Chip href={armarUrl(actual, { anticipado: anticipado ? undefined : '1' })} activo={anticipado}>
+                Acceso anticipado
+              </Chip>
+              <Link href={armarUrl({ ...actual, club: undefined, club_min: undefined, anticipado: undefined })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
                 Salir del Club
               </Link>
             </FilaChips>

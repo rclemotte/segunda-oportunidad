@@ -27,6 +27,8 @@ type Venta = {
   /** Descuento que puso el vendedor y el que aportó Pasamanos (0031/0034) */
   descuento_gs?: number;
   aporte_pasamanos_gs?: number;
+  /** Parte del envío que regala la tienda a socios del Club (0044) */
+  envio_tienda_gs?: number;
   metodo_envio: string;
   ciudad_destino: string;
   guia: string | null;
@@ -344,7 +346,10 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
                   )}
                   <div className="flex justify-between text-carbon-500"><dt>Vendiste</dt><dd>{gs(v.subtotal_gs)}</dd></div>
                   <div className="flex justify-between text-carbon-500"><dt>Comisión Pasamanos</dt><dd>−{gs(v.comision_gs)}</dd></div>
-                  <div className="flex justify-between border-t border-carbon/5 pt-1 font-extrabold text-violeta"><dt>Para vos</dt><dd>{gs(v.subtotal_gs - v.comision_gs)}</dd></div>
+                  {(v.envio_tienda_gs ?? 0) > 0 && (
+                    <div className="flex justify-between text-carbon-500"><dt>Envío Club que regalaste</dt><dd>−{gs(v.envio_tienda_gs!)}</dd></div>
+                  )}
+                  <div className="flex justify-between border-t border-carbon/5 pt-1 font-extrabold text-violeta"><dt>Para vos</dt><dd>{gs(v.subtotal_gs - v.comision_gs - (v.envio_tienda_gs ?? 0))}</dd></div>
                   {(v.aporte_pasamanos_gs ?? 0) > 0 && (
                     <p className="pt-1 text-[12px] font-semibold text-ok">
                       Además Pasamanos le hizo al comprador un descuento de {gs(v.aporte_pasamanos_gs!)} que paga Pasamanos: no se te descuenta.

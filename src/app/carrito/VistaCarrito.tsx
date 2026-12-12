@@ -14,13 +14,16 @@ import { Vacio } from '@/components/ui/Vacio';
 import { calcularGrupos, conAporte, pctPosicion, siguienteEscalon, siguienteTramo, textoEscalones, textoTramos, tieneDescuento, type Escalones, type TramosMonto } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 import { useRecomendaciones } from '@/lib/useRecomendaciones';
-import { useClub } from '@/lib/useClub';
+import { useClub, type EnvioClub } from '@/lib/useClub';
+import { hastaCorto, textoBeneficio } from '@/lib/club';
 import { SelloClub } from '@/components/SelloClub';
 import { Recomendados } from './Recomendados';
 
 export function VistaCarrito() {
   const { carrito, quitar, listo } = useTienda();
   const [noDisponibles, setNoDisponibles] = useState<string[]>([]);
+  // Prendas en acceso anticipado Club (0044): hasta cuándo son solo para socios
+  const [anticipadas, setAnticipadas] = useState<Record<string, string>>({});
 
   const ids = carrito.map((i) => i.id).join(',');
   useEffect(() => {
@@ -29,11 +32,20 @@ export function VistaCarrito() {
     supabase
       // La vista `catalogo` ya marca 'vencida' según el plan de cada vendedor
       .from('catalogo')
-      .select('id, estado, stock')
+      .select('id, estado, stock, club_anticipado_hasta')
       .in('id', ids.split(','))
-      .then(({ data }) => {
-        const activas = new Set((data ?? []).filter((p) => p.estado === 'activa' && p.stock > 0).map((p) => p.id));
+      .then(async ({ data, error }) => {
+        // Sin la migración 0044 la columna no existe: se pide sin ella
+        const filas = (error ? (await supabase.from('catalogo').select('id, estado, stock').in('id', ids.split(','))).data : data) as
+          | { id: string; estado: string; stock: number; club_anticipado_hasta?: string | null }[]
+          | null;
+        const activas = new Set((filas ?? []).filter((p) => p.estado === 'activa' && p.stock > 0).map((p) => p.id));
         setNoDisponibles(ids.split(',').filter((id) => !activas.has(id)));
+        setAnticipadas(
+          Object.fromEntries(
+            (filas ?? []).filter((p) => p.club_anticipado_hasta && new Date(p.club_anticipado_hasta).getTime() > Date.now()).map((p) => [p.id, p.club_anticipado_hasta!]),
+          ),
+        );
       });
   }, [ids]);
 
@@ -61,6 +73,8 @@ export function VistaCarrito() {
   };
   const porTienda = Object.fromEntries(calculo.grupos.map((g) => [g.vendedor_id, g]));
   const descuentoTiendas = calculo.descuento - (calculo.aporte ?? 0);
+  // Un comprador que no es socio no puede pagar prendas en acceso anticipado
+  const bloqueadas = club.socio ? [] : disponibles.filter((i) => anticipadas[i.id]);
 
   // La próxima meta de cada tienda: mínimo de su promoción, aporte de Pasamanos o el próximo tramo por monto
   const metaDe = (id: string) => {
@@ -129,6 +143,11 @@ export function VistaCarrito() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold">{i.titulo}</p>
                       <p className="text-[12px] text-carbon-500">Talle {i.talle}</p>
+                      {!fuera && anticipadas[i.id] && (
+                        <p className="flex items-center gap-1 text-[12px] font-bold text-violeta">
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" /> Acceso anticipado Club hasta el {hastaCorto(anticipadas[i.id])}
+                        </p>
+                      )}
                       {fuera ? (
                         <p className="text-sm font-bold text-error">Ya no está disponible</p>
                       ) : calculo.lineas[i.id]?.descuento ? (
@@ -189,6 +208,7 @@ export function VistaCarrito() {
                 </Link>
               )
             ) : null}
+            <EnvioTienda envios={club.envios[g.id]} socio={club.socio} base={(porTienda[g.id]?.bruto ?? 0) - (porTienda[g.id]?.descuento ?? 0)} />
             <Recomendados
               vendedorId={g.id}
               alias={g.alias}
@@ -229,9 +249,26 @@ export function VistaCarrito() {
           <span>Total</span>
           <span>{gs(calculo.neto)}</span>
         </div>
+        {bloqueadas.length > 0 && noDisponibles.length === 0 && (
+          <div className="rounded-2xl bg-lavanda/60 p-3 text-[13px] text-violeta">
+            <p className="font-bold">
+              {bloqueadas.length === 1 ? `"${bloqueadas[0].titulo}" está` : `${bloqueadas.length} prendas están`} en acceso anticipado para socios del Club.
+            </p>
+            <p className="mt-1">
+              {bloqueadas.length === 1 ? 'Sumate gratis al Club para comprarla ahora, o quitala y esperá a que se libere.' : 'Sumate gratis al Club para comprarlas ahora, o quitalas y esperá a que se liberen.'}{' '}
+              <Link href="/cuenta/club" className="font-bold underline">
+                Unirme al Club
+              </Link>
+            </p>
+          </div>
+        )}
         {noDisponibles.length > 0 ? (
           <button className="btn-primario mt-2 w-full" onClick={() => noDisponibles.forEach(quitar)}>
             Quitar las no disponibles
+          </button>
+        ) : bloqueadas.length > 0 ? (
+          <button className="btn-secundario mt-2 w-full" onClick={() => bloqueadas.forEach((i) => quitar(i.id))}>
+            Quitar las de acceso anticipado
           </button>
         ) : (
           <Link href={club.cupon ? `/checkout?cupon=${club.cupon}` : '/checkout'} className="btn-primario mt-2 w-full">
@@ -370,5 +407,38 @@ function EtiquetaLinea({ l }: { l: { posicion: number; pct: number; montoPct?: n
     <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
       {partes.join(' + ') || 'Descuento'} · −{l.pct}%
     </span>
+  );
+}
+
+/** Envío Club de la tienda (0044): al socio le dice si ya lo tiene o cuánto le falta; al que no es socio lo invita */
+function EnvioTienda({ envios, socio, base }: { envios: EnvioClub[] | undefined; socio: boolean | null; base: number }) {
+  // null = todavía no sabemos si es socio (o no inició sesión)
+  if (!envios?.length) return null;
+  const restringido = (e: EnvioClub) => !!(e.metodos?.length || e.departamentos?.length || e.ciudades?.length);
+  const logrado = envios.filter((e) => base >= e.minimo).sort((a, b) => (a.tipo === 'envio_gratis' ? -1 : b.tipo === 'envio_gratis' ? 1 : 0))[0];
+  const proximo = envios.filter((e) => e.minimo > base).sort((a, b) => a.minimo - b.minimo)[0];
+  if (socio !== true) {
+    const e = envios[0];
+    return (
+      <Link href="/cuenta/club" className="mt-2 flex items-center gap-1.5 rounded-2xl bg-lavanda/60 px-3 py-2 text-[13px] font-semibold text-violeta">
+        <Truck className="h-4 w-4 shrink-0" />
+        <span className="flex-1">Socios del Club: {textoBeneficio(e)} en esta tienda. Unite gratis</span>
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    );
+  }
+  return (
+    <div className="mt-2 space-y-1 text-[13px] font-semibold text-violeta">
+      {logrado && (
+        <p className="flex items-center gap-1.5">
+          <Truck className="h-4 w-4 shrink-0" /> {textoBeneficio(logrado, false)} por ser socio{restringido(logrado) ? ' (según cómo y dónde lo recibas)' : ''}: lo ves al elegir la entrega
+        </p>
+      )}
+      {proximo && (!logrado || proximo.tipo === 'envio_gratis') && logrado?.tipo !== 'envio_gratis' && (
+        <p className="flex items-center gap-1.5">
+          <Truck className="h-4 w-4 shrink-0" /> {textoBeneficio(proximo, false)} desde {gs(proximo.minimo)}: te faltan {gs(proximo.minimo - base)}
+        </p>
+      )}
+    </div>
   );
 }

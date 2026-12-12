@@ -169,8 +169,32 @@ export function FormCheckout({
   const puntosOk = usarPuntos && ben?.puntos_msg === 'ok';
   const subtotal = ben ? Number(ben.bruto) : base.bruto;
   const descuento = ben ? Number(ben.bruto) - Number(ben.neto) : base.descuento;
+  // Envío que pagan las Tiendas Club para socios (0044): lo calcula la base con el mismo cálculo que crear_compra
+  const ciudadEnvio = enSucursal ? sucursal?.ciudad ?? '' : dir.ciudad;
+  const deptoEnvio = enSucursal ? sucursal?.departamento ?? '' : dir.departamento;
+  const [envioClub, setEnvioClub] = useState<{ bonificado: number; tiendas: { alias: string; bonificado: number; beneficio: string | null }[] } | null>(null);
+  useEffect(() => {
+    if (!idsPrendas || !metodo || variable) {
+      setEnvioClub(null);
+      return;
+    }
+    let vigente = true;
+    const t = setTimeout(() => {
+      crearClienteNavegador()
+        .rpc('envio_checkout', { p_prendas: idsPrendas.split(','), p_tarifa: metodo, p_ciudad: ciudadEnvio, p_departamento: deptoEnvio, p_cupon: cuponOk || cuponParcial ? cupon : null })
+        .then(({ data, error }) => {
+          if (vigente) setEnvioClub(error || !data ? null : (data as typeof envioClub));
+        });
+    }, 300);
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idsPrendas, metodo, variable, ciudadEnvio, deptoEnvio, cupon, cuponOk, cuponParcial]);
+  const envioTiendas = Math.max(0, Number(envioClub?.bonificado) || 0);
   const envio = (tarifa?.precio_gs ?? 0) * vendedores;
-  const total = subtotal - descuento + envio;
+  const total = subtotal - descuento + envio - envioTiendas;
 
   if (!listo) return null;
   if (!carrito.length) {
@@ -552,7 +576,7 @@ export function FormCheckout({
             )}
           </section>
 
-          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} />
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
@@ -570,7 +594,7 @@ export function FormCheckout({
         </div>
       ) : (
         <div className="space-y-5">
-          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} />
+          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} />
 
           <section className="tarjeta space-y-4 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-violeta">
@@ -642,6 +666,7 @@ function Resumen({
   vendedores,
   cuponGs = 0,
   puntosGs = 0,
+  envioClub = 0,
 }: {
   subtotal: number;
   descuento: number;
@@ -652,6 +677,7 @@ function Resumen({
   vendedores: number;
   cuponGs?: number;
   puntosGs?: number;
+  envioClub?: number;
 }) {
   const tiendas = descuento - cuponGs - puntosGs;
   return (
@@ -682,6 +708,12 @@ function Resumen({
         <span className="text-carbon-500">Envío{vendedores > 1 ? ` (${vendedores} tiendas)` : n > 1 ? ' (un solo paquete)' : ''}</span>
         <span className="font-semibold">{variable ? 'Al motorista' : envio ? gs(envio) : 'Gratis'}</span>
       </div>
+      {envioClub > 0 && !variable && (
+        <div className="flex justify-between">
+          <span className="text-carbon-500">{envioClub >= envio ? 'Envío gratis Club' : 'Envío Club'} (lo paga la tienda)</span>
+          <span className="font-semibold text-ok">−{gs(envioClub)}</span>
+        </div>
+      )}
       <div className="flex justify-between border-t border-carbon/5 pt-3 text-lg font-extrabold text-violeta">
         <span>Total</span>
         <span>{gs(total)}</span>
