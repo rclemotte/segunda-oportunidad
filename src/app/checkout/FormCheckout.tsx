@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bike, Car, Check, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
+import { Bike, Car, Check, Handshake, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
@@ -13,6 +13,8 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { crearCompra } from './actions';
+import { MapaPin } from '@/components/envios/Mapa';
+import { coordsDeLink, linkMapa } from '@/lib/envios';
 import { calcularGrupos } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 
@@ -23,12 +25,14 @@ type Tarifa = {
   precio_gs: number;
   precio_variable?: boolean;
   mismo_departamento?: boolean;
+  max_km?: boolean;
   aliado?: string | null;
   requiere_sucursal?: boolean;
 };
 type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
 
 const ICONOS: Record<string, typeof Truck> = {
+  entrega_en_mano: Handshake,
   moto_bolt: Bike,
   uber_envios: Car,
   transportadora: Truck,
@@ -78,23 +82,33 @@ export function FormCheckout({
 
   const idsVendedores = useMemo(() => Array.from(new Set(carrito.map((i) => i.vendedor_id))), [carrito]);
   const vendedores = idsVendedores.length;
-  // Departamento de cada vendedor: Moto Bolt / Uber solo si coincide con el del comprador
-  const [deptos, setDeptos] = useState<Record<string, string | null> | null>(null);
+  // Moto Bolt, Uber Envíos y entrega en mano: solo con el pin del comprador y del vendedor a 40 km o menos (0042)
+  const coords = coordsDeLink(ubicacion);
+  const [verMapa, setVerMapa] = useState(false);
+  const [cerca, setCerca] = useState<{ ok: boolean; km_max: number; vendedores_sin_pin: number; vendedores_lejos: number } | null>(null);
+  const idsPrendas = carrito.map((i) => i.id).join(',');
   useEffect(() => {
-    if (!idsVendedores.length) return;
-    crearClienteNavegador()
-      .from('vendedores')
-      .select('perfil_id, departamento')
-      .in('perfil_id', idsVendedores)
-      .then(({ data }) => setDeptos(Object.fromEntries((data ?? []).map((v) => [v.perfil_id, v.departamento]))));
-  }, [idsVendedores]);
-  const mismoDepto = !!deptos && idsVendedores.every((id) => deptos[id] && deptos[id] === dir.departamento);
-  const disponibles = tarifas.filter((t) => !t.mismo_departamento || mismoDepto);
-  const hayOcultas = disponibles.length < tarifas.length;
+    if (!coords || !idsPrendas) {
+      setCerca(null);
+      return;
+    }
+    const t = setTimeout(() => {
+      crearClienteNavegador()
+        .rpc('entrega_local_posible', { p_prendas: idsPrendas.split(','), p_lat: coords.lat, p_lng: coords.lng })
+        .then(({ data }) => setCerca((data as typeof cerca) ?? null));
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coords?.lat, coords?.lng, idsPrendas]);
+  const esLocal = (t: Tarifa) => !!(t.max_km || t.mismo_departamento);
+  const disponibles = tarifas.filter((t) => !esLocal(t) || !!cerca?.ok);
+  const hayLocales = tarifas.some(esLocal);
   const tarifa = disponibles.find((t) => t.codigo === elegido) ?? disponibles[0];
   const metodo = tarifa?.codigo ?? '';
   const variable = !!tarifa?.precio_variable;
   const enSucursal = !!tarifa?.requiere_sucursal;
+  const local = !!tarifa && esLocal(tarifa);
+  const enMano = metodo === 'entrega_en_mano';
   const multi = tarifa?.aliado === 'multienvios';
   const destinatario = reciboYo ? { nombre, ci: recibe.ci, telefono } : recibe;
   const sucursal = sucursales.find((s) => s.id === sucursalId);
@@ -131,7 +145,6 @@ export function FormCheckout({
         if (f) setPuntos({ saldo: Number(f.saldo) || 0, valor_gs: Number(f.valor_gs) || 0, activo: !!f.activo });
       });
   }, []);
-  const idsPrendas = carrito.map((i) => i.id).join(',');
   useEffect(() => {
     if (!idsPrendas || (!cupon && !usarPuntos)) {
       setBen(null);
@@ -170,7 +183,8 @@ export function FormCheckout({
     if (!metodo) return 'Elegí cómo querés recibirlo';
     if (enSucursal) {
       if (!sucursal) return 'Elegí la sucursal de Multienvíos donde vas a retirar';
-    } else if (!dir.ciudad.trim() || !dir.calle.trim()) return 'Completá ciudad y dirección';
+    } else if (!enMano && (!dir.ciudad.trim() || !dir.calle.trim())) return 'Completá ciudad y dirección';
+    if (local && !coords) return 'Marcá tu ubicación en el mapa';
     if (multi) {
       if (!destinatario.nombre.trim()) return `Escribí el nombre de quien ${enSucursal ? 'retira' : 'recibe'} el paquete`;
       if (!/^\d{5,9}$/.test(destinatario.ci.replace(/\D/g, ''))) return `Escribí la cédula de quien ${enSucursal ? 'retira' : 'recibe'} el paquete (solo números)`;
@@ -190,7 +204,7 @@ export function FormCheckout({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        setUbicacion(`https://maps.google.com/?q=${latitude.toFixed(6)},${longitude.toFixed(6)}`);
+        setUbicacion(linkMapa(latitude, longitude));
         setUbicando(false);
       },
       () => {
@@ -235,6 +249,8 @@ export function FormCheckout({
                 ...(!enSucursal ? { ubicacion: ubicacion.trim() } : {}),
               }
             : {}),
+          // Pin del comprador: lo usan las entregas locales (40 km) y el repartidor
+          ...(coords && !enSucursal ? { lat: coords.lat, lng: coords.lng, ubicacion: ubicacion.trim() } : {}),
         },
         comprobantePath: path,
         cupon: cuponOk || cuponParcial ? cupon : '',
@@ -298,6 +314,49 @@ export function FormCheckout({
 
           <section className="tarjeta space-y-3 p-5">
             <h2 className="font-extrabold text-violeta">¿Cómo te lo enviamos?</h2>
+            {hayLocales && (
+              <div className="rounded-2xl bg-fondo p-3 text-sm">
+                {coords && !verMapa ? (
+                  <p className="flex flex-wrap items-center gap-2">
+                    <Check className="h-4 w-4 text-ok" /> Tu ubicación está marcada.
+                    {cerca && !cerca.ok && (
+                      <span className="text-carbon-500">
+                        {cerca.vendedores_lejos
+                          ? `Estás a más de ${cerca.km_max} km ${vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}: te lo mandamos por Multienvíos.`
+                          : `${vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su ubicación: por ahora va por Multienvíos.`}
+                      </span>
+                    )}
+                    <button type="button" className="font-bold text-violeta underline" onClick={() => setVerMapa(true)}>Cambiar</button>
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-carbon-500">
+                      ¿Estás cerca? Marcá dónde querés recibirlo: si estás a {cerca?.km_max ?? 40} km o menos {vendedores > 1 ? 'de los vendedores' : 'del vendedor'} podés elegir Moto Bolt, Uber Envíos o entrega en mano.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
+                        {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
+                      </button>
+                      {!verMapa && (
+                        <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={() => setVerMapa(true)}>
+                          <MapPin className="h-4 w-4" /> Marcar en el mapa
+                        </button>
+                      )}
+                    </div>
+                    {errUbicacion && <p className="mt-1 text-[12px] text-error">{errUbicacion}</p>}
+                  </>
+                )}
+                {verMapa && (
+                  <div className="mt-2 space-y-2">
+                    <MapaPin lat={coords?.lat ?? null} lng={coords?.lng ?? null} alto={240} onChange={(lat, lng) => setUbicacion(linkMapa(lat, lng))} />
+                    <p className="text-[12px] text-carbon-500">Arrastrá el pin o tocá el mapa donde querés recibirlo.</p>
+                    {coords && (
+                      <button type="button" className="text-[12px] font-bold text-violeta underline" onClick={() => setVerMapa(false)}>Listo</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {disponibles.map((t) => {
               const Icono = ICONOS[t.codigo] ?? Truck;
               const activo = metodo === t.codigo;
@@ -367,10 +426,10 @@ export function FormCheckout({
                 El costo de {tarifa?.nombre} depende de la distancia: te lo confirmamos por WhatsApp y se lo pagás al motorista al recibir. No se suma a la transferencia.
               </Aviso>
             )}
-            {hayOcultas && deptos && (
-              <p className="text-[12px] text-carbon-500">
-                Moto Bolt y Uber Envíos solo aparecen cuando {vendedores > 1 ? 'todos los vendedores están' : 'el vendedor está'} en tu mismo departamento.
-              </p>
+            {enMano && (
+              <Aviso>
+                Después de que aprobemos el pago se abre el chat del pedido para que acuerden con {vendedores > 1 ? 'cada vendedor' : 'el vendedor'} el lugar y la hora. Al recibir, dale tu código de entrega.
+              </Aviso>
             )}
             <p className="text-[12px] text-carbon-500">El envío siempre lo paga el comprador.</p>
           </section>

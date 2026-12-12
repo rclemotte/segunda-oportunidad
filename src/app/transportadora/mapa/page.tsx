@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { Navigation } from 'lucide-react';
 import { requerirTransportadora } from '@/lib/sesion';
 import { coordsDeLink, nombreEstadoEnvio } from '@/lib/envios';
 import { MapaPuntos, type Punto } from '@/components/envios/Mapa';
@@ -8,7 +10,35 @@ export const dynamic = 'force-dynamic';
 const PARA_RETIRAR = ['solicitud_recibida', 'retiro_programado', 'retiro_iniciado'];
 const PARA_ENTREGAR = ['en_agencia_destino', 'en_reparto', 'entrega_fallida', 'retrasado', 'en_transito', 'en_agencia', 'retirado'];
 
-export default async function MapaOperativo() {
+const VER = [
+  { id: 'todo', nombre: 'Todo' },
+  { id: 'retiros', nombre: 'Retiros' },
+  { id: 'entregas', nombre: 'Entregas' },
+  { id: 'sucursales', nombre: 'Sucursales' },
+] as const;
+
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = (x: number) => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** Orden de visita por cercanía (vecino más cercano), arrancando por el primer punto. */
+function ordenarRuta(ps: Punto[]) {
+  if (ps.length < 3) return ps;
+  const resto = ps.slice(1);
+  const ruta = [ps[0]];
+  while (resto.length) {
+    const ult = ruta[ruta.length - 1];
+    let mejor = 0;
+    for (let i = 1; i < resto.length; i++) if (km(ult, resto[i]) < km(ult, resto[mejor])) mejor = i;
+    ruta.push(resto.splice(mejor, 1)[0]);
+  }
+  return ruta;
+}
+
+export default async function MapaOperativo({ searchParams }: { searchParams: { ver?: string } }) {
+  const ver = VER.find((v) => v.id === searchParams.ver)?.id ?? 'todo';
   const { supabase } = await requerirTransportadora();
   const [{ envios }, { data: sucursales }] = await Promise.all([
     cargarEnvios(supabase, {}),
@@ -37,8 +67,25 @@ export default async function MapaOperativo() {
     puntos.push({ id: `s-${s.id}`, lat: Number(s.lat), lng: Number(s.lng), letra: n ? String(n) : 'S', color: n ? '#b45309' : '#9ca3af', titulo: `Sucursal ${s.nombre}`, texto: n ? `${n} paquete(s) esperando que los retiren` : s.ciudad });
   }
 
+  const visibles = puntos.filter((p) =>
+    ver === 'todo' ? true : ver === 'retiros' ? p.letra === 'R' : ver === 'entregas' ? p.letra === 'E' : p.id.startsWith('s-'),
+  );
+  // Ruta sugerida para el día: retiros y entregas ordenados por cercanía (Google Maps admite hasta 10 paradas)
+  const ruta = ordenarRuta(visibles.filter((p) => p.letra === 'R' || p.letra === 'E'));
+  const tramo = ruta.slice(0, 10);
+  const linkRuta = tramo.length >= 2
+    ? `https://www.google.com/maps/dir/${tramo.map((p) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join('/')}`
+    : null;
+
   return (
     <div className="space-y-3">
+      <nav className="flex flex-wrap gap-2">
+        {VER.map((v) => (
+          <Link key={v.id} href={`/transportadora/mapa${v.id === 'todo' ? '' : `?ver=${v.id}`}`} className={`chip ${ver === v.id ? 'chip-activo' : ''}`}>
+            {v.nombre}
+          </Link>
+        ))}
+      </nav>
       <div className="flex flex-wrap gap-3 text-[12px] text-carbon-500">
         <span><b className="text-violeta">R</b> retiros pendientes</span>
         <span><b style={{ color: '#3f8f00' }}>E</b> entregas a domicilio</span>
@@ -49,7 +96,31 @@ export default async function MapaOperativo() {
           </span>
         )}
       </div>
-      <MapaPuntos puntos={puntos} />
+      <MapaPuntos puntos={visibles} />
+      {ruta.length > 0 && (
+        <section className="tarjeta p-4 text-sm">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto font-extrabold text-violeta">Ruta sugerida ({ruta.length} paradas)</h2>
+            {linkRuta && (
+              <a href={linkRuta} target="_blank" rel="noreferrer" className="btn-primario h-10 px-4 text-sm">
+                <Navigation className="h-4 w-4" /> Abrir en Google Maps{ruta.length > 10 ? ' (primeras 10)' : ''}
+              </a>
+            )}
+          </div>
+          <ol className="space-y-1.5">
+            {ruta.map((p, i) => (
+              <li key={p.id} className="flex gap-2">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: p.color }}>{i + 1}</span>
+                <span>
+                  {p.href ? <Link href={p.href} className="font-bold text-violeta">{p.titulo}</Link> : <b>{p.titulo}</b>}
+                  {p.texto && <span className="text-carbon-500"> · {p.texto}</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-[12px] text-carbon-500">Orden por cercanía, empezando por el primer retiro. Ajustalo según el tránsito y los horarios de cada uno.</p>
+        </section>
+      )}
     </div>
   );
 }
