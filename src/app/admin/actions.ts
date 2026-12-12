@@ -386,6 +386,11 @@ export async function accionBeneficioClub(id: string, accion: string, motivo = '
   return rpc('admin_club_beneficio', { p_id: id, p_accion: accion, p_motivo: motivo });
 }
 
+/** Alertas de fraude del Club (0047): 'liberar' o 'anular' los puntos en revisión, o 'vista' */
+export async function alertaClub(id: string, accion: string) {
+  return rpc('admin_club_alerta', { p_id: id, p_accion: accion });
+}
+
 /** Puntos Club (0046): 'club_pts_activo' o 'club_pts_canje_global', 'si' / 'no' */
 export async function interruptorPuntosClub(clave: string, activo: string) {
   return rpc('admin_club_puntos_interruptor', { p_clave: clave, p_activo: activo === 'si' });

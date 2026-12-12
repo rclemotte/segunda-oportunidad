@@ -147,7 +147,24 @@ export function Campanas({ campanas, prendas }: { campanas: CampanaFila[]; prend
   );
 }
 
-export type CuponFila = { id: string; codigo: string; tipo: 'pct' | 'monto'; valor: number; minimo_gs: number; hasta: string | null; usos_max: number | null; solo_club: boolean; activo: boolean; usos: number };
+export type CuponFila = {
+  id: string;
+  codigo: string;
+  tipo: 'pct' | 'monto';
+  valor: number;
+  minimo_gs: number;
+  hasta: string | null;
+  usos_max: number | null;
+  solo_club: boolean;
+  activo: boolean;
+  usos: number;
+  para?: string;
+  compras_min?: number | null;
+  plantilla?: boolean;
+  dias_validez?: number | null;
+  emitir_desde_gs?: number | null;
+  emitidos?: number;
+};
 
 /** Cupones de la tienda (0036): los paga la tienda y valen solo para sus prendas */
 export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
@@ -158,6 +175,11 @@ export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
   const [hasta, setHasta] = useState('');
   const [usos, setUsos] = useState('');
   const [soloClub, setSoloClub] = useState(false);
+  const [modo, setModo] = useState<'codigo' | 'proxima'>('codigo');
+  const [para, setPara] = useState<'todos' | 'primera_tienda' | 'recurrentes'>('todos');
+  const [comprasMin, setComprasMin] = useState('1');
+  const [dias, setDias] = useState('30');
+  const [emitirDesde, setEmitirDesde] = useState('');
   const a = useAccion();
   return (
     <section className="tarjeta space-y-4 p-5">
@@ -167,12 +189,16 @@ export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
           {cupones.map((c) => (
             <li key={c.id} className="flex items-center gap-3 py-2.5">
               <span className="flex-1">
-                <span className="block font-extrabold tracking-wide text-violeta">{c.codigo}</span>
+                <span className="block font-extrabold tracking-wide text-violeta">{c.plantilla ? 'Cupón para la próxima compra' : c.codigo}</span>
                 <span className="block text-[12px] text-carbon-500">
                   {c.tipo === 'pct' ? `${c.valor}% OFF` : `${gs(c.valor)} OFF`}
                   {c.minimo_gs ? ` desde ${gs(c.minimo_gs)}` : ''}
-                  {c.solo_club ? ' · solo socios' : ''} · usado {c.usos}
-                  {c.usos_max ? ` de ${c.usos_max}` : ''} {c.usos === 1 ? 'vez' : 'veces'}
+                  {c.para === 'primera_tienda' ? ' · primera compra en tu tienda' : ''}
+                  {c.para === 'recurrentes' ? ` · clientas con ${c.compras_min ?? 1}+ compras` : ''}
+                  {c.solo_club ? ' · solo socios' : ''}
+                  {c.plantilla
+                    ? ` · se regala al entregar${c.emitir_desde_gs ? ` pedidos desde ${gs(c.emitir_desde_gs)}` : ''}, vale ${c.dias_validez ?? 30} días · ${c.emitidos ?? 0} regalados`
+                    : ` · usado ${c.usos}${c.usos_max ? ` de ${c.usos_max}` : ''} ${c.usos === 1 ? 'vez' : 'veces'}`}
                 </span>
               </span>
               <button className={`chip ${c.activo ? 'chip-activo' : ''}`} onClick={() => a.correr(() => alternarCuponTienda(c.id, !c.activo))}>
@@ -184,10 +210,54 @@ export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
       )}
       <div className="space-y-3 rounded-2xl bg-fondo p-4">
         <p className="text-sm font-bold text-carbon">Nuevo cupón</p>
-        <label className="block">
-          <span className="etiqueta-campo">Código</span>
-          <input className="campo uppercase" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30))} placeholder="MARI10" />
-        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={`chip ${modo === 'codigo' ? 'chip-activo' : ''}`} onClick={() => setModo('codigo')}>
+            Código para compartir
+          </button>
+          <button type="button" className={`chip ${modo === 'proxima' ? 'chip-activo' : ''}`} onClick={() => setModo('proxima')}>
+            Para la próxima compra
+          </button>
+        </div>
+        {modo === 'codigo' ? (
+          <>
+            <label className="block">
+              <span className="etiqueta-campo">Código</span>
+              <input className="campo uppercase" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30))} placeholder="MARI10" />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className="etiqueta-campo">Para quién</span>
+                <select className="campo" value={para} onChange={(e) => setPara(e.target.value as typeof para)}>
+                  <option value="todos">Cualquier compradora</option>
+                  <option value="primera_tienda">Primera compra en tu tienda</option>
+                  <option value="recurrentes">Clientas que ya te compraron</option>
+                </select>
+              </label>
+              {para === 'recurrentes' && (
+                <label>
+                  <span className="etiqueta-campo">Compras recibidas (mínimo)</span>
+                  <input className="campo" inputMode="numeric" value={comprasMin} onChange={(e) => setComprasMin(e.target.value.replace(/\D/g, '').slice(0, 2))} />
+                </label>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-[12px] text-carbon-500">
+              Cada vez que se entrega un pedido tuyo, la compradora recibe un cupón personal para volver a comprarte (le llega un aviso). Lo pagás vos.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className="etiqueta-campo">Vale por (días)</span>
+                <input className="campo" inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+              </label>
+              <label>
+                <span className="etiqueta-campo">Regalar en pedidos desde (opcional)</span>
+                <input className="campo" inputMode="numeric" value={miles(emitirDesde)} onChange={(e) => setEmitirDesde(e.target.value)} placeholder="Gs. 0" />
+              </label>
+            </div>
+          </>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <label>
             <span className="etiqueta-campo">Tipo</span>
@@ -205,13 +275,15 @@ export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
             <input className="campo" inputMode="numeric" value={miles(minimo)} onChange={(e) => setMinimo(e.target.value)} placeholder="Gs. 0" />
           </label>
           <label>
-            <span className="etiqueta-campo">Vence (opcional)</span>
+            <span className="etiqueta-campo">{modo === 'proxima' ? 'Dejar de regalar el (opcional)' : 'Vence (opcional)'}</span>
             <input type="date" className="campo" value={hasta} onChange={(e) => setHasta(e.target.value)} />
           </label>
-          <label>
-            <span className="etiqueta-campo">Usos máximos (opcional)</span>
-            <input className="campo" inputMode="numeric" value={usos} onChange={(e) => setUsos(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="Sin límite" />
-          </label>
+          {modo === 'codigo' && (
+            <label>
+              <span className="etiqueta-campo">Usos máximos (opcional)</span>
+              <input className="campo" inputMode="numeric" value={usos} onChange={(e) => setUsos(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="Sin límite" />
+            </label>
+          )}
           <label className="flex items-end gap-2 pb-3 text-sm">
             <input type="checkbox" className="h-4 w-4 accent-violeta" checked={soloClub} onChange={(e) => setSoloClub(e.target.checked)} /> Solo socios del Club
           </label>
@@ -220,11 +292,25 @@ export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
         {a.ok && <Aviso tipo="ok">{a.ok}</Aviso>}
         <button
           className="btn-primario w-full"
-          disabled={a.pendiente || codigo.length < 3}
+          disabled={a.pendiente || (modo === 'codigo' && codigo.length < 3)}
           onClick={() =>
             a.correr(
-              () => crearCuponTienda({ codigo, tipo, valor: Number(valor) || 0, minimoGs: parseGs(minimo), hasta, usosMax: Number(usos) || 0, soloClub }),
-              `Cupón ${codigo} creado. Compartilo con tus clientas.`,
+              () =>
+                crearCuponTienda({
+                  codigo,
+                  tipo,
+                  valor: Number(valor) || 0,
+                  minimoGs: parseGs(minimo),
+                  hasta,
+                  usosMax: Number(usos) || 0,
+                  soloClub,
+                  para,
+                  comprasMin: Number(comprasMin) || 1,
+                  proxima: modo === 'proxima',
+                  diasValidez: Number(dias) || 30,
+                  emitirDesdeGs: parseGs(emitirDesde),
+                }),
+              modo === 'proxima' ? 'Listo: desde ahora cada pedido entregado regala un cupón para volver a comprarte.' : `Cupón ${codigo} creado. Compartilo con tus clientas.`,
             )
           }
         >

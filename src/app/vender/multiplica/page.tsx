@@ -30,10 +30,12 @@ export default async function Multiplica() {
     .order('precio_gs', { ascending: false })
     .limit(500);
   // Segunda etapa (0036): campañas, cupones de la tienda y carritos abandonados con sus prendas
-  const [{ data: campanas }, { data: cupones }, { data: abandonados }] = await Promise.all([
+  const [{ data: campanas }, { data: cupones }, { data: abandonados }, { count: emitidos }] = await Promise.all([
     supabase.from('campanas').select('id, tipo, nombre, pct, desde, hasta, dias_min, prendas, activo').eq('vendedor_id', user.id).order('creado_en', { ascending: false }),
-    supabase.from('cupones').select('id, codigo, tipo, valor, minimo_gs, hasta, usos_max, solo_club, activo, cupon_usos(estado)').eq('vendedor_id', user.id).order('creado_en', { ascending: false }),
+    // select('*'): con la 0047 trae también para, plantilla y días; los cupones personales regalados no se listan
+    supabase.from('cupones').select('*, cupon_usos(estado)').eq('vendedor_id', user.id).is('comprador_id', null).order('creado_en', { ascending: false }),
     supabase.rpc('carritos_con_mis_prendas'),
+    supabase.from('cupones').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).eq('origen', 'proxima'),
   ]);
   const ab = ((abandonados ?? []) as { carritos: number; prendas: number; valor_gs: number }[])[0];
 
@@ -105,6 +107,7 @@ export default async function Multiplica() {
             cupones={((cupones ?? []) as (Omit<CuponFila, 'usos'> & { cupon_usos?: { estado: string }[] })[]).map((c) => ({
               ...c,
               usos: (c.cupon_usos ?? []).filter((u) => u.estado === 'usado').length,
+              emitidos: c.plantilla ? emitidos ?? 0 : undefined,
             }))}
           />
           <Link href="/vender/club" className="tarjeta flex items-center gap-3 p-5">

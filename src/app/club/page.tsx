@@ -22,7 +22,7 @@ const ATAJOS = [
 ];
 
 /** Página de Pasamanos Club (0043): qué es, Tiendas Club con sus beneficios y productos participantes */
-export default async function Club() {
+export default async function Club({ searchParams }: { searchParams?: { invita?: string } }) {
   const [sesion, tiendas, prendas, anticipadas] = await Promise.all([
     process.env.NEXT_PUBLIC_SUPABASE_URL ? obtenerSesion() : Promise.resolve({ user: null, perfil: null }),
     consultarTiendasClub(),
@@ -35,6 +35,16 @@ export default async function Club() {
 
   return (
     <div className="contenedor space-y-8 pt-4 md:pt-8">
+      {searchParams?.invita && (
+        <Link href={sesion.user ? '/cuenta/club' : '/registro'} className="flex items-center gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+          <Gift className="h-5 w-5 shrink-0" />
+          <span className="text-[13px]">
+            <b>Una amiga te invitó a Pasamanos (código {searchParams.invita.slice(0, 20)}).</b>{' '}
+            {sesion.user ? 'Cargá su código en Mi Club antes de tu primera compra.' : 'Registrate y cargá su código en Mi Club antes de tu primera compra.'} Los premios llegan con tu
+            primera compra.
+          </span>
+        </Link>
+      )}
       <section className="relative overflow-hidden rounded-[28px] bg-violeta px-6 py-8 text-white md:px-12 md:py-12">
         <div className="relative z-10 max-w-xl">
           <p className="flex items-center gap-2 text-sm font-bold text-lima">

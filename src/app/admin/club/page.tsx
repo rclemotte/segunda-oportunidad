@@ -6,7 +6,8 @@ import { nombreCategoria } from '@/lib/catalogo';
 import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
 import { BotonAccion } from '../Boton';
-import { accionBeneficioClub, accionTiendaClub, interruptorPuntosClub, resolverSolicitudClub } from '../actions';
+import { accionBeneficioClub, accionTiendaClub, alertaClub, interruptorPuntosClub, resolverSolicitudClub } from '../actions';
+import { CampanasReferido, type CampanaReferido } from '@/components/club/CampanasReferido';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,8 @@ type Tienda = { perfil_id: string; alias: string; slug: string; club_estado: str
 
 const n = (x: unknown) => Number(x) || 0;
 const mil = (x: unknown) => n(x).toLocaleString('es-PY').replace(/,/g, '.');
+type Alerta = { id: string; tipo: string; detalle: Record<string, unknown> | null; creado_en: string; perfiles: { nombre: string; email: string | null } | null };
+type Referido = { id: string; estado: string; motivo: string; puntos_total: number; creado_en: string; invitador: { nombre: string } | null; invitado: { nombre: string } | null };
 /** public.admin_puntos_resumen() (0046) */
 type PuntosResumen = {
   emitidos: number; pendientes: number; disponibles: number; usados: number; vencidos: number; anulados: number;
@@ -37,6 +40,16 @@ export default async function ClubAdmin() {
     supabase.rpc('admin_puntos_resumen'),
   ]);
   const pt = puntos as PuntosResumen | null;
+  // Tanda 5 (0047): alertas de fraude, campañas de referidos y últimas invitaciones
+  const [{ data: alertas }, { data: campRef }, { data: refs }] = await Promise.all([
+    supabase.from('club_alertas').select('*, perfiles(nombre, email)').eq('estado', 'abierta').order('creado_en', { ascending: false }).limit(50),
+    supabase.rpc('club_referido_campanas'),
+    supabase
+      .from('referidos')
+      .select('id, estado, motivo, puntos_total, creado_en, invitador:perfiles!referidos_invitador_id_fkey(nombre), invitado:perfiles!referidos_invitado_id_fkey(nombre)')
+      .order('creado_en', { ascending: false })
+      .limit(20),
+  ]);
   if (error) return <Aviso tipo="alerta">Falta correr la migración 0043 en Supabase. ({error.message})</Aviso>;
 
   const r = (resumen ?? {}) as Record<string, number>;
@@ -147,6 +160,58 @@ export default async function ClubAdmin() {
               </tbody>
             </table>
           )}
+        </section>
+      )}
+
+      {(alertas ?? []).length > 0 && (
+        <section className="tarjeta space-y-3 border-2 border-error/30 p-5">
+          <h2 className="text-lg font-extrabold text-error">Para revisar: posibles abusos ({(alertas ?? []).length})</h2>
+          <ul className="divide-y divide-carbon/5 text-sm">
+            {(alertas as Alerta[]).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <b className="text-violeta">{a.perfiles?.nombre || a.perfiles?.email || 'Usuario'}</b>
+                  <span className="block text-[12px] text-carbon-500">
+                    {a.tipo === 'cancelaciones'
+                      ? `Canceló ${n(a.detalle?.cancelados)} pedidos en poco tiempo: sus puntos quedaron bloqueados.`
+                      : `Invitación rechazada: ${String(a.detalle?.motivo ?? '')}.`}{' '}
+                    {fecha(a.creado_en)}
+                  </span>
+                </span>
+                {a.tipo === 'cancelaciones' ? (
+                  <>
+                    <BotonAccion accion={alertaClub} args={[a.id, 'liberar']} texto="Liberar puntos" confirmar="¿Liberar los puntos de esta persona?" />
+                    <BotonAccion accion={alertaClub} args={[a.id, 'anular']} texto="Anular puntos" clase="btn-secundario h-10 px-4 text-sm" confirmar="¿Anular los puntos bloqueados? No se puede deshacer." />
+                  </>
+                ) : (
+                  <BotonAccion accion={alertaClub} args={[a.id, 'vista']} texto="Visto" clase="btn-secundario h-10 px-4 text-sm" />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {campRef && <CampanasReferido campanas={campRef as CampanaReferido[]} admin />}
+      {(refs ?? []).length > 0 && (
+        <section className="tarjeta p-5">
+          <h2 className="mb-2 font-extrabold text-violeta">Últimas invitaciones</h2>
+          <ul className="divide-y divide-carbon/5 text-sm">
+            {(refs as unknown as Referido[]).map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 py-2">
+                <span>
+                  <b>{r.invitador?.nombre || 'Socia'}</b> invitó a <b>{r.invitado?.nombre || 'una amiga'}</b>
+                  <span className="block text-[12px] text-carbon-500">
+                    {fecha(r.creado_en)}
+                    {r.motivo ? ` · ${r.motivo}` : ''}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-[12px] font-bold ${r.estado === 'premiado' ? 'text-ok' : r.estado === 'rechazado' ? 'text-error' : 'text-carbon-500'}`}>
+                  {r.estado === 'premiado' ? `Premiada · ${mil(r.puntos_total)} pts` : r.estado === 'rechazado' ? 'Sin premio' : 'Esperando su compra'}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

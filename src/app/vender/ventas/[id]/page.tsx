@@ -32,7 +32,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
   const { supabase, user } = await requerirSesion(`/vender/ventas/${params.id}`);
   const { data: v } = await supabase
     .from('pedidos')
-    .select('id, estado, metodo_envio, ciudad_destino, guia, subtotal_gs, comision_gs, envio_tienda_gs, cashback_pts, creado_en, entregado_en, vendedor_id, pedido_items(id, titulo, talle, foto)')
+    .select('id, estado, metodo_envio, ciudad_destino, guia, subtotal_gs, comision_gs, envio_tienda_gs, cashback_pts, referido_pts, creado_en, entregado_en, vendedor_id, pedido_items(id, titulo, talle, foto)')
     .eq('id', params.id)
     .eq('vendedor_id', user.id)
     .maybeSingle();
@@ -77,7 +77,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
 
       <section className="tarjeta p-4">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-[12px] font-bold uppercase text-carbon-500">Para vos {gs(v.subtotal_gs - v.comision_gs - (Number((v as { envio_tienda_gs?: number }).envio_tienda_gs) || 0) - (Number((v as { cashback_pts?: number }).cashback_pts) || 0))}</p>
+          <p className="text-[12px] font-bold uppercase text-carbon-500">Para vos {gs(v.subtotal_gs - v.comision_gs - (Number((v as { envio_tienda_gs?: number }).envio_tienda_gs) || 0) - (Number((v as { cashback_pts?: number }).cashback_pts) || 0) - (Number((v as { referido_pts?: number }).referido_pts) || 0))}</p>
           <Etiqueta tono={est?.tono}>{est?.nombre}</Etiqueta>
         </div>
         <ul className="flex flex-wrap gap-2">
