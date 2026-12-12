@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { SearchX, Sparkles, X } from 'lucide-react';
 import { CATEGORIAS, COLORES, GENEROS_CALZADO, TIPOS_DESTACADOS, nombreCategoria, nombreEstadoPrenda, nombreOrigen, nombreTipo, limpiarPreferencias, tallesPara, tienePreferencias, tiposPara } from '@/lib/catalogo';
-import { consultarCatalogo, consultarDestacados, consultarMarcas, consultarParaVos } from '@/lib/consultas';
+import { consultarCatalogo, consultarDestacados, consultarMarcas, consultarParaVos, consultarTiendasClub } from '@/lib/consultas';
 import { TarjetaPrenda } from '@/components/TarjetaPrenda';
 import { obtenerSesion } from '@/lib/sesion';
 import { gs } from '@/lib/format';
@@ -20,22 +20,25 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
   const tipos = tiposPara(categoria);
   // Un tipo que no corresponde a la categoría elegida se ignora (p. ej. "jean" en Calzados)
   const tipo = sp.tipo && tipos.some((t) => t.valor === sp.tipo) ? sp.tipo : undefined;
-  // Mujer / Hombre solo aplica a Calzados
-  const genero = categoria === 'calzados' && (sp.genero === 'mujer' || sp.genero === 'hombre') ? sp.genero : undefined;
-  const actual: ParamsBusqueda = { ...sp, tipo, genero };
+  // Mujer / Hombre / Niños solo aplica a Calzados
+  const genero = categoria === 'calzados' && (sp.genero === 'mujer' || sp.genero === 'hombre' || sp.genero === 'ninos') ? sp.genero : undefined;
+  // Pasamanos Club (0043): solo Tiendas Club, con % mínimo y ciudad
+  const club = sp.club === '1';
+  const clubMin = club && sp.club_min && /^\d{1,2}$/.test(sp.club_min) ? sp.club_min : undefined;
+  const actual: ParamsBusqueda = { ...sp, tipo, genero, club: club ? '1' : undefined, club_min: clubMin };
   // Sin categoría la lista completa es muy larga: atajos con los más buscados (y el elegido, si no está)
   const mezclado = ['', 'premium', 'ofertas'].includes(categoria);
   const tiposVisibles = mezclado ? tipos.filter((t) => TIPOS_DESTACADOS.includes(t.valor) || t.valor === tipo) : tipos;
 
   // Con talles e intereses cargados y sin filtros, Explorar muestra primero lo de su talle y lo que le interesa
-  const sinFiltros = !['q', 'vendedor', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const sinFiltros = !['q', 'vendedor', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'club', 'ciudad'].some((k) => sp[k as keyof ParamsBusqueda]);
   const prefs = process.env.NEXT_PUBLIC_SUPABASE_URL ? limpiarPreferencias((await obtenerSesion()).perfil) : limpiarPreferencias(null);
   const conPerfil = sinFiltros && tienePreferencias(prefs);
   const modoParaVos = conPerfil && sp.todo !== '1';
 
   // Franja de destacados: sin búsqueda de texto ni filtros finos, solo por categoría y tipo
-  const conFranja = !['q', 'vendedor', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden'].some((k) => sp[k as keyof ParamsBusqueda]);
-  const [todas, marcas, paraVos, destacados] = await Promise.all([
+  const conFranja = !['q', 'vendedor', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'club', 'ciudad'].some((k) => sp[k as keyof ParamsBusqueda]);
+  const [todas, marcas, paraVos, destacados, tiendasClub] = await Promise.all([
     consultarCatalogo({
       q: sp.q,
       vendedor: sp.vendedor && /^[0-9a-f-]{36}$/i.test(sp.vendedor) ? sp.vendedor : undefined,
@@ -51,11 +54,16 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       precioMin: sp.min ? Number(sp.min) : undefined,
       precioMax: sp.max ? Number(sp.max) : undefined,
       orden: (sp.orden as 'recientes' | 'menor' | 'mayor') ?? 'recientes',
+      club,
+      clubMinPct: clubMin ? Number(clubMin) : undefined,
+      ciudad: sp.ciudad,
     }),
     consultarMarcas(sp.categoria),
     modoParaVos ? consultarParaVos(prefs, 60) : Promise.resolve([]),
     conFranja ? consultarDestacados({ categoria: sp.categoria, tipo }) : Promise.resolve([]),
+    club ? consultarTiendasClub() : Promise.resolve([]),
   ]);
+  const ciudadesClub = Array.from(new Set(tiendasClub.map((t) => t.ciudad).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es'));
   // Modo "Para vos": lo suyo primero y, si es poco, el resto debajo
   const ids = new Set(paraVos.map((p) => p.id));
   const resto = modoParaVos ? todas.filter((p) => !ids.has(p.id)) : [];
@@ -63,11 +71,12 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
   const titulo = sp.q
     ? `“${sp.q}”`
-    : [tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) + (genero ? ` de ${genero}` : '') : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
+    : [club ? 'Pasamanos Club' : null, tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) + (genero ? ` de ${genero === 'ninos' ? 'niños' : genero}` : '') : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
 
   // Filtros aplicados desde el panel, para mostrarlos como pastillas que se pueden quitar
   const pastillas: { texto: string; quitar: Partial<ParamsBusqueda> }[] = [];
-  if (sp.vendedor) pastillas.push({ texto: 'De un mismo vendedor', quitar: { vendedor: undefined } });
+  if (sp.vendedor) pastillas.push({ texto: tiendasClub.find((t) => t.vendedor_id === sp.vendedor)?.alias ?? 'De un mismo vendedor', quitar: { vendedor: undefined } });
+  if (sp.ciudad) pastillas.push({ texto: sp.ciudad, quitar: { ciudad: undefined } });
   if (sp.marca) pastillas.push({ texto: sp.marca, quitar: { marca: undefined } });
   if (sp.talle) pastillas.push({ texto: `Talle ${sp.talle}`, quitar: { talle: undefined } });
   if (sp.color) pastillas.push({ texto: COLORES.find((c) => c.valor === sp.color)?.nombre ?? sp.color, quitar: { color: undefined } });
@@ -105,7 +114,46 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
               {c.nombre}
             </Chip>
           ))}
+          {!club && <Chip href={armarUrl(actual, { club: '1' })}>✦ Club</Chip>}
         </FilaChips>
+        {club ? (
+          <>
+            <FilaChips>
+              <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">Descuento Club</span>
+              <Chip href={armarUrl(actual, { club_min: undefined })} activo={!clubMin}>Todos</Chip>
+              {['5', '10', '15', '20'].map((x) => (
+                <Chip key={x} href={armarUrl(actual, { club_min: clubMin === x ? undefined : x })} activo={clubMin === x}>
+                  {x}% o más
+                </Chip>
+              ))}
+              <Link href={armarUrl({ ...actual, club: undefined, club_min: undefined })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
+                Salir del Club
+              </Link>
+            </FilaChips>
+            {tiendasClub.length > 0 && (
+              <FilaChips>
+                <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">Tienda</span>
+                <Chip href={armarUrl(actual, { vendedor: undefined })} activo={!sp.vendedor}>Todas</Chip>
+                {tiendasClub.map((t) => (
+                  <Chip key={t.vendedor_id} href={armarUrl(actual, { vendedor: sp.vendedor === t.vendedor_id ? undefined : t.vendedor_id })} activo={sp.vendedor === t.vendedor_id}>
+                    {t.alias}
+                  </Chip>
+                ))}
+              </FilaChips>
+            )}
+            {ciudadesClub.length > 1 && (
+              <FilaChips>
+                <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">Ubicación</span>
+                <Chip href={armarUrl(actual, { ciudad: undefined })} activo={!sp.ciudad}>Todo el país</Chip>
+                {ciudadesClub.map((c) => (
+                  <Chip key={c} href={armarUrl(actual, { ciudad: sp.ciudad === c ? undefined : c })} activo={sp.ciudad === c}>
+                    {c}
+                  </Chip>
+                ))}
+              </FilaChips>
+            )}
+          </>
+        ) : null}
         {categoria === 'calzados' && (
           <FilaChips>
             <span className="shrink-0 self-center text-[12px] font-bold text-carbon-500">¿Para quién?</span>
@@ -135,7 +183,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
             </Link>
           ))}
           {pastillas.length > 1 && (
-            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, genero, tipo })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
+            <Link href={armarUrl({ q: sp.q, categoria: sp.categoria, genero, tipo, club: actual.club })} scroll={false} className="shrink-0 self-center px-1 text-[13px] font-bold text-violeta underline underline-offset-2">
               Borrar filtros
             </Link>
           )}

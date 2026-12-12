@@ -4,6 +4,7 @@ import { requerirSesion } from '@/lib/sesion';
 import { gs, fecha } from '@/lib/format';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormClub } from './FormClub';
+import { textoBeneficio } from '@/lib/club';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pasamanos Club' };
@@ -18,7 +19,7 @@ export default async function Club() {
     supabase.rpc('mis_puntos'),
     supabase.from('puntos_movimientos').select('id, tipo, puntos, valor_gs, vence_en, nota, creado_en').eq('perfil_id', user.id).order('creado_en', { ascending: false }).limit(20),
     supabase.from('cupones').select('codigo, descripcion, tipo, valor, minimo_gs, hasta').eq('comprador_id', user.id).eq('activo', true).or(`hasta.is.null,hasta.gt.${ahora}`).limit(20),
-    supabase.rpc('club_tiendas', { p_vendedores: null }),
+    supabase.rpc('club_tiendas_detalle', { p_vendedor: null }),
   ]);
   const p = ((pts ?? []) as { saldo: number; valor_gs: number; vencen_pronto: number; proximo_vencimiento: string | null; activo: boolean }[])[0];
   const socio = (perfil as { club_socio?: boolean } | null)?.club_socio === true;
@@ -67,26 +68,30 @@ export default async function Club() {
         </section>
       )}
 
-      {(tiendas ?? []).length > 0 && (
-        <section className="tarjeta space-y-2 p-5">
+      <section className="tarjeta space-y-2 p-5">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-extrabold text-violeta">
-            <Store className="h-4 w-4" /> Tiendas con descuento para socios
+            <Store className="h-4 w-4" /> Tiendas Club
           </h2>
-          {!socio && <p className="text-[13px] text-carbon-500">Unite al Club para tener estos descuentos.</p>}
-          <ul className="divide-y divide-carbon/5 text-sm">
-            {(tiendas as { vendedor_id: string; alias: string; pct: number; minimo_gs: number }[]).map((t) => (
-              <li key={t.vendedor_id} className="flex items-center justify-between py-2">
-                <Link href={`/buscar?vendedor=${t.vendedor_id}`} className="font-bold">
+          <Link href="/club" className="text-sm font-bold text-violeta">
+            Ver el Club →
+          </Link>
+        </div>
+        {!socio && <p className="text-[13px] text-carbon-500">Unite al Club para tener estos descuentos.</p>}
+        {(tiendas ?? []).length === 0 && <p className="text-[13px] text-carbon-500">Estamos sumando las primeras Tiendas Club.</p>}
+        <ul className="divide-y divide-carbon/5 text-sm">
+          {((tiendas ?? []) as { vendedor_id: string; alias: string; slug: string; beneficios: { id: string; tipo: string; valor: number; minimo_gs: number }[] }[])
+            .filter((t) => t.beneficios.length > 0)
+            .map((t) => (
+              <li key={t.vendedor_id} className="flex items-center justify-between gap-3 py-2">
+                <Link href={`/tienda/${t.slug}`} className="font-bold">
                   {t.alias}
                 </Link>
-                <span className="font-bold text-ok">
-                  {t.pct}% OFF{Number(t.minimo_gs) ? ` desde ${gs(Number(t.minimo_gs))}` : ''}
-                </span>
+                <span className="text-right font-bold text-ok">{textoBeneficio(t.beneficios[0])}</span>
               </li>
             ))}
-          </ul>
-        </section>
-      )}
+        </ul>
+      </section>
 
       {p?.activo && (movs ?? []).length > 0 && (
         <section className="tarjeta space-y-2 p-5">

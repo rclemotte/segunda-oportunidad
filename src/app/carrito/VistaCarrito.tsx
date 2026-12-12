@@ -15,6 +15,7 @@ import { calcularGrupos, conAporte, pctPosicion, siguienteEscalon, siguienteTram
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
 import { useRecomendaciones } from '@/lib/useRecomendaciones';
 import { useClub } from '@/lib/useClub';
+import { SelloClub } from '@/components/SelloClub';
 import { Recomendados } from './Recomendados';
 
 export function VistaCarrito() {
@@ -103,7 +104,10 @@ export function VistaCarrito() {
       <div className="space-y-4">
         {grupos.map((g) => (
           <div key={g.id} className="tarjeta p-4">
-            <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-carbon-500">Vende {g.alias}</p>
+            <p className="mb-2 flex items-center gap-2 text-[12px] font-bold uppercase tracking-wide text-carbon-500">
+              Vende {g.alias}
+              {club.tiendas[g.id] && <SelloClub chico className="normal-case tracking-normal" />}
+            </p>
             {montos[g.id] && (
               <p className="mb-2 mr-1 inline-flex items-center gap-1.5 rounded-full bg-lavanda px-3 py-1 text-[12px] font-bold text-violeta">
                 <Tag className="h-3.5 w-3.5" /> {textoTramos(montos[g.id], gs)}
@@ -162,12 +166,12 @@ export function VistaCarrito() {
               montoPct={(porTienda[g.id] as { montoPct?: number } | undefined)?.montoPct ?? 0}
               montoBase={(porTienda[g.id] as { montoBase?: number } | undefined)?.montoBase ?? 0}
             />
-            {club.tiendas[g.id] && (
-              (porTienda[g.id] as { club?: number } | undefined)?.club ? (
-                <p className="mt-2 flex items-center gap-1.5 text-[13px] font-bold text-violeta">
-                  <Sparkles className="h-4 w-4 shrink-0" /> Incluye {club.tiendas[g.id].pct}% OFF por ser socio de Pasamanos Club
-                </p>
-              ) : club.socio ? (
+            {(porTienda[g.id] as { club?: number } | undefined)?.club ? (
+              <p className="mt-2 flex items-center gap-1.5 text-[13px] font-bold text-violeta">
+                <Sparkles className="h-4 w-4 shrink-0" /> Incluye {gs((porTienda[g.id] as { club?: number }).club ?? 0)} de descuento Club por ser socio
+              </p>
+            ) : club.tiendas[g.id] ? (
+              club.socio ? (
                 club.tiendas[g.id].minimo > (porTienda[g.id]?.bruto ?? 0) && (
                   <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-violeta">
                     <Sparkles className="h-4 w-4 shrink-0" /> Socios: {club.tiendas[g.id].pct}% OFF desde {gs(club.tiendas[g.id].minimo)}. Te faltan{' '}
@@ -184,7 +188,7 @@ export function VistaCarrito() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               )
-            )}
+            ) : null}
             <Recomendados
               vendedorId={g.id}
               alias={g.alias}
@@ -361,7 +365,7 @@ function EtiquetaLinea({ l }: { l: { posicion: number; pct: number; montoPct?: n
   const partes: string[] = [];
   if ((l.progresivoPct ?? 0) > 0 || (l.pasamanos ?? 0) > 0) partes.push(`${l.posicion}ª prenda`);
   if ((l.montoPct ?? 0) > 0) partes.push(`${l.montoPct}% por monto`);
-  if ((l.clubPct ?? 0) > 0) partes.push(`${l.clubPct}% socios`);
+  if ((l.clubPct ?? 0) > 0) partes.push(`${Math.round((l.clubPct ?? 0) * 10) / 10}% Club`);
   return (
     <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok">
       {partes.join(' + ') || 'Descuento'} · −{l.pct}%

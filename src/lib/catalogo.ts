@@ -179,6 +179,7 @@ export const GENEROS_CALZADO = [
   { valor: 'mujer', nombre: 'Mujer' },
   { valor: 'hombre', nombre: 'Hombre' },
   { valor: 'unisex', nombre: 'Unisex' },
+  { valor: 'ninos', nombre: 'Niños' },
 ] as const;
 
 export function nombreGenero(valor?: string) {

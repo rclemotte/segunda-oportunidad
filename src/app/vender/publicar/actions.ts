@@ -11,7 +11,7 @@ export type DatosPrenda = {
   descripcion: string;
   categoria: string;
   tipo: string;
-  /** Solo calzados: mujer, hombre o unisex (0024) */
+  /** Solo calzados: mujer, hombre, unisex o niños (0024, 0043) */
   genero?: string;
   talle: string;
   marca: string;
@@ -70,7 +70,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   if (!tiposPara(d.categoria).some((t) => t.valor === d.tipo)) return { ok: false, error: 'Elegí qué tipo de prenda es.' };
   const genero = d.categoria === 'calzados' ? d.genero ?? '' : '';
   if (d.categoria === 'calzados' && !GENEROS_CALZADO.some((g) => g.valor === genero)) {
-    return { ok: false, error: 'Contanos si el calzado es de mujer, de hombre o unisex.' };
+    return { ok: false, error: 'Contanos si el calzado es de mujer, de hombre, unisex o de niños.' };
   }
   if (!d.talle?.trim()) return { ok: false, error: 'Elegí el talle.' };
   if (!ORIGENES_PRENDA.some((o) => o.valor === d.origen)) return { ok: false, error: 'Contanos si es nuevo, outlet, liquidación o de segunda mano.' };

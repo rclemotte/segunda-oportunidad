@@ -39,6 +39,9 @@ export function Encabezado({
 
         <nav className="ml-4 hidden items-center gap-6 text-sm font-semibold text-carbon md:flex">
           <Link href="/buscar" className="hover:text-violeta">Comprar</Link>
+          <Link href="/club" className="flex items-center gap-1 hover:text-violeta">
+            Club <span className="rounded-full bg-lima px-1.5 text-[10px] font-extrabold text-violeta">✦</span>
+          </Link>
           <Link href="/vender" className="hover:text-violeta">Vender</Link>
           <Link href="/como-funciona" className="hover:text-violeta">Cómo funciona</Link>
           {esLogistica && <Link href="/logistica" className="text-violeta">Logística</Link>}

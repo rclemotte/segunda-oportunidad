@@ -269,20 +269,6 @@ async function vendedorActual() {
 const falta0036 = (m: string) => (/club_|campanas|cupones/.test(m) ? 'Falta actualizar la base (migración 0036). Avisá al administrador.' : m);
 
 /** Descuento para socios de Pasamanos Club: lo paga la tienda */
-export async function guardarClubTienda(d: { activo: boolean; pct: number; minimoGs: number }): Promise<{ error?: string }> {
-  const { supabase, user } = await vendedorActual();
-  if (!user) return { error: 'Tu sesión expiró.' };
-  const pct = Math.round(Number(d.pct) || 0);
-  const minimo = Math.round(Number(d.minimoGs) || 0);
-  if (pct < 0 || pct > 50) return { error: 'El descuento va de 1% a 50%.' };
-  if (d.activo && pct < 1) return { error: 'Poné el % para los socios.' };
-  if (minimo < 0 || minimo > 100_000_000) return { error: 'Revisá el monto mínimo.' };
-  const { error } = await supabase.from('vendedores').update({ club_activo: !!d.activo, club_pct: pct, club_minimo_gs: minimo }).eq('perfil_id', user.id);
-  if (error) return { error: falta0036(error.message) };
-  revalidatePath('/vender/multiplica');
-  return {};
-}
-
 export type DatosCampana = {
   tipo: 'flash' | 'liquidacion';
   nombre: string;

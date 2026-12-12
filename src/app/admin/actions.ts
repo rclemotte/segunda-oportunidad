@@ -372,3 +372,16 @@ export async function estadoFactura(id: string, estado: string, referencia = '')
 export async function borrarFactura(id: string) {
   return rpc('conc_borrar_factura', { p_factura: id });
 }
+
+// ── Pasamanos Club (0043) ─────────────────────────────────────
+export async function resolverSolicitudClub(id: string, aprobar: string, motivo = '') {
+  return rpc('admin_club_resolver', { p_solicitud: id, p_aprobar: aprobar === 'si', p_motivo: motivo });
+}
+
+export async function accionTiendaClub(vendedorId: string, accion: string, motivo = '') {
+  return rpc('admin_club_tienda', { p_vendedor: vendedorId, p_accion: accion, p_motivo: motivo });
+}
+
+export async function accionBeneficioClub(id: string, accion: string, motivo = '') {
+  return rpc('admin_club_beneficio', { p_id: id, p_accion: accion, p_motivo: motivo });
+}

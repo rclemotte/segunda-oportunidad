@@ -1,0 +1,405 @@
+'use client';
+
+import { useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { Calculator, Loader2, Pause, Pencil, Play, Plus, Search, Sparkles, Trash2, Truck, X } from 'lucide-react';
+import { Aviso } from '@/components/ui/Aviso';
+import { CATEGORIAS, nombreCategoria } from '@/lib/catalogo';
+import { gs, parseGs } from '@/lib/format';
+import { estadoBeneficio, simularVenta, textoBeneficio, type BeneficioClub } from '@/lib/club';
+import { cambiarBeneficio, guardarBeneficio, type DatosBeneficio } from './actions';
+
+export type UsoBeneficio = { usos: number; descuento: number; ventas: number; compradores: number };
+type PrendaMin = { id: string; titulo: string; talle: string; precio: number; categoria: string };
+
+/** Más de esto pasa por el admin (ajustes.club_aprobacion_pct) */
+const LIMITE_APROBACION = 40;
+const CATS = CATEGORIAS.filter((c) => !['premium', 'ofertas'].includes(c.slug));
+
+const dia = (x: string | null) => (x ? new Date(new Date(x).getTime() - 3 * 3600_000).toISOString().slice(0, 10) : '');
+const miles = (n: number) => (n ? n.toLocaleString('es-PY').replace(/,/g, '.') : '');
+
+export function MisBeneficios({
+  beneficios,
+  stats,
+  prendas,
+  comisionPct,
+  puedeCrear,
+}: {
+  beneficios: BeneficioClub[];
+  stats: Record<string, UsoBeneficio>;
+  prendas: PrendaMin[];
+  comisionPct: number;
+  puedeCrear: boolean;
+}) {
+  const [editando, setEditando] = useState<BeneficioClub | 'nuevo' | null>(beneficios.length ? null : puedeCrear ? 'nuevo' : null);
+  const [error, setError] = useState('');
+  const [pendiente, start] = useTransition();
+  const router = useRouter();
+  const accion = (id: string, a: 'pausar' | 'activar' | 'borrar') =>
+    start(async () => {
+      if (a === 'borrar' && !confirm('¿Borrar este beneficio?')) return;
+      setError('');
+      const r = await cambiarBeneficio(id, a);
+      if (r.error) setError(r.error);
+      router.refresh();
+    });
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta">
+          <Sparkles className="h-5 w-5" /> Tus beneficios
+        </h2>
+        {puedeCrear && editando === null && (
+          <button className="btn-primario h-10 px-4 text-sm" onClick={() => setEditando('nuevo')}>
+            <Plus className="h-4 w-4" /> Nuevo beneficio
+          </button>
+        )}
+      </div>
+
+      {error && <Aviso tipo="error">{error}</Aviso>}
+
+      {editando !== null && (
+        <FormBeneficio
+          key={editando === 'nuevo' ? 'nuevo' : editando.id}
+          inicial={editando === 'nuevo' ? null : editando}
+          prendas={prendas}
+          comisionPct={comisionPct}
+          onCerrar={() => setEditando(null)}
+        />
+      )}
+
+      {beneficios.length === 0 && editando === null && <Aviso tipo="info">Todavía no creaste beneficios para los socios.</Aviso>}
+
+      <ul className="space-y-3">
+        {beneficios.map((b) => {
+          const e = estadoBeneficio(b);
+          const st = stats[b.id];
+          return (
+            <li key={b.id} className="tarjeta p-4">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-extrabold text-violeta">
+                    {b.nombre}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${e.clase}`}>{e.texto}</span>
+                  </p>
+                  <p className="text-sm font-bold text-carbon">{textoBeneficio(b)}</p>
+                  <p className="text-[12px] text-carbon-500">
+                    {b.prendas?.length ? `${b.prendas.length} productos` : b.categorias?.length ? b.categorias.map(nombreCategoria).join(', ') : 'Toda la tienda'}
+                    {b.tope_gs ? ` · tope ${gs(b.tope_gs)} por pedido` : ''}
+                    {b.hasta ? ` · hasta el ${new Date(b.hasta).toLocaleDateString('es-PY')}` : ''}
+                    {b.por_comprador ? ` · ${b.por_comprador} ${b.por_comprador === 1 ? 'vez' : 'veces'} por comprador` : ''}
+                    {b.usos_max ? ` · máx. ${b.usos_max} usos` : ''}
+                    {b.presupuesto_gs ? ` · presupuesto ${gs(b.presupuesto_gs)}` : ''}
+                  </p>
+                  {b.motivo && (b.estado === 'rechazada' || b.estado === 'pausada') && <p className="mt-1 text-[12px] font-semibold text-error">Pasamanos: {b.motivo}</p>}
+                  {st && (
+                    <p className="mt-1 text-[12px] text-carbon-500">
+                      {st.usos} {st.usos === 1 ? 'pedido' : 'pedidos'} · {st.compradores} compradores · ventas {gs(st.ventas)} · descuentos {gs(st.descuento)}
+                      {b.presupuesto_gs ? ` · queda ${gs(Math.max(0, b.presupuesto_gs - st.descuento))}` : ''}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  {puedeCrear && (
+                    <button className="grid h-9 w-9 place-items-center rounded-full text-violeta hover:bg-lavanda" onClick={() => setEditando(b)} aria-label="Editar">
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  )}
+                  {(b.estado === 'activa' || b.estado === 'pendiente') && (
+                    <button className="grid h-9 w-9 place-items-center rounded-full text-violeta hover:bg-lavanda" disabled={pendiente} onClick={() => accion(b.id, 'pausar')} aria-label="Pausar">
+                      <Pause className="h-4 w-4" />
+                    </button>
+                  )}
+                  {puedeCrear && (b.estado === 'pausada' || b.estado === 'rechazada') && (
+                    <button className="grid h-9 w-9 place-items-center rounded-full text-violeta hover:bg-lavanda" disabled={pendiente} onClick={() => accion(b.id, 'activar')} aria-label="Activar">
+                      <Play className="h-4 w-4" />
+                    </button>
+                  )}
+                  {!st && (
+                    <button className="grid h-9 w-9 place-items-center rounded-full text-carbon-300 hover:bg-error-bg hover:text-error" disabled={pendiente} onClick={() => accion(b.id, 'borrar')} aria-label="Borrar">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function FormBeneficio({ inicial: b, prendas, comisionPct, onCerrar }: { inicial: BeneficioClub | null; prendas: PrendaMin[]; comisionPct: number; onCerrar: () => void }) {
+  const [nombre, setNombre] = useState(b?.nombre ?? '');
+  const [descripcion, setDescripcion] = useState(b?.descripcion ?? '');
+  const [tipo, setTipo] = useState<'pct' | 'monto'>(b?.tipo ?? 'pct');
+  const [valor, setValor] = useState(b ? String(b.valor) : '10');
+  const [minimo, setMinimo] = useState(b?.minimo_gs ? String(b.minimo_gs) : '');
+  const [tope, setTope] = useState(b?.tope_gs ? String(b.tope_gs) : '');
+  const [desde, setDesde] = useState(dia(b?.desde ?? null));
+  const [hasta, setHasta] = useState(dia(b?.hasta ?? null));
+  const [usos, setUsos] = useState(b?.usos_max ? String(b.usos_max) : '');
+  const [porComprador, setPorComprador] = useState(b?.por_comprador ? String(b.por_comprador) : '');
+  const [presupuesto, setPresupuesto] = useState(b?.presupuesto_gs ? String(b.presupuesto_gs) : '');
+  const [categorias, setCategorias] = useState<string[]>(b?.categorias ?? []);
+  const [alcance, setAlcance] = useState<'todo' | 'categorias' | 'productos'>(b?.prendas?.length ? 'productos' : b?.categorias?.length ? 'categorias' : 'todo');
+  const [elegidas, setElegidas] = useState<string[]>(b?.prendas ?? []);
+  const [busca, setBusca] = useState('');
+  const [acMulti, setAcMulti] = useState(b?.acumula_multiplica ?? true);
+  const [acIndiv, setAcIndiv] = useState(b?.acumula_individual ?? true);
+  const [acClub, setAcClub] = useState(b?.acumula_club ?? false);
+  const [error, setError] = useState('');
+  const [ok, setOk] = useState('');
+  const [pendiente, start] = useTransition();
+  const router = useRouter();
+
+  const v = tipo === 'pct' ? Number(valor.replace(',', '.')) || 0 : parseGs(valor);
+  const min = parseGs(minimo);
+  const necesitaAprobacion = tipo === 'pct' ? v > LIMITE_APROBACION : min <= 0 || v * 100 > min * LIMITE_APROBACION;
+
+  // Simulador: una venta de ejemplo (por defecto la compra mínima o Gs. 300.000)
+  const [venta, setVenta] = useState('');
+  const [multi, setMulti] = useState('');
+  const ventaN = parseGs(venta) || Math.max(min, 300000);
+  const sim = simularVenta({ venta: ventaN, multiplica: parseGs(multi), tipo, valor: v, minimo: min, tope: parseGs(tope), comisionPct });
+
+  const filtradas = useMemo(() => {
+    const t = busca.trim().toLowerCase();
+    return prendas.filter((p) => !t || p.titulo.toLowerCase().includes(t)).slice(0, 80);
+  }, [prendas, busca]);
+
+  function guardar() {
+    const d: DatosBeneficio = {
+      nombre,
+      descripcion,
+      tipo,
+      valor: v,
+      prendas: alcance === 'productos' ? elegidas : [],
+      categorias: alcance === 'categorias' ? categorias : [],
+      minimo_gs: min,
+      tope_gs: parseGs(tope),
+      desde,
+      hasta,
+      usos_max: Number(usos) || 0,
+      por_comprador: Number(porComprador) || 0,
+      presupuesto_gs: parseGs(presupuesto),
+      acumula_multiplica: acMulti,
+      acumula_individual: acIndiv,
+      acumula_club: acClub,
+    };
+    if (alcance === 'productos' && !elegidas.length) return setError('Elegí al menos un producto.');
+    if (alcance === 'categorias' && !categorias.length) return setError('Elegí al menos una categoría.');
+    start(async () => {
+      setError('');
+      setOk('');
+      const r = await guardarBeneficio(b?.id ?? null, d);
+      if (r.error) return setError(r.error);
+      setOk(r.estado === 'pendiente' ? 'Guardado. Como supera el 40%, lo revisa Pasamanos antes de que empiece a correr.' : 'Guardado: ya está corriendo para los socios.');
+      router.refresh();
+      setTimeout(onCerrar, 1500);
+    });
+  }
+
+  return (
+    <div className="tarjeta space-y-5 p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="font-extrabold text-violeta">{b ? 'Editar beneficio' : 'Nuevo beneficio Club'}</h3>
+        <button className="grid h-9 w-9 place-items-center rounded-full bg-lavanda/60" onClick={onCerrar} aria-label="Cerrar">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="grid gap-3">
+        <label>
+          <span className="etiqueta-campo">Nombre de la promoción</span>
+          <input className="campo" value={nombre} onChange={(e) => setNombre(e.target.value.slice(0, 60))} placeholder="10% para socios" />
+        </label>
+        <label>
+          <span className="etiqueta-campo">Descripción (opcional)</span>
+          <input className="campo" value={descripcion} onChange={(e) => setDescripcion(e.target.value.slice(0, 300))} placeholder="Válido en toda la tienda, solo para socios del Club" />
+        </label>
+      </div>
+
+      <div>
+        <p className="etiqueta-campo">Tipo de descuento</p>
+        <div className="flex gap-2">
+          {(['pct', 'monto'] as const).map((t) => (
+            <button key={t} type="button" onClick={() => setTipo(t)} className={`chip ${tipo === t ? 'chip-activo' : ''}`}>
+              {t === 'pct' ? 'Porcentaje (%)' : 'Monto fijo (Gs.)'}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <label>
+            <span className="etiqueta-campo">{tipo === 'pct' ? 'Descuento' : 'Descuento en Gs.'}</span>
+            <div className="relative">
+              {tipo === 'monto' && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-bold text-carbon-500">Gs.</span>}
+              <input
+                className={`campo ${tipo === 'monto' ? 'pl-12' : 'pr-8'}`}
+                inputMode="numeric"
+                value={tipo === 'monto' ? miles(parseGs(valor)) : valor}
+                onChange={(e) => setValor(tipo === 'pct' ? e.target.value.replace(/[^\d.,]/g, '').slice(0, 4) : e.target.value)}
+              />
+              {tipo === 'pct' && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">%</span>}
+            </div>
+          </label>
+          <CampoGs etiqueta={tipo === 'monto' ? 'Compra mínima (obligatoria)' : 'Compra mínima (opcional)'} valor={minimo} onChange={setMinimo} placeholder="300.000" />
+          <CampoGs etiqueta="Tope por pedido (opcional)" valor={tope} onChange={setTope} placeholder="50.000" />
+        </div>
+        <p className="mt-1 text-[11px] text-carbon-500">La compra mínima se mide con las prendas que participan, después del descuento Multiplica.</p>
+        {necesitaAprobacion && v > 0 && (
+          <div className="mt-2">
+            <Aviso tipo="alerta">Este beneficio supera el {LIMITE_APROBACION}%: lo revisa Pasamanos antes de que empiece a correr.</Aviso>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <p className="etiqueta-campo">¿En qué productos?</p>
+        <div className="flex flex-wrap gap-2">
+          {([
+            ['todo', 'Toda la tienda'],
+            ['categorias', 'Por categoría'],
+            ['productos', 'Productos elegidos'],
+          ] as const).map(([k, t]) => (
+            <button key={k} type="button" onClick={() => setAlcance(k)} className={`chip ${alcance === k ? 'chip-activo' : ''}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {alcance === 'categorias' && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CATS.map((c) => (
+              <button
+                key={c.slug}
+                type="button"
+                onClick={() => setCategorias((x) => (x.includes(c.slug) ? x.filter((y) => y !== c.slug) : [...x, c.slug]))}
+                className={`chip ${categorias.includes(c.slug) ? 'chip-activo' : ''}`}
+              >
+                {c.nombre}
+              </button>
+            ))}
+          </div>
+        )}
+        {alcance === 'productos' && (
+          <div className="mt-3 space-y-2">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-carbon-300" />
+              <input className="campo h-10 pl-10 text-sm" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar producto" />
+            </label>
+            <ul className="max-h-60 divide-y divide-carbon/5 overflow-y-auto rounded-2xl border border-carbon/10 text-sm">
+              {filtradas.map((p) => (
+                <li key={p.id}>
+                  <label className="flex items-center gap-3 px-3 py-2">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-violeta"
+                      checked={elegidas.includes(p.id)}
+                      onChange={() => setElegidas((x) => (x.includes(p.id) ? x.filter((y) => y !== p.id) : [...x, p.id]))}
+                    />
+                    <span className="flex-1 truncate">
+                      {p.titulo} <span className="text-carbon-500">· {p.talle}</span>
+                    </span>
+                    <span className="font-bold">{gs(p.precio)}</span>
+                  </label>
+                </li>
+              ))}
+              {!filtradas.length && <li className="px-3 py-2 text-carbon-500">No hay productos con ese nombre.</li>}
+            </ul>
+            <p className="text-[12px] text-carbon-500">{elegidas.length} elegidos</p>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <label>
+          <span className="etiqueta-campo">Empieza (opcional)</span>
+          <input type="date" className="campo" value={desde} onChange={(e) => setDesde(e.target.value)} />
+        </label>
+        <label>
+          <span className="etiqueta-campo">Termina (opcional)</span>
+          <input type="date" className="campo" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+        </label>
+        <label>
+          <span className="etiqueta-campo">Usos máximos (opcional)</span>
+          <input className="campo" inputMode="numeric" value={usos} onChange={(e) => setUsos(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Sin límite" />
+        </label>
+        <label>
+          <span className="etiqueta-campo">Veces por comprador (opcional)</span>
+          <input className="campo" inputMode="numeric" value={porComprador} onChange={(e) => setPorComprador(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="Sin límite" />
+        </label>
+        <CampoGs etiqueta="Presupuesto total (opcional)" valor={presupuesto} onChange={setPresupuesto} placeholder="Sin límite" />
+      </div>
+
+      <div className="space-y-2">
+        <p className="etiqueta-campo">Se acumula con</p>
+        <Interruptor valor={acMulti} onChange={setAcMulti} texto="Pasamanos Multiplica (descuento por llevar varias)" />
+        <Interruptor valor={acIndiv} onChange={setAcIndiv} texto="Productos que ya tienen descuento propio" />
+        <Interruptor valor={acClub} onChange={setAcClub} texto="Otros beneficios Club tuyos que también se acumulen" />
+      </div>
+
+      <div className="flex items-start gap-2 rounded-2xl bg-lavanda/50 px-4 py-3 text-[12px] text-violeta">
+        <Truck className="mt-0.5 h-4 w-4 shrink-0" />
+        Envío gratis o con descuento para socios: llega en la próxima actualización del Club.
+      </div>
+
+      <section className="space-y-3 rounded-2xl bg-fondo p-4">
+        <h4 className="flex items-center gap-2 font-extrabold text-violeta">
+          <Calculator className="h-4 w-4" /> Cuánto recibirías
+        </h4>
+        <div className="grid grid-cols-2 gap-3">
+          <CampoGs etiqueta="Venta de ejemplo" valor={venta} onChange={setVenta} placeholder={miles(Math.max(min, 300000))} />
+          <CampoGs etiqueta="Descuento Multiplica (si hay)" valor={multi} onChange={setMulti} placeholder="0" />
+        </div>
+        <dl className="space-y-1 text-sm">
+          <Fila t="Precio de los productos" v={gs(ventaN)} />
+          {parseGs(multi) > 0 && <Fila t="− Pasamanos Multiplica" v={gs(parseGs(multi))} />}
+          <Fila t="− Descuento Club" v={sim.alcanza ? gs(sim.club) : `No llega al mínimo de ${gs(min)}`} />
+          <Fila t="Paga el comprador" v={gs(sim.paga)} fuerte />
+          <Fila t={`− Comisión Pasamanos (${comisionPct}%)`} v={gs(sim.comision)} />
+          <Fila t="Recibís" v={gs(sim.recibe)} fuerte />
+        </dl>
+        <p className="text-[11px] text-carbon-500">Ejemplo aproximado, sin envío. El descuento Club lo pagás vos: Pasamanos no lo cubre.</p>
+      </section>
+
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {ok && <Aviso tipo="ok">{ok}</Aviso>}
+      <button className="btn-primario w-full" disabled={pendiente} onClick={guardar}>
+        {pendiente && <Loader2 className="h-5 w-5 animate-spin" />} {b ? 'Guardar cambios' : 'Publicar beneficio'}
+      </button>
+    </div>
+  );
+}
+
+function Fila({ t, v, fuerte = false }: { t: string; v: string; fuerte?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-3 ${fuerte ? 'font-extrabold text-violeta' : 'text-carbon'}`}>
+      <dt>{t}</dt>
+      <dd>{v}</dd>
+    </div>
+  );
+}
+
+function Interruptor({ valor, onChange, texto }: { valor: boolean; onChange: (v: boolean) => void; texto: string }) {
+  return (
+    <label className="flex items-center justify-between gap-3 rounded-2xl bg-fondo px-4 py-2.5 text-sm">
+      <span>{texto}</span>
+      <input type="checkbox" className="h-5 w-5 accent-violeta" checked={valor} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+function CampoGs({ etiqueta, valor, onChange, placeholder }: { etiqueta: string; valor: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <label>
+      <span className="etiqueta-campo">{etiqueta}</span>
+      <div className="relative">
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-bold text-carbon-500">Gs.</span>
+        <input className="campo pl-12" inputMode="numeric" value={miles(parseGs(valor))} onChange={(e) => onChange(String(parseGs(e.target.value) || ''))} placeholder={placeholder} />
+      </div>
+    </label>
+  );
+}

@@ -4,8 +4,10 @@ import { gs } from '@/lib/format';
 import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { NOMBRE_CAMPANA, precioConCampana } from '@/lib/campanas';
-import { Store } from 'lucide-react';
+import { Sparkles, Store } from 'lucide-react';
+import { textoBeneficio } from '@/lib/club';
 import { BotonFavorito } from './BotonFavorito';
+import { SelloClub } from './SelloClub';
 
 export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
   const vendida = prenda.estado !== 'activa';
@@ -55,6 +57,12 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
             <span className="text-[15px] font-extrabold text-violeta">{gs(precio)}</span>
             {antes && antes > precio && <span className="text-[11px] text-carbon-300 line-through">{gs(antes)}</span>}
           </p>
+          {/* Pasamanos Club (0043): beneficio exclusivo para socios que paga la tienda */}
+          {!vendida && prenda.tienda_club && prenda.club_tipo && Number(prenda.club_valor) > 0 && (
+            <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-bold text-violeta">
+              <Sparkles className="h-3 w-3 shrink-0" /> Club: {textoBeneficio({ tipo: prenda.club_tipo, valor: Number(prenda.club_valor), minimo_gs: prenda.club_minimo_gs })}
+            </p>
+          )}
         </div>
       </Link>
       {/* Con plan pago (muestra tienda) se ve de qué tienda es; con Ocasional la vista no trae el nombre */}
@@ -64,6 +72,8 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
           className="mx-1 mt-1 flex items-center gap-1 text-[12px] font-semibold text-violeta hover:underline"
         >
           <Store className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{prenda.vendedor_alias}</span>
+          {/* Sello Tienda Club cuando la tarjeta no muestra ya el beneficio Club */}
+          {prenda.tienda_club && !(prenda.club_tipo && Number(prenda.club_valor) > 0) && <SelloClub chico />}
         </Link>
       )}
     </div>

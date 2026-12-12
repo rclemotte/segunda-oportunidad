@@ -1,12 +1,14 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpDown, BadgeCheck, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Star, Tag, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, BadgeCheck, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
+import { SelloClub } from '@/components/SelloClub';
+import { textoBeneficio } from '@/lib/club';
 import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { consultarCatalogo } from '@/lib/consultas';
+import { consultarTiendasClub, consultarCatalogo } from '@/lib/consultas';
 import type { Tienda } from '@/lib/tipos';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
-import { nombreTipo } from '@/lib/catalogo';
+import { nombreCategoria, nombreTipo } from '@/lib/catalogo';
 import { fecha } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Compartir } from './Compartir';
@@ -45,6 +47,8 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
   const { data: desc } = await crearClienteServidor().rpc('descuentos_cantidad', { p_vendedores: [tienda.id] });
   const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
   const conDescuento = tieneDescuento(escalones);
+  // Pasamanos Club (0043): beneficios que corren ahora en esta tienda
+  const club = tienda.club ? (await consultarTiendasClub(tienda.id))[0] : undefined;
 
   const enOferta = todas.filter((p) => p.precio_original_gs && p.precio_original_gs > p.precio_gs);
   const destacadas = todas.filter((p) => p.destacada);
@@ -95,6 +99,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
             <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta md:text-2xl">
               <span className="truncate">{tienda.alias}</span>
               {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 text-ok" aria-label="Vendedor verificado" />}
+              {tienda.club && <SelloClub />}
             </h1>
             <p className="flex items-center gap-1 text-[13px] text-carbon-500">
               <MapPin className="h-3.5 w-3.5" /> {tienda.ciudad}
@@ -121,6 +126,26 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
           </div>
         </div>
       </section>
+
+      {/* Beneficios Club de la tienda */}
+      {club && club.beneficios.length > 0 && (
+        <Link href="/club" className="mt-4 flex items-start gap-3 rounded-3xl bg-violeta p-4 text-white">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lima text-violeta">
+            <Sparkles className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-lima">Para socios de Pasamanos Club</span>
+            {club.beneficios.slice(0, 3).map((b) => (
+              <span key={b.id} className="block text-sm">
+                <b>{textoBeneficio(b)}</b>
+                {b.prendas ? ` en ${b.prendas} productos` : b.categorias?.length ? ` en ${b.categorias.map(nombreCategoria).join(', ')}` : ''}
+                {b.descripcion ? <span className="text-white/70"> · {b.descripcion}</span> : null}
+              </span>
+            ))}
+            <span className="mt-1 block text-[12px] text-white/70">Unite gratis al Club y el descuento se aplica solo en el carrito.</span>
+          </span>
+        </Link>
+      )}
 
       {/* Promo de la tienda */}
       {conDescuento && (

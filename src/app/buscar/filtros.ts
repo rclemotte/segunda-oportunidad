@@ -19,9 +19,15 @@ export type ParamsBusqueda = {
   orden?: string;
   /** '1' = ver todo, sin priorizar los talles e intereses del perfil */
   todo?: string;
+  /** Pasamanos Club (0043): '1' = solo Tiendas Club */
+  club?: string;
+  /** Descuento Club mínimo (%) */
+  club_min?: string;
+  /** Ciudad del vendedor */
+  ciudad?: string;
 };
 
-export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'vendedor', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo'];
+export const CLAVES: (keyof ParamsBusqueda)[] = ['q', 'vendedor', 'categoria', 'genero', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'todo', 'club', 'club_min', 'ciudad'];
 
 export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda> = {}) {
   const p = new URLSearchParams();

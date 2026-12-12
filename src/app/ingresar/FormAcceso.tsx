@@ -156,7 +156,11 @@ export function FormAcceso({
                 <label className="flex items-start gap-2.5">
                   <input type="checkbox" name="club" className="mt-0.5 h-4 w-4 accent-violeta" />
                   <span>
-                    <b className="text-violeta">Unirme gratis a Pasamanos Club:</b> descuentos en tiendas adheridas, cupones y puntos.
+                    <b className="text-violeta">Unirme gratis a Pasamanos Club:</b> descuentos exclusivos en las Tiendas Club. Acepto las{' '}
+                    <a href="/club/condiciones" target="_blank" className="font-bold text-violeta underline">
+                      condiciones del Club
+                    </a>
+                    .
                   </span>
                 </label>
                 <label className="flex items-start gap-2.5">

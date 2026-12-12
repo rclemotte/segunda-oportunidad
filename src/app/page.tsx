@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight, Ruler, ShieldCheck, Shirt, Sparkles, Truck, Wallet } from 'lucide-react';
 import { CATEGORIAS, ORIGENES_PRENDA, limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalogo';
-import { consultarCatalogo, consultarParaVos, consultarTiendas, consultarVitrinaTiendas } from '@/lib/consultas';
+import { consultarCatalogo, consultarParaVos, consultarTiendas, consultarTiendasClub, consultarVitrinaTiendas } from '@/lib/consultas';
+import { textoBeneficio } from '@/lib/club';
 import { obtenerSesion } from '@/lib/sesion';
 import { ciudadDelComprador } from '@/lib/ciudad';
 import { VitrinaTiendas } from '@/components/TarjetaTienda';
@@ -19,12 +20,17 @@ export default async function Inicio() {
   ]);
   // Talles e intereses del perfil (0025): fila "Para vos"
   const prefs = limpiarPreferencias(sesion.perfil);
-  const [prendas, tiendasCiudad, destacadas, paraVos] = await Promise.all([
+  const [prendas, tiendasCiudad, destacadas, paraVos, tiendasClub, prendasClub] = await Promise.all([
     consultarCatalogo({ limite: 10 }),
     ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 8 }) : Promise.resolve([]),
     consultarTiendas({ soloPremium: true, limite: 8 }),
     consultarParaVos(prefs),
+    consultarTiendasClub(),
+    consultarCatalogo({ club: true, limite: 10 }),
   ]);
+  // Pasamanos Club (0043): tiendas con beneficio corriendo, destacadas primero
+  const clubConBeneficio = tiendasClub.filter((t) => t.beneficios.length > 0).slice(0, 8);
+  const prendasConClub = prendasClub.filter((p) => p.club_tipo);
   const resumenPrefs = [...prefs.talles_ropa.map((t) => `Talle ${t}`), ...prefs.talles_calzado, ...prefs.intereses.slice(0, 3).map(nombreTipo)].join(' · ');
   // Tiendas de tu ciudad (Premium); si no sabemos tu ciudad o no hay, las destacadas de todo el país
   const tiendas = tiendasCiudad.length ? tiendasCiudad : destacadas;
@@ -104,6 +110,39 @@ export default async function Inicio() {
           <ArrowRight className="h-5 w-5 text-violeta" />
         </Link>
       )}
+
+      {/* Pasamanos Club */}
+      <section className="overflow-hidden rounded-[28px] bg-lavanda/60 p-5 md:p-7">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta">
+              <Sparkles className="h-5 w-5" /> Pasamanos Club
+            </h2>
+            <p className="text-[13px] text-carbon-500">Gratis: descuentos exclusivos de las Tiendas Club para los socios.</p>
+          </div>
+          <Link href="/club" className="shrink-0 text-sm font-bold text-violeta">Ver el Club →</Link>
+        </div>
+        {clubConBeneficio.length > 0 && (
+          <div className="sin-scroll -mx-5 mb-4 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
+            {clubConBeneficio.map((t) => (
+              <Link key={t.vendedor_id} href={`/tienda/${t.slug}`} className="flex shrink-0 items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-tarjeta">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-violeta text-sm font-extrabold uppercase text-lima">{t.alias.trim().charAt(0)}</span>
+                <span>
+                  <span className="block text-[13px] font-bold text-violeta">{t.alias}</span>
+                  <span className="block text-[11px] font-bold text-ok">{textoBeneficio(t.beneficios[0])}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+        {prendasConClub.length > 0 ? (
+          <GrillaPrendas prendas={prendasConClub} dosFilas />
+        ) : (
+          <Link href="/club" className="btn-primario h-11 w-full md:w-auto">
+            Conocé el Club <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
+      </section>
 
       {/* Recién publicados */}
       <section>
