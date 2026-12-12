@@ -108,3 +108,27 @@ export async function guardarPreciosLotes(form: FormData) {
   await supabase.from('ajustes').upsert(filas);
   refrescar();
 }
+
+// ── Pedidos de lotes (0049) ───────────────────────────────────
+export async function validarPagoLote(id: string, aprobar: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('validar_pago_lote', { p_pedido: id, p_aprobar: aprobar === 'si', p_motivo: motivo ?? null });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function cotizarEnvioLote(id: string, monto: string) {
+  const { supabase } = await requerirLogistica();
+  const valor = Number(String(monto ?? '').replace(/\D/g, ''));
+  if (!monto || !Number.isFinite(valor)) return { error: 'Poné el costo del envío en guaraníes.' };
+  const { error } = await supabase.rpc('cotizar_envio_lote', { p_pedido: id, p_envio_gs: valor });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function cancelarPedidoLoteAdmin(id: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('cancelar_pedido_lote', { p_pedido: id, p_motivo: motivo ?? null });
+  refrescar();
+  return { error: error?.message };
+}

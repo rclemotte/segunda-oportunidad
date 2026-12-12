@@ -33,8 +33,9 @@ export default async function LotesAdmin({ searchParams }: { searchParams: { est
   const activos = todos.filter((l) => l.estado === 'aprobado');
   const idsActivos = new Set(activos.map((l) => l.id));
   const items = (its ?? []).filter((i) => idsActivos.has(i.lote_id));
-  const reservadas = items.reduce((a, i) => a + i.reservada, 0);
-  const vendidas = items.reduce((a, i) => a + i.vendida, 0);
+  const agrupados = activos.filter((l) => l.inventario === 'agrupado') as (Lote & { reservadas?: number; vendidas?: number })[];
+  const reservadas = items.reduce((a, i) => a + i.reservada, 0) + agrupados.reduce((a, l) => a + (l.reservadas ?? 0), 0);
+  const vendidas = items.reduce((a, i) => a + i.vendida, 0) + agrupados.reduce((a, l) => a + (l.vendidas ?? 0), 0);
   const unidades = activos.reduce((a, l) => a + l.cantidad_total, 0);
   const lotes = searchParams.estado ? todos.filter((l) => l.estado === searchParams.estado) : todos;
   const enRevision = todos.filter((l) => l.estado === 'en_revision').length;

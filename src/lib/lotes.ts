@@ -235,3 +235,124 @@ export const PARAMS_PRECIO_LOTES = [
   { clave: 'lot_costos_pedido_gs', nombre: 'Otros costos fijos por pedido', unidad: 'Gs', defecto: 2500 },
   { clave: 'lot_reserva_pct', nombre: 'Reserva de contingencias', unidad: '%', defecto: 1 },
 ] as const;
+
+// ── Tanda 2: compra de lotes (0049) ─────────────────────────────
+export type Paquete = {
+  id: string;
+  lote_id: string;
+  nombre: string;
+  garantizado: string;
+  unidades: number;
+  cantidad: number;
+  reservados: number;
+  vendidos: number;
+  neto_gs: number | null;
+  lote_paquete_items?: { item_id: string; cantidad: number }[];
+};
+
+export type Regla = { id: string; lote_id: string; dimension: string; valor: string; min_pct: number; max_pct: number };
+
+export const DIMENSIONES_REGLA = [
+  { valor: 'talle', nombre: 'Talle' },
+  { valor: 'marca', nombre: 'Marca' },
+  { valor: 'modelo', nombre: 'Modelo' },
+  { valor: 'tipo', nombre: 'Tipo de prenda' },
+  { valor: 'color', nombre: 'Color' },
+  { valor: 'condicion', nombre: 'Condición' },
+] as const;
+export const nombreDimension = (v: string) => DIMENSIONES_REGLA.find((d) => d.valor === v)?.nombre ?? v;
+
+export function textoRegla(r: Pick<Regla, 'dimension' | 'valor' | 'min_pct' | 'max_pct'>) {
+  const n = (x: number) => String(Number(x)).replace('.', ',');
+  const d = `${nombreDimension(r.dimension).toLowerCase()} ${r.valor}`;
+  if (Number(r.min_pct) > 0 && Number(r.max_pct) < 100) return `Entre ${n(r.min_pct)}% y ${n(r.max_pct)}% del pedido: ${d}`;
+  if (Number(r.min_pct) > 0) return `Al menos ${n(r.min_pct)}% del pedido: ${d}`;
+  return `Como máximo ${n(r.max_pct)}% del pedido: ${d}`;
+}
+
+export const MODALIDADES_COMPRA: Record<string, { nombre: string; ayuda: string }> = {
+  completo: { nombre: 'Lote completo', ayuda: 'Te llevás todo lo que queda disponible.' },
+  microlote: { nombre: 'Microlote surtido', ayuda: 'Elegís cuántas unidades; te armamos un surtido proporcional al lote.' },
+  surtido: { nombre: 'Paquetes surtidos', ayuda: 'Paquetes armados por el proveedor, con composición garantizada.' },
+  elegir: { nombre: 'Elegir prendas', ayuda: 'Armás tu pedido eligiendo marca, modelo, talle y color.' },
+};
+
+export type PedidoLote = {
+  id: string;
+  numero: number;
+  lote_id: string;
+  comprador_id: string;
+  modalidad: string;
+  unidades: number;
+  neto_gs: number;
+  preparacion_gs: number;
+  cotizacion: Cotizacion;
+  precio_gs: number;
+  envio_modalidad: string;
+  peso_kg: number | null;
+  envio_a_cotizar: boolean;
+  envio_gs: number | null;
+  total_gs: number | null;
+  entrega: { nombre?: string; ci?: string; telefono?: string; ciudad?: string; departamento?: string; direccion?: string; referencia?: string };
+  estado: 'cotizando_envio' | 'esperando_pago' | 'pago_en_revision' | 'pagado' | 'cancelado' | 'vencido';
+  reservado_hasta: string | null;
+  comprobante_path: string | null;
+  motivo: string | null;
+  estado_desde: string;
+  pagado_en: string | null;
+  creado_en: string;
+  pedido_lote_items?: { cantidad: number; descripcion: string; neto_unidad_gs: number }[];
+  lotes?: { numero: number; nombre: string; fotos: string[] } | null;
+};
+
+export const ESTADOS_PEDIDO_LOTE: Record<PedidoLote['estado'], { nombre: string; tono: Tono }> = {
+  cotizando_envio: { nombre: 'Cotizando envío', tono: 'alerta' },
+  esperando_pago: { nombre: 'Esperando pago', tono: 'alerta' },
+  pago_en_revision: { nombre: 'Pago en revisión', tono: 'violeta' },
+  pagado: { nombre: 'Pagado', tono: 'ok' },
+  cancelado: { nombre: 'Cancelado', tono: 'gris' },
+  vencido: { nombre: 'Reserva vencida', tono: 'gris' },
+};
+
+/** Lo que ve el comprador de un lote (lote_publico) */
+export type LotePublico = {
+  id: string;
+  numero: number;
+  nombre: string;
+  categoria: string;
+  estado_mercaderia: string;
+  descripcion: string;
+  fotos: string[];
+  inventario: 'detallado' | 'agrupado';
+  cantidad_total: number;
+  disponibles: number;
+  marcas: string[];
+  modelos: string[];
+  talles: string[];
+  colores: string[];
+  compra_minima: number;
+  maximo_comprador: number | null;
+  garantia: string;
+  fecha_limite: string | null;
+  peso_unidad_kg: number | null;
+  logistica: string[];
+  modalidades: string[];
+  items: { id: string; marca: string; modelo: string; tipo: string; talle: string; color: string; condicion: string; disponible: number }[];
+  paquetes: { id: string; nombre: string; garantizado: string; unidades: number; disponibles: number; precio_gs: number; composicion: { cantidad: number; descripcion: string }[] }[];
+  reglas: Pick<Regla, 'dimension' | 'valor' | 'min_pct' | 'max_pct'>[];
+  puede_comprar: string | null;
+};
+
+export type LoteCatalogo = Pick<LotePublico, 'id' | 'numero' | 'nombre' | 'categoria' | 'estado_mercaderia' | 'fotos' | 'cantidad_total' | 'disponibles' | 'marcas' | 'talles' | 'colores' | 'compra_minima' | 'fecha_limite' | 'modalidades'> & {
+  desde_por_unidad_gs: number;
+  desde_unidades: number;
+};
+
+export type CotizacionPedido = {
+  armado: { unidades: number; neto_gs: number; peso_kg: number | null; lineas: { cantidad: number; descripcion: string }[] };
+  cotizacion: Cotizacion;
+  envio_a_cotizar: boolean;
+  envio_gs: number | null;
+  total_gs: number | null;
+  puede_comprar: string | null;
+};
