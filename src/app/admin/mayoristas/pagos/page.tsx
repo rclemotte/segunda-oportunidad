@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Wallet } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
@@ -6,7 +7,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../../Boton';
-import { pagarProveedorLotes, resolverPagoProveedor } from '../actions';
+import { pagarProveedorLotes } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +27,7 @@ export default async function PagosProveedores() {
       </div>
       <Aviso tipo="info">
         Al proveedor se le paga su precio neto más la preparación, cuando el comprador confirma que recibió (o a los 5 días de entregado sin respuesta).
-        Transferí el total y marcalo pagado con la referencia: el proveedor recibe el aviso.
+        Transferí el total y marcalo pagado con la referencia: el proveedor recibe el aviso. Si hubo un reclamo, el pago queda retenido hasta resolverlo y se descuenta lo que se decida.
       </Aviso>
       {!provs.length && <Vacio icono={Wallet} titulo="Todavía no hay ventas de lotes" />}
       {provs.map((p) => (
@@ -62,10 +63,7 @@ export default async function PagosProveedores() {
                     <p className="font-bold">{r.codigo} · pedido #{r.numero} · {gs(r.monto_gs)}</p>
                     <p>{r.nota}{r.en ? ` · ${fecha(r.en)}` : ''}</p>
                   </div>
-                  <div className="flex gap-2">
-                    <BotonAccion accion={resolverPagoProveedor} args={[r.id, 'si']} texto="Resuelto: pagar" clase="btn-secundario h-9 px-3 text-[13px]" pedirTexto="¿Cómo se resolvió? (queda en el pedido)" />
-                    <BotonAccion accion={resolverPagoProveedor} args={[r.id, 'no']} texto="No pagar" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="¿Por qué no se paga? (queda en el pedido)" />
-                  </div>
+                  <Link href="/admin/mayoristas/reclamos" className="btn-secundario h-9 px-3 text-[13px]">Resolver el reclamo</Link>
                 </div>
               ))}
             </div>

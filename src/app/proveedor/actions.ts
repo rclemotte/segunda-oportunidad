@@ -297,3 +297,10 @@ export async function guardarCuenta(d: { banco: string; titular: string; numero:
   refrescar();
   return { error: error?.message };
 }
+
+export async function informarFaltante(envio: string, unidades: number, descripcion: string): Promise<R> {
+  const { supabase } = await requerirSesion('/proveedor/pedidos');
+  const { error } = await supabase.rpc('proveedor_faltante', { p_envio: envio, p_unidades: unidades, p_descripcion: descripcion });
+  refrescar();
+  return { error: error?.message };
+}

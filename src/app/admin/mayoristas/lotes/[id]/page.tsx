@@ -12,6 +12,7 @@ import { VentasLote, type VentaLote } from '@/components/lotes/VentasLote';
 import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { BotonAccion } from '../../../Boton';
 import { revisarLote } from '../../actions';
+import { AjusteStock } from './AjusteStock';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,6 +71,9 @@ export default async function LoteAdmin({ params }: { params: { id: string } }) 
       <ResumenLote lote={lote} />
       <VentasLote paquetes={(paqs ?? []) as Paquete[]} reglas={(regs ?? []) as Regla[]} ventas={(ventas ?? []) as VentaLote[]} />
       <TablaInventario items={(its ?? []) as LoteItem[]} netoLote={lote.neto_unidad_gs} total={count ?? undefined} />
+      {lote.estado !== 'borrador' && (
+        <AjusteStock loteId={lote.id} items={(its ?? []) as LoteItem[]} agrupado={lote.inventario === 'agrupado'} total={lote.cantidad_total} />
+      )}
     </div>
   );
 }

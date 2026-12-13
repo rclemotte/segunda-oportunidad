@@ -9,6 +9,7 @@ const TABS = [
   { href: '/admin/mayoristas/lotes', label: 'Lotes y remates' },
   { href: '/admin/mayoristas/lotes/pedidos', label: 'Pedidos de lotes' },
   { href: '/admin/mayoristas/proveedores', label: 'Proveedores' },
+  { href: '/admin/mayoristas/reclamos', label: 'Reclamos y diferencias' },
   { href: '/admin/mayoristas/pagos', label: 'Pagos a proveedores' },
   { href: '/admin/mayoristas/precios', label: 'Precios de lotes' },
 ];

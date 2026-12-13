@@ -6,7 +6,7 @@ import { Camera, Loader2, PackageCheck } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { Aviso } from '@/components/ui/Aviso';
-import { deshacerPreparado, marcarPreparado } from '../actions';
+import { deshacerPreparado, informarFaltante, marcarPreparado } from '../actions';
 
 /** El proveedor declara paquetes y peso y marca el pedido como listo para el retiro. */
 export function Preparar({ envioId, usuarioId, pesoEstimado }: { envioId: string; usuarioId: string; pesoEstimado: number | null }) {
@@ -78,5 +78,44 @@ export function Deshacer({ envioId }: { envioId: string }) {
       }}>Corregir paquetes o peso</button>
       {error && <span className="ml-2 text-[12px] text-error">{error}</span>}
     </span>
+  );
+}
+
+/** "Me falta mercadería": avisa antes de armar, abre un reclamo y Pasamanos le ofrece una solución al comprador. */
+export function Faltante({ envioId, unidades }: { envioId: string; unidades: number }) {
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const [cuantas, setCuantas] = useState('');
+  const [desc, setDesc] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  if (!abierto) {
+    return <button className="text-[13px] font-bold text-error underline" onClick={() => setAbierto(true)}>Me falta mercadería para este pedido</button>;
+  }
+  return (
+    <div className="space-y-2 rounded-2xl bg-error-bg p-3">
+      <p className="font-bold">¿Qué te falta?</p>
+      <div className="grid gap-2 sm:grid-cols-[140px_1fr]">
+        <label><span className="etiqueta-campo">Unidades (de {unidades})</span>
+          <input className="campo" inputMode="numeric" value={cuantas} onChange={(e) => setCuantas(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label><span className="etiqueta-campo">Marca, modelo, talle, color</span>
+          <input className="campo" maxLength={500} value={desc} onChange={(e) => setDesc(e.target.value)} />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primario h-10 px-4 text-sm" disabled={enviando} onClick={async () => {
+          setError(''); setEnviando(true);
+          const r = await informarFaltante(envioId, Number(cuantas) || 0, desc);
+          setEnviando(false);
+          if (r.error) return setError(r.error);
+          setAbierto(false);
+          router.refresh();
+        }}>{enviando && <Loader2 className="h-4 w-4 animate-spin" />} Avisar a Pasamanos</button>
+        <button className="btn-secundario h-10 px-4 text-sm" onClick={() => setAbierto(false)}>Volver</button>
+      </div>
+      <p className="text-[12px] text-carbon-500">Le ofrecemos una solución al comprador y te avisamos cómo seguir. Lo que falte se descuenta de tu pago.</p>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+    </div>
   );
 }

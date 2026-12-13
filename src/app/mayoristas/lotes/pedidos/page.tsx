@@ -3,7 +3,7 @@ import { Boxes } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
-import { ESTADOS_ENVIO_LOTE, ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, nombreLogistica, type PedidoLote } from '@/lib/lotes';
+import { ESTADOS_ENVIO_LOTE, ESTADOS_PEDIDO_LOTE, MODALIDADES_COMPRA, TIPOS_RECLAMO_LOTE, nombreLogistica, type PedidoLote } from '@/lib/lotes';
 import { Aviso } from '@/components/ui/Aviso';
 import { CuentaRegresiva } from '@/components/CuentaRegresiva';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -108,10 +108,22 @@ export default async function PedidosLoteComprador({ searchParams }: { searchPar
                   </div>
                 )}
                 {p.estado === 'pagado' && p.envio && !['preparando', 'listo', 'cancelado'].includes(p.envio.estado) && (!p.recepcion || p.recepcion === 'pendiente') && (
-                  <Recepcion pedidoId={p.id} entregado={p.envio.estado === 'entregado'} />
+                  <Recepcion pedidoId={p.id} entregado={p.envio.estado === 'entregado'} usuarioId={user.id} unidades={p.unidades} />
                 )}
                 {p.recepcion === 'conforme' && <Aviso tipo="ok">Confirmaste que lo recibiste{p.recepcion_en ? ` el ${fecha(p.recepcion_en)}` : ''}. ¡Gracias!</Aviso>}
-                {p.recepcion === 'reclamo' && <Aviso tipo="alerta">Recibimos tu reclamo: {p.recepcion_nota}. Te contactamos para resolverlo.</Aviso>}
+                {p.recepcion === 'reclamo' && !p.reclamo && <Aviso tipo="alerta">Recibimos tu reclamo: {p.recepcion_nota}. Te contactamos para resolverlo.</Aviso>}
+                {p.reclamo && ['abierta', 'en_gestion'].includes(p.reclamo.estado) && (
+                  <Aviso tipo="alerta">
+                    Reclamo #{p.reclamo.numero} ({TIPOS_RECLAMO_LOTE[p.reclamo.tipo] ?? 'problema'}): {p.reclamo.estado === 'en_gestion' ? 'lo estamos gestionando' : 'lo recibimos'}. Te contactamos por WhatsApp para resolverlo.
+                  </Aviso>
+                )}
+                {p.reclamo && p.reclamo.estado === 'resuelta' && (
+                  <Aviso tipo="ok">
+                    Reclamo #{p.reclamo.numero} resuelto: {p.reclamo.resolucion}
+                    {Number(p.reclamo.compensacion_gs) > 0 ? ` Te devolvemos ${gs(p.reclamo.compensacion_gs!)}.` : ''}
+                  </Aviso>
+                )}
+                {p.reclamo && p.reclamo.estado === 'descartada' && <Aviso tipo="info">Reclamo #{p.reclamo.numero} cerrado: {p.reclamo.resolucion}</Aviso>}
                 {p.estado === 'reintegrado' && (
                   <Aviso tipo="ok">Te devolvimos {gs(p.total_gs ?? p.precio_gs)}{p.reintegrado_en ? ` el ${fecha(p.reintegrado_en)}` : ''}.{p.reintegro_nota ? ` ${p.reintegro_nota}` : ''}</Aviso>
                 )}
