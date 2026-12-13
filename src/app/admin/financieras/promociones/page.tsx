@@ -13,6 +13,7 @@ type Promo = {
   id: string; nombre: string; tipo: string; estado: string; descuento_pct: number; reintegro_pct: number; monto_fijo_gs: number; cuotas: number[];
   desde: string; hasta: string | null; modalidades: string[]; presupuesto_gs: number | null; usado_gs: number; operaciones: number;
   autorizacion_comercial: boolean; compatibilidad_tecnica: boolean; financia_entidad_pct: number; financia_tienda_pct: number;
+  abierta_tiendas?: boolean; tiendas?: string[];
   financia_pasamanos_pct: number; financia_otro_pct: number; financia_otro_nombre: string;
   entidades_financieras: { nombre: string; estado: string } | null;
 };
@@ -87,6 +88,7 @@ export default async function PromosBancariasAdmin({ searchParams }: { searchPar
                       <Link href={`/admin/financieras/promociones/${p.id}`} className="font-extrabold text-violeta hover:underline">{p.nombre}</Link>
                       <p className="text-[12px] text-carbon-500">{p.entidades_financieras?.nombre} · {TIPOS_PROMO[p.tipo]}</p>
                       <p className="text-[11px] text-carbon-500">{p.modalidades.map((m) => MODALIDADES[m]).join(', ')}</p>
+                      {p.abierta_tiendas && <p className="text-[11px] font-bold text-violeta">Tiendas que se suman: {p.tiendas?.length ?? 0}</p>}
                     </td>
                     <td className="py-2.5 pr-3">
                       {titularBeneficio(p)}
