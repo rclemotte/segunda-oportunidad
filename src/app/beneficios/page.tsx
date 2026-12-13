@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { BadgePercent, CalendarDays, Coins, CreditCard, Landmark, RotateCcw, Sparkles } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { ProductosFinancieros } from '@/components/emprende/ProductosFinancieros';
 import { CATEGORIAS, nombreCategoria } from '@/lib/catalogo';
 import { fecha } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import {
   type Beneficio,
+  type ProductoFinanciero,
   condicionesCortas,
   EXPLICA_TIPO,
   MEDIOS,
@@ -21,6 +23,13 @@ export const metadata = { title: 'Beneficios bancarios' };
 
 type Filtros = { entidad?: string; tipo?: string; categoria?: string; modalidad?: string; orden?: string };
 
+async function cargarProductos(): Promise<ProductoFinanciero[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+  const { data, error } = await crearClienteServidor().rpc('productos_financieros_para', { p_publico: 'compradores' });
+  if (error) return [];
+  return (data ?? []) as ProductoFinanciero[];
+}
+
 async function cargar(): Promise<Beneficio[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const { data, error } = await crearClienteServidor().rpc('beneficios_bancarios');
@@ -30,7 +39,7 @@ async function cargar(): Promise<Beneficio[]> {
 
 /** Pasamanos Beneficios Bancarios (0053): todas las promociones de bancos, cooperativas y aliados publicadas */
 export default async function Beneficios({ searchParams }: { searchParams: Filtros }) {
-  const todos = await cargar();
+  const [todos, productos] = await Promise.all([cargar(), cargarProductos()]);
   const f = searchParams;
   let lista = todos.filter(
     (b) =>
@@ -131,6 +140,20 @@ export default async function Beneficios({ searchParams }: { searchParams: Filtr
             </section>
           )}
         </>
+      )}
+
+      {productos.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-xl font-extrabold text-violeta">Abrí tu cuenta o pedí tu tarjeta</h2>
+            <p className="text-sm text-carbon-500">Productos de las entidades que trabajan con Pasamanos, en su página oficial.</p>
+          </div>
+          <ProductosFinancieros productos={productos} origen="beneficios" />
+          <p className="text-sm text-carbon-500">
+            ¿Tenés una tienda o revendés? Mirá los créditos para comercios en{' '}
+            <Link href="/vender/emprende" className="font-bold text-violeta underline">Pasamanos Emprende</Link>.
+          </p>
+        </section>
       )}
 
       <section className="space-y-2 rounded-2xl bg-lavanda/50 p-5 text-[13px] text-carbon-500">

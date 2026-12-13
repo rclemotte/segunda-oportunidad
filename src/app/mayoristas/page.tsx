@@ -59,7 +59,10 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
     <div className="contenedor max-w-6xl pt-4 md:pt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo titulo="Mayoristas" subtitulo="Revendé sin comprar stock: nosotros entregamos y cobramos" />
-        {vendedor && <Link href="/mayoristas/pedidos" className="btn-secundario h-10 px-4 text-sm">Mis pedidos y ganancias</Link>}
+        <div className="flex flex-wrap gap-2">
+          <Link href="/mayoristas/calculadora" className="btn-secundario h-10 px-4 text-sm">Calculadora de margen</Link>
+          {vendedor && <Link href="/mayoristas/pedidos" className="btn-secundario h-10 px-4 text-sm">Mis pedidos y ganancias</Link>}
+        </div>
       </div>
       {intro}
       {!vendedor && (

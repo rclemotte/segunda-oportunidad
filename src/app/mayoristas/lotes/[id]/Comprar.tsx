@@ -176,6 +176,16 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
               <div className="flex justify-between"><span>Envío</span><b>{q.envio_a_cotizar ? 'A cotizar' : gs(q.envio_gs)}</b></div>
               <div className="flex justify-between border-t border-carbon/10 pt-2 text-base"><span className="font-bold">Total</span><b className="text-violeta">{q.total_gs ? gs(q.total_gs) : `${gs(q.cotizacion.total_gs)} + envío`}</b></div>
             </div>
+            {q.armado.unidades > 0 && (
+              <a
+                href={`/mayoristas/calculadora?cantidad=${q.armado.unidades}&precio=${q.cotizacion.por_unidad_gs}&transporte=${q.envio_gs ?? 0}`}
+                target="_blank"
+                rel="noopener"
+                className="block text-sm font-bold text-violeta underline"
+              >
+                Calcular cuánto me podría quedar al revender este pedido
+              </a>
+            )}
             {anotarse && <Aviso tipo="ok">Hoy no pagás nada: este total lo pagás solo si la compra colectiva llega al objetivo.</Aviso>}
             {q.envio_a_cotizar && <Aviso tipo="info">Tu pedido pesa más de 5 kg o va por flete: reservamos las unidades, Logística cotiza el envío y recién ahí pagás.</Aviso>}
           </>
