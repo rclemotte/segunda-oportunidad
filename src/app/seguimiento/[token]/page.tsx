@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
-import { MessageCircle, PackageCheck } from 'lucide-react';
+import { MessageCircle, PackageCheck, Truck } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { fecha, fechaHora } from '@/lib/format';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { ESTADOS_ENVIO_PE, type EstadoEnvioPe } from '@/lib/enviosPropios';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
+import { MapaPuntos } from '@/components/envios/Mapa';
 import { ConfirmarUbicacion } from './Confirmar';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,9 @@ type Seg = {
   codigo: string; comercio: string; comercio_telefono: string; pedido: string; estado: EstadoEnvioPe; estado_nombre: string; prueba: boolean;
   nombre: string; direccion: string; ciudad: string; referencia: string; lat: number | null; lng: number | null;
   ubicacion_confirmada: boolean; disponibilidad: string; retiro_fecha: string; entrega_desde: string | null; entrega_hasta: string | null;
-  puede_ubicar: boolean; puede_mover_pin: boolean; codigo_recepcion: string | null; eventos: { nota: string; estado: string; cuando: string }[];
+  puede_ubicar: boolean; puede_mover_pin: boolean; codigo_recepcion: string | null;
+  en_camino: { conductor: string | null; vehiculo: string | null; antes: number; lat: number | null; lng: number | null; cuando: string | null } | null;
+  eventos: { nota: string; estado: string; cuando: string }[];
 };
 
 export default async function Seguimiento({ params }: { params: { token: string } }) {
@@ -43,6 +46,21 @@ export default async function Seguimiento({ params }: { params: { token: string 
           La tienda lo despacha el {fecha(s.retiro_fecha)}
           {s.entrega_desde ? `. Entrega estimada de ${s.entrega_desde.slice(0, 5)} a ${(s.entrega_hasta ?? '').slice(0, 5)}` : ''}.
         </p>
+        {s.en_camino && (
+          <div className="space-y-2 rounded-2xl bg-ok-bg p-4 text-sm">
+            <p className="flex items-center gap-2 font-bold text-ok"><Truck className="h-5 w-5" /> {s.en_camino.conductor ?? 'El conductor'} está en camino{s.en_camino.vehiculo ? ` (${s.en_camino.vehiculo.toLowerCase()})` : ''}</p>
+            <p className="text-carbon-500">
+              {s.en_camino.antes === 0 ? 'Sos la próxima entrega.' : `Hay ${s.en_camino.antes} ${s.en_camino.antes === 1 ? 'entrega' : 'entregas'} antes de la tuya.`}
+              {s.en_camino.cuando ? ` Ubicación actualizada ${fechaHora(s.en_camino.cuando)}.` : ''}
+            </p>
+            {s.en_camino.lat != null && s.en_camino.lng != null && (
+              <MapaPuntos alto={220} puntos={[
+                { id: 'c', lat: Number(s.en_camino.lat), lng: Number(s.en_camino.lng), titulo: 'Conductor', letra: 'C', color: '#470A7F' },
+                ...(s.lat != null && s.lng != null ? [{ id: 'd', lat: Number(s.lat), lng: Number(s.lng), titulo: 'Tu ubicación', letra: 'V', color: '#6B01C5' }] : []),
+              ]} />
+            )}
+          </div>
+        )}
         {s.codigo_recepcion && (
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-lavanda p-4">
             <PackageCheck className="h-8 w-8 shrink-0 text-violeta" />

@@ -73,6 +73,12 @@ export default async function DetalleEnvio({ params, searchParams }: { params: {
               <p className="mt-2 text-[13px]"><Link href="/envios/comercio/envios" className="font-bold text-violeta">Ir a pagar →</Link> (podés juntar varios envíos en una transferencia)</p>
             ) : null}
             {e.estado === 'pago_pendiente' && <p className="mt-2 text-[13px]"><Link href="/envios/comercio/pagos" className="font-bold text-violeta">Ver datos para transferir →</Link></p>}
+            {['pagado', 'en_ruta'].includes(e.estado) && (
+              <p className="mt-2 text-[13px]">
+                <a href={`/api/etiqueta-pe/${e.id}`} target="_blank" rel="noreferrer" className="font-bold text-violeta">Imprimir etiqueta →</a> Pegala en el paquete: el conductor escanea el QR al retirar.
+              </p>
+            )}
+            {e.estado === 'entrega_fallida' && e.motivo_fallida && <p className="mt-2 text-[13px] text-error">No se pudo entregar: {e.motivo_fallida}. El conductor te lo devuelve.</p>}
           </div>
         </section>
 
