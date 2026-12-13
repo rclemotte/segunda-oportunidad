@@ -90,7 +90,12 @@ export default async function DetalleCampana({ params }: { params: { id: string 
         )}
         {campana.estado === 'programada' && <Aviso tipo="ok">Pago acreditado. La campaña empieza el {fecha(campana.desde)} a las 0:00.</Aviso>}
         {campana.estado === 'activa' && <Aviso tipo="ok">Tu campaña se está mostrando hasta el {fecha(campana.hasta)} inclusive.</Aviso>}
-        {campana.estado === 'pausada' && <Aviso tipo="info">Pausada: no se muestra. Los días pausados no se devuelven ni se agregan al final.</Aviso>}
+        {campana.estado === 'pausada' && campana.revision_denuncias && (
+          <Aviso tipo="alerta" titulo="En revisión por denuncias">
+            Varias personas denunciaron este anuncio y lo pausamos mientras lo revisamos. Te avisamos por email apenas tengamos una respuesta.
+          </Aviso>
+        )}
+        {campana.estado === 'pausada' && !campana.revision_denuncias && <Aviso tipo="info">Pausada: no se muestra. Los días pausados no se devuelven ni se agregan al final.</Aviso>}
         {campana.estado === 'finalizada' && <Aviso tipo="info">La campaña terminó el {fecha(campana.hasta)}.</Aviso>}
         {campana.estado === 'suspendida' && <Aviso tipo="error">Suspendida por Pasamanos: {campana.motivo}</Aviso>}
         {campana.estado === 'cancelada' && campana.motivo && <Aviso tipo="info">Cancelada: {campana.motivo}</Aviso>}
@@ -188,7 +193,7 @@ export default async function DetalleCampana({ params }: { params: { id: string 
               <p>{r.estado === 'pagado' ? `Transferido el ${fecha(r.resuelto_en)} (operación ${r.operacion})` : r.estado === 'pendiente' ? 'Te lo transferimos en los próximos días hábiles.' : 'Anulado'}</p>
             </div>
           ))}
-          <AccionesCampana id={campana.id} estado={campana.estado} hoy={hoy} desdeSugerido={campana.hasta >= hoy ? sumarDias(campana.hasta, 1) : hoy} renovable={renovable} />
+          <AccionesCampana id={campana.id} estado={campana.revision_denuncias ? 'en_revision' : campana.estado} hoy={hoy} desdeSugerido={campana.hasta >= hoy ? sumarDias(campana.hasta, 1) : hoy} renovable={renovable} />
           {editable && <Link href={`/anunciar/campanas/${campana.id}/editar`} className="btn-primario h-12 w-full">Editar y enviar</Link>}
           {cancelable && <BotonCancelar id={campana.id} />}
         </aside>

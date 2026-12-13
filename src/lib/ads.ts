@@ -44,6 +44,55 @@ export type Anunciante = {
   estado: EstadoAlta;
   motivo: string | null;
   creado_en: string;
+  /** Aliados financieros (0067): autorización del ente regulador verificada por Pasamanos */
+  entidad_financiera_id?: string | null;
+  autorizacion_organismo?: string;
+  autorizacion_numero?: string;
+  autorizacion_vence?: string | null;
+  autorizacion_verificada?: boolean;
+};
+
+export const TIPOS_FINANCIEROS = ['banco', 'cooperativa', 'aseguradora'];
+
+export const MOTIVOS_DENUNCIA = [
+  { id: 'enganoso', nombre: 'Es engañoso o el precio no es real' },
+  { id: 'ilegal', nombre: 'Ofrece algo ilegal o prohibido' },
+  { id: 'falsificacion', nombre: 'Es una falsificación o réplica' },
+  { id: 'financiero', nombre: 'Promesa financiera dudosa o sin autorización' },
+  { id: 'ofensivo', nombre: 'Es ofensivo o inapropiado' },
+  { id: 'otro', nombre: 'Otro motivo' },
+] as const;
+
+export type Paquete = {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  incluye: string[];
+  dias: number;
+  precio_desde_gs: number;
+  para: 'todos' | 'externos' | 'financieros';
+  activo: boolean;
+  orden: number;
+};
+
+export type SolicitudPaquete = {
+  id: string;
+  numero: number;
+  paquete_id: string | null;
+  anunciante_id: string;
+  desde: string | null;
+  presupuesto_gs: number | null;
+  mensaje: string;
+  estado: 'pendiente' | 'en_conversacion' | 'cerrada' | 'descartada';
+  nota_admin: string | null;
+  creado_en: string;
+};
+
+export const ESTADOS_SOLICITUD: Record<SolicitudPaquete['estado'], { nombre: string; tono: 'alerta' | 'violeta' | 'ok' | 'gris' }> = {
+  pendiente: { nombre: 'Recibida', tono: 'alerta' },
+  en_conversacion: { nombre: 'En conversación', tono: 'violeta' },
+  cerrada: { nombre: 'Acordada', tono: 'ok' },
+  descartada: { nombre: 'Descartada', tono: 'gris' },
 };
 
 export type EstadoCampana =
@@ -94,6 +143,7 @@ export type Campana = {
   // 0064
   pagada_en?: string | null;
   activada_en?: string | null;
+  revision_denuncias?: boolean;
   finalizada_en?: string | null;
   renovada_de?: string | null;
 };

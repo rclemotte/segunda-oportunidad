@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { BadgePercent, CalendarDays, Coins, CreditCard, Landmark, RotateCcw, Sparkles } from 'lucide-react';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { ProductosFinancieros } from '@/components/emprende/ProductosFinancieros';
+import { BannerAds } from '@/components/ads/BannerAds';
+import { servirAnuncios } from '@/lib/anuncios';
 import { CATEGORIAS, nombreCategoria } from '@/lib/catalogo';
 import { fecha } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
@@ -39,7 +41,8 @@ async function cargar(): Promise<Beneficio[]> {
 
 /** Pasamanos Beneficios Bancarios (0053): todas las promociones de bancos, cooperativas y aliados publicadas */
 export default async function Beneficios({ searchParams }: { searchParams: Filtros }) {
-  const [todos, productos] = await Promise.all([cargar(), cargarProductos()]);
+  // Pasamanos Ads (0067): campañas de aliados financieros autorizados, con etiqueta Patrocinado
+  const [todos, productos, ads] = await Promise.all([cargar(), cargarProductos(), servirAnuncios('financiero', { limite: 3 })]);
   const f = searchParams;
   let lista = todos.filter(
     (b) =>
@@ -81,6 +84,8 @@ export default async function Beneficios({ searchParams }: { searchParams: Filtr
         </div>
         <Sparkles className="absolute -right-6 -top-6 h-40 w-40 text-white/5" />
       </section>
+
+      {ads.items.length > 0 && <BannerAds items={ads.items} alto="categoria" />}
 
       {/* Tres cosas distintas: no se confunden ni se cuentan dos veces */}
       <section className="grid gap-3 md:grid-cols-3">
