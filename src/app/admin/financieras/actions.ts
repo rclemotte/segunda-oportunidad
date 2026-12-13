@@ -117,6 +117,7 @@ export async function guardarPromo(f: FormData): Promise<{ id?: string; error?: 
     enlace_url: url(f, 'enlace_url'),
     autorizacion_comercial: f.get('autorizacion_comercial') === 'on',
     compatibilidad_tecnica: f.get('compatibilidad_tecnica') === 'on',
+    abierta_tiendas: f.get('abierta_tiendas') === 'on',
   };
   if (!fila.entidad_id) return { error: 'Elegí la entidad.' };
   if (!fila.modalidades.length) return { error: 'Marcá al menos dónde aplica (catálogo, mayoristas, envíos…).' };
@@ -154,5 +155,50 @@ export async function estadoPromo(f: FormData): Promise<{ error?: string }> {
 export async function cuotasVisibles(f: FormData) {
   const { supabase } = await requerirAdmin();
   await supabase.from('ajustes').upsert({ clave: 'fin_cuotas_visibles', valor: f.get('valor') === '1' ? 1 : 0 });
+  refrescar();
+}
+
+// ── Costos y rentabilidad (0055) ───────────────────────────
+const CLAVES_COSTOS = ['fin_cobro_tarjeta_pct', 'fin_cobro_debito_pct', 'fin_cobro_qr_pct', 'fin_cobro_transferencia_pct', 'fin_envio_margen_obj_gs', 'fin_reserva_pct'];
+
+export async function guardarCostos(f: FormData) {
+  const { supabase } = await requerirAdmin();
+  const filas = CLAVES_COSTOS.filter((k) => f.has(k)).map((clave) => ({ clave, valor: Math.max(0, num(f, clave)) }));
+  if (filas.some((x) => x.clave.endsWith('_pct') && x.valor >= 50)) return;
+  await supabase.from('ajustes').upsert(filas);
+  refrescar();
+}
+
+export async function guardarCostoEnvio(f: FormData) {
+  const { supabase } = await requerirAdmin();
+  const costo = texto(f, 'costo_gs');
+  await supabase
+    .from('tarifas_envio')
+    .update({ costo_gs: costo === '' ? null : Math.max(0, Math.round(num(f, 'costo_gs'))) })
+    .eq('codigo', texto(f, 'codigo'));
+  refrescar();
+}
+
+export async function calcularRentabilidad(d: {
+  venta: number; comision: number; envioCobrado: number; envioCosto: number; medio: string; subsidio: number; financiero: number;
+}): Promise<Record<string, number | boolean> | { error: string }> {
+  const { supabase } = await requerirAdmin();
+  const { data, error } = await supabase.rpc('rentabilidad_operacion', {
+    p_venta_gs: d.venta, p_comision_pct: d.comision, p_envio_cobrado_gs: d.envioCobrado, p_envio_costo_gs: d.envioCosto,
+    p_medio: d.medio, p_subsidio_gs: d.subsidio, p_costo_financiero_pct: d.financiero,
+  });
+  if (error) return { error: error.message };
+  return data as Record<string, number | boolean>;
+}
+
+// ── Tiendas en campañas: el admin puede excluir o volver a habilitar ──
+export async function estadoAdhesion(f: FormData) {
+  const { supabase } = await requerirAdmin();
+  const estado = texto(f, 'estado') === 'excluida' ? 'excluida' : 'retirada';
+  await supabase
+    .from('promo_bancaria_tiendas')
+    .update({ estado, actualizada_en: new Date().toISOString() })
+    .eq('promo_id', texto(f, 'promo'))
+    .eq('vendedor_id', texto(f, 'vendedor'));
   refrescar();
 }

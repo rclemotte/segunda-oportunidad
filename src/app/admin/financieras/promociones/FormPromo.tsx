@@ -16,6 +16,7 @@ export type PromoForm = {
   acumula_cupones: boolean; acreditacion_dias: number | null; financia_entidad_pct: number; financia_tienda_pct: number;
   financia_pasamanos_pct: number; financia_otro_pct: number; financia_otro_nombre: string; costos_adicionales: string;
   condiciones: string; enlace_url: string; autorizacion_comercial: boolean; compatibilidad_tecnica: boolean; estado: string;
+  abierta_tiendas?: boolean;
 };
 
 const n = (v: number | null | undefined) => (v ? String(v) : '');
@@ -42,6 +43,8 @@ export function FormPromo({
     otro: inicial?.financia_otro_pct ?? 0,
   });
   const suma = fin.entidad + fin.tienda + fin.pasamanos + fin.otro;
+  const [abierta, setAbierta] = useState(inicial?.abierta_tiendas ?? false);
+  const porAdhesion = abierta || fin.tienda > 0;
   const publicada = inicial?.estado === 'publicada';
 
   async function enviar(f: FormData) {
@@ -135,11 +138,24 @@ export function FormPromo({
             ))}
           </div>
         </div>
-        <Campo label="Tiendas participantes (solo Profesional, que aceptaron; ninguna = todas)">
-          <select name="tiendas" multiple defaultValue={inicial?.tiendas ?? []} className="campo h-28">
-            {tiendas.map((t) => <option key={t.perfil_id} value={t.perfil_id}>{t.alias}</option>)}
-          </select>
-        </Campo>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="abierta_tiendas" checked={porAdhesion} disabled={fin.tienda > 0} onChange={(e) => setAbierta(e.target.checked)} className="mt-0.5 h-4 w-4 accent-violeta" />
+          <span>
+            <b>Las tiendas Profesional se suman voluntariamente</b>
+            <span className="block text-[12px] text-carbon-500">
+              La campaña aparece en el panel de cada tienda con sus condiciones y el neto estimado; solo aplica a las que se sumen.
+              {fin.tienda > 0 ? ' Obligatorio porque la tienda paga una parte.' : ''}
+            </span>
+          </span>
+        </label>
+        {porAdhesion && fin.tienda > 0 && <input type="hidden" name="abierta_tiendas" value="on" />}
+        {!porAdhesion && (
+          <Campo label="Limitar a estas tiendas (ninguna = todas)">
+            <select name="tiendas" multiple defaultValue={inicial?.tiendas ?? []} className="campo h-28">
+              {tiendas.map((t) => <option key={t.perfil_id} value={t.perfil_id}>{t.alias}</option>)}
+            </select>
+          </Campo>
+        )}
         <div className="grid gap-4 sm:grid-cols-4">
           <Campo label="Desde"><input type="date" name="desde" defaultValue={inicial?.desde} className="campo" /></Campo>
           <Campo label="Hasta (opcional)"><input type="date" name="hasta" defaultValue={inicial?.hasta ?? ''} className="campo" /></Campo>
@@ -176,7 +192,7 @@ export function FormPromo({
           <Campo label="Nombre del otro aliado"><input name="financia_otro_nombre" defaultValue={inicial?.financia_otro_nombre} className="campo" placeholder="Bancard, Multienvíos…" /></Campo>
         </div>
         <p className={`text-[12px] font-bold ${suma === 100 ? 'text-ok' : 'text-error'}`}>Suma: {suma}%</p>
-        {fin.tienda > 0 && <p className="text-[12px] text-carbon-500">La parte de la tienda solo se aplica a tiendas que aceptaron participar. Nunca se le cobra a una tienda sin su aceptación.</p>}
+        {fin.tienda > 0 && <p className="text-[12px] text-carbon-500">La parte de la tienda solo se aplica a las tiendas que se sumaron. Nunca se le cobra a una tienda sin su aceptación.</p>}
         {fin.pasamanos > 0 && <Aviso tipo="alerta">Pasamanos pone {fin.pasamanos}%. Necesita un presupuesto total y tu aprobación; lo normal es 0%.</Aviso>}
         <Campo label="Costos adicionales (interno)"><textarea name="costos_adicionales" rows={2} defaultValue={inicial?.costos_adicionales} className="campo" placeholder="Comisión extra por cuotas, acreditación anticipada…" /></Campo>
       </fieldset>
