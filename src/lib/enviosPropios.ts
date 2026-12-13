@@ -207,3 +207,131 @@ export function diasParaVencer(vence: string | null) {
   const hoy = new Date(new Date().toISOString().slice(0, 10));
   return Math.round((new Date(vence).getTime() - hoy.getTime()) / 86400000);
 }
+
+// ── Tanda 2 (0059): envíos, pagos y seguimiento ──
+
+export type EstadoEnvioPe =
+  | 'sin_ubicacion' | 'cotizado' | 'pago_pendiente' | 'pagado' | 'en_ruta' | 'retirado' | 'entregado'
+  | 'entrega_fallida' | 'devuelto' | 'cancelado' | 'reembolso_pendiente' | 'reembolsado';
+
+export const ESTADOS_ENVIO_PE: Record<EstadoEnvioPe, { nombre: string; tono: Tono }> = {
+  sin_ubicacion: { nombre: 'Falta ubicación', tono: 'alerta' },
+  cotizado: { nombre: 'Cotizado', tono: 'violeta' },
+  pago_pendiente: { nombre: 'Pago pendiente', tono: 'alerta' },
+  pagado: { nombre: 'Pagado', tono: 'ok' },
+  en_ruta: { nombre: 'En ruta', tono: 'violeta' },
+  retirado: { nombre: 'Retirado', tono: 'violeta' },
+  entregado: { nombre: 'Entregado', tono: 'ok' },
+  entrega_fallida: { nombre: 'No entregado', tono: 'error' },
+  devuelto: { nombre: 'Devuelto', tono: 'gris' },
+  cancelado: { nombre: 'Cancelado', tono: 'gris' },
+  reembolso_pendiente: { nombre: 'Reembolso pendiente', tono: 'alerta' },
+  reembolsado: { nombre: 'Reembolsado', tono: 'gris' },
+};
+
+export type EstadoPagoPe = 'pendiente' | 'comprobante_recibido' | 'acreditado' | 'rechazado' | 'anulado';
+export const ESTADOS_PAGO_PE: Record<EstadoPagoPe, { nombre: string; tono: Tono }> = {
+  pendiente: { nombre: 'Esperando transferencia', tono: 'alerta' },
+  comprobante_recibido: { nombre: 'Verificando en el banco', tono: 'violeta' },
+  acreditado: { nombre: 'Acreditado', tono: 'ok' },
+  rechazado: { nombre: 'Revisar', tono: 'error' },
+  anulado: { nombre: 'Anulado', tono: 'gris' },
+};
+
+export type EnvioPe = {
+  id: string;
+  codigo: string;
+  comercio_id: string;
+  sucursal_id: string | null;
+  pedido_externo: string;
+  retiro_direccion: string;
+  retiro_lat: number;
+  retiro_lng: number;
+  retiro_fecha: string;
+  retiro_desde: string | null;
+  retiro_hasta: string | null;
+  dest_nombre: string;
+  dest_telefono: string;
+  dest_direccion: string;
+  dest_ciudad: string;
+  dest_referencia: string;
+  dest_lat: number | null;
+  dest_lng: number | null;
+  dest_ubicacion_confirmada: boolean;
+  dest_disponibilidad: string;
+  entrega_desde: string | null;
+  entrega_hasta: string | null;
+  categoria: string;
+  contenido: string;
+  cantidad: number;
+  valor_declarado_gs: number;
+  peso_kg: number;
+  largo_cm: number;
+  ancho_cm: number;
+  alto_cm: number;
+  fragil: boolean;
+  precinto: string;
+  fotos: string[];
+  respaldo_valor: string[];
+  distancia_km: number | null;
+  duracion_min: number | null;
+  distancia_fuente: 'ors' | 'estimada' | null;
+  tarifa_gs: number | null;
+  cotizado_en: string | null;
+  estado: EstadoEnvioPe;
+  estado_desde: string;
+  pago_id: string | null;
+  reembolso_ref: string | null;
+  motivo_cancelacion: string | null;
+  token: string;
+  prueba: boolean;
+  creado_en: string;
+};
+
+export type PagoPe = {
+  id: string;
+  referencia: string;
+  comercio_id: string;
+  monto_gs: number;
+  estado: EstadoPagoPe;
+  vence_en: string;
+  comprobante_path: string | null;
+  comprobante_en: string | null;
+  referencia_banco: string | null;
+  acreditado_en: string | null;
+  motivo: string | null;
+  prueba: boolean;
+  creado_en: string;
+};
+
+export type EventoPe = { id: number; envio_id: string; estado: string | null; tipo: string; nota: string | null; publico: boolean; actor: string; creado_en: string };
+export type CategoriaPe = { id: string; nombre: string; clase: string; habilitada: boolean; orden: number; ejemplos: string };
+export type TramoPe = { hasta_km: number; precio_gs: number };
+
+export const DECLARACION_VERSION = '0.1';
+export const DECLARACION_TEXTO = [
+  'El contenido declarado corresponde a la mercadería que entrego.',
+  'La mercadería es lícita y tengo autorización para venderla o transportarla.',
+  'El valor declarado es el valor real.',
+  'El embalaje es adecuado y está cerrado de forma que se note si se abre.',
+  'No incluí productos prohibidos (armas, dinero, sustancias prohibidas ni nada ilegal).',
+  'Acepto las condiciones de transporte y de cobertura de Pasamanos Envíos.',
+];
+
+export function urlSeguimiento(token: string) {
+  const sitio = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.pasamanos.com.py').replace(/\/$/, '');
+  return `${sitio}/seguimiento/${token}`;
+}
+
+/** Mensajes listos para que la tienda abra su propio WhatsApp (modalidad B). */
+export function mensajesTienda(e: Pick<EnvioPe, 'dest_nombre' | 'codigo' | 'retiro_fecha' | 'token' | 'estado'>, comercio: string) {
+  const nombre = e.dest_nombre.split(' ')[0];
+  const link = urlSeguimiento(e.token);
+  return [
+    { id: 'seguimiento', texto: 'Compartir seguimiento', msg: `Hola, ${nombre}. Te escribimos de ${comercio}. Tu pedido sale con Pasamanos Envíos (${e.codigo}). Podés seguirlo acá: ${link}` },
+    { id: 'ubicacion', texto: 'Pedir ubicación', msg: `Hola, ${nombre}. Para llevarte tu pedido de ${comercio}, confirmá tu ubicación y en qué horario podés recibir: ${link}` },
+    { id: 'disponibilidad', texto: 'Confirmar disponibilidad', msg: `Hola, ${nombre}. ¿Vas a poder recibir tu pedido de ${comercio}? Confirmá tu horario acá: ${link}` },
+    { id: 'programada', texto: 'Avisar entrega programada', msg: `Hola, ${nombre}. Tu pedido de ${comercio} se retira el ${e.retiro_fecha.split('-').reverse().join('/')} y te avisamos cuando esté en camino. Seguimiento: ${link}` },
+    { id: 'incidencia', texto: 'Avisar un problema', msg: `Hola, ${nombre}. Te escribimos de ${comercio} por tu envío ${e.codigo}: ` },
+  ];
+}

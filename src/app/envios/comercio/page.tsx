@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requerirSesion } from '@/lib/sesion';
 import { ESTADOS_ALTA, docActual, type Comercio, type DocLogistica, type DocRequerido, type Sucursal } from '@/lib/enviosPropios';
 import { Aviso } from '@/components/ui/Aviso';
@@ -43,7 +44,16 @@ export default async function MiComercio() {
         <AvisoPrueba />
         {comercio?.estado === 'pendiente' && <Aviso tipo="info">Recibimos tu solicitud. Te avisamos cuando la revisemos. Mientras tanto podés corregir tus datos.</Aviso>}
         {comercio?.estado === 'rechazado' && <Aviso tipo="error">Necesitamos que corrijas tu solicitud: {comercio.motivo}</Aviso>}
-        {comercio?.estado === 'aprobado' && <Aviso tipo="ok">Tu comercio está aprobado. Cuando terminemos el modo prueba vas a poder cargar envíos desde acá.</Aviso>}
+        {comercio?.estado === 'aprobado' && (
+          <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
+            <p className="text-sm"><b className="text-violeta">Tu comercio está aprobado.</b> Ya podés cargar envíos (de prueba hasta que arranquemos).</p>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/envios/comercio/pagos" className="btn-secundario h-11 px-4 text-sm">Pagos</Link>
+              <Link href="/envios/comercio/envios" className="btn-secundario h-11 px-4 text-sm">Mis envíos</Link>
+              <Link href="/envios/comercio/envios/nuevo" className="btn-lima h-11 px-4 text-sm">Nuevo envío</Link>
+            </div>
+          </div>
+        )}
       </div>
       {comercio?.estado === 'suspendido' ? (
         <Aviso tipo="error">Tu comercio está suspendido{comercio.motivo ? `: ${comercio.motivo}` : ''}. Escribinos para resolverlo.</Aviso>
