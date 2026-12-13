@@ -4,6 +4,7 @@ export const ESTADOS_LIQ: Record<string, { nombre: string; tono: 'gris' | 'alert
   en_revision: { nombre: 'En revisión', tono: 'violeta', orden: 2 },
   reclamo: { nombre: 'En reclamo', tono: 'alerta', orden: 3 },
   suspendida: { nombre: 'Suspendida', tono: 'error', orden: 4 },
+  pendiente_acreditacion: { nombre: 'Entregado — pendiente de acreditación', tono: 'alerta', orden: 4.5 },
   autorizada: { nombre: 'Autorizada', tono: 'lima', orden: 5 },
   acreditada: { nombre: 'Acreditada', tono: 'ok', orden: 6 },
   anulada: { nombre: 'Anulada', tono: 'gris', orden: 7 },

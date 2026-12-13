@@ -64,7 +64,7 @@ export default async function Liquidaciones() {
         <section>
           <h2 className="mb-1 text-lg font-extrabold text-violeta">Todavía no se pueden transferir</h2>
           <div className="mb-3 flex flex-wrap gap-2 text-[12px]">
-            {['suspendida', 'reclamo', 'en_revision', 'retenida'].map((e) => (
+            {['suspendida', 'pendiente_acreditacion', 'reclamo', 'en_revision', 'retenida'].map((e) => (
               <span key={e} className="rounded-full bg-white px-3 py-1 shadow-tarjeta">
                 {ESTADOS_LIQ[e].nombre}: <b>{gs(totalEsperando(e))}</b>
               </span>
