@@ -56,7 +56,7 @@ export default async function ReportesLogistica({ searchParams }: { searchParams
       </nav>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Volumen</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Volumen</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi titulo="Envíos" valor={String(r.ida)} nota={`a domicilio ${r.modalidad.domicilio ?? 0} · sucursal ${r.modalidad.sucursal ?? 0}`} />
           <Kpi titulo="Entregados" valor={String(r.entregados)} nota={`${pct(r.entregados, r.ida)} de los envíos`} />
@@ -66,7 +66,7 @@ export default async function ReportesLogistica({ searchParams }: { searchParams
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Tiempos y cumplimiento</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Tiempos y cumplimiento</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi titulo="Del paquete listo al retiro" valor={r.horas_retiro == null ? '—' : `${num(r.horas_retiro)} h`} nota="promedio" />
           <Kpi titulo="Del retiro a la entrega" valor={r.dias_entrega == null ? '—' : `${num(r.dias_entrega)} días`} nota="promedio" />
@@ -76,7 +76,7 @@ export default async function ReportesLogistica({ searchParams }: { searchParams
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Plata del envío</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Plata del envío</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi titulo="Cobrado a compradores" valor={gs(r.cobrado)} />
           <Kpi titulo="Costo transportadora" valor={gs(r.costo)} nota={`${gs(r.costo_facturado)} ya facturado`} />
@@ -88,7 +88,7 @@ export default async function ReportesLogistica({ searchParams }: { searchParams
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="tarjeta p-5 text-sm">
-          <h3 className="mb-2 font-extrabold text-violeta">Destinos con más envíos</h3>
+          <h3 className="mb-2 font-extrabold text-tinta">Destinos con más envíos</h3>
           <table className="w-full">
             <thead><tr className="text-left text-[12px] text-carbon-500"><th className="py-1 font-semibold">Departamento</th><th className="py-1 text-right font-semibold">Envíos</th><th className="py-1 text-right font-semibold">Entregados</th></tr></thead>
             <tbody className="divide-y divide-carbon/5">
@@ -100,7 +100,7 @@ export default async function ReportesLogistica({ searchParams }: { searchParams
           </table>
         </section>
         <section className="tarjeta p-5 text-sm">
-          <h3 className="mb-2 font-extrabold text-violeta">Incidencias por tipo</h3>
+          <h3 className="mb-2 font-extrabold text-tinta">Incidencias por tipo</h3>
           <table className="w-full">
             <thead><tr className="text-left text-[12px] text-carbon-500"><th className="py-1 font-semibold">Tipo</th><th className="py-1 text-right font-semibold">Total</th><th className="py-1 text-right font-semibold">Abiertas</th><th className="py-1 text-right font-semibold">Compensado</th></tr></thead>
             <tbody className="divide-y divide-carbon/5">

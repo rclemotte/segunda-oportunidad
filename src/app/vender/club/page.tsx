@@ -77,16 +77,16 @@ export default async function ClubTienda() {
     <div className="contenedor max-w-2xl space-y-5 pt-4 md:pt-8">
       <Titulo titulo="Mis beneficios Club" subtitulo="Descuentos, envíos y acceso anticipado para los socios de Pasamanos Club" volver="/vender" />
 
-      <section className="rounded-3xl bg-violeta p-5 text-white">
+      <section className="rounded-3xl bg-degrade-violeta p-5 text-white">
         <div className="flex flex-wrap items-center gap-2">
-          {miembro && estado !== 'vencida' ? <SelloClub /> : <Sparkles className="h-5 w-5 text-lima" />}
+          {miembro && estado !== 'vencida' ? <SelloClub /> : <Sparkles className="h-5 w-5 text-lila" />}
           <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-bold">{NOMBRE_ESTADO_CLUB[estado] ?? estado}</span>
         </div>
         <p className="mt-3 text-sm text-white/85">
           Las Tiendas Club ofrecen beneficios exclusivos a los socios de Pasamanos Club a cambio de visibilidad: sello en tus publicaciones,
           lugar en la página del Club y en las recomendaciones. Los beneficios los pagás vos y se descuentan de lo que cobrás; Pasamanos no
           los cubre.{' '}
-          <Link href="/club/condiciones" className="font-bold text-lima underline">
+          <Link href="/club/condiciones" className="font-bold text-lila underline">
             Condiciones
           </Link>
         </p>
@@ -138,7 +138,7 @@ export default async function ClubTienda() {
         <>
           {total.usos > 0 && (
             <section className="tarjeta p-5">
-              <h2 className="mb-3 flex items-center gap-2 font-extrabold text-violeta">
+              <h2 className="mb-3 flex items-center gap-2 font-extrabold text-tinta">
                 <BarChart3 className="h-4 w-4" /> Lo que te dio el Club
               </h2>
               <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">

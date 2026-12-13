@@ -37,7 +37,7 @@ export function FormBloques({ bloques }: { bloques: BloquePe[] }) {
 
   return (
     <section className="tarjeta space-y-4 p-5">
-      <h2 className="text-lg font-extrabold text-violeta">Bloques horarios</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Bloques horarios</h2>
       <p className="text-[13px] text-carbon-500">
         A la hora de corte, los envíos pagados de ese día se agrupan solos en rutas. Los que se pagan después entran mientras no empiece el retiro.
       </p>

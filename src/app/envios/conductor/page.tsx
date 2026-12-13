@@ -94,7 +94,7 @@ export default async function PanelConductor() {
         {conductor && !(conductor.estado === 'suspendido' && !conductor.suspension_auto) && (
           <>
             <section className="tarjeta space-y-3 p-5">
-              <h2 className="text-lg font-extrabold text-violeta">Tus documentos</h2>
+              <h2 className="text-lg font-extrabold text-tinta">Tus documentos</h2>
               <p className="text-[13px] text-carbon-500">Se guardan en un archivo privado. Solo el equipo de Pasamanos los ve.</p>
               {reqs.filter((r) => r.dueno === 'conductor').map((r) => (
                 <SubirDocumento key={r.tipo} req={r} actual={docActual(docs, r.tipo)} usuarioId={user.id} duenoId={conductor.id} />

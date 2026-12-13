@@ -66,13 +66,13 @@ export default async function Beneficios({ searchParams }: { searchParams: Filtr
 
   return (
     <div className="contenedor space-y-8 pt-4 md:pt-8">
-      <section className="relative overflow-hidden rounded-[28px] bg-violeta px-6 py-8 text-white md:px-12 md:py-12">
+      <section className="relative overflow-hidden rounded-[28px] bg-degrade-violeta px-6 py-8 text-white md:px-12 md:py-12">
         <div className="relative z-10 max-w-2xl">
-          <p className="flex items-center gap-2 text-sm font-bold text-lima">
+          <p className="flex items-center gap-2 text-sm font-bold text-lila">
             <Landmark className="h-4 w-4" /> Pasamanos Beneficios Bancarios
           </p>
           <h1 className="mt-2 text-[28px] font-extrabold leading-tight tracking-tight md:text-4xl">
-            Los beneficios de tu banco y tu cooperativa, <span className="text-lima">en un solo lugar.</span>
+            Los beneficios de tu banco y tu cooperativa, <span className="text-lila">en un solo lugar.</span>
           </h1>
           <p className="mt-3 text-sm text-white/75 md:text-base">
             Descuentos, reintegros y promociones de las entidades que trabajan con Pasamanos. Se pueden sumar a Multiplica y al Club cuando la
@@ -145,7 +145,7 @@ export default async function Beneficios({ searchParams }: { searchParams: Filtr
       {productos.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h2 className="text-xl font-extrabold text-violeta">Abrí tu cuenta o pedí tu tarjeta</h2>
+            <h2 className="text-xl font-extrabold text-tinta">Abrí tu cuenta o pedí tu tarjeta</h2>
             <p className="text-sm text-carbon-500">Productos de las entidades que trabajan con Pasamanos, en su página oficial.</p>
           </div>
           <ProductosFinancieros productos={productos} origen="beneficios" />
@@ -187,7 +187,7 @@ function TarjetaBeneficio({ b }: { b: Beneficio }) {
             {b.entidad}
             {b.entidad_tipo ? ` · ${TIPOS_ENTIDAD[b.entidad_tipo]}` : ''}
           </p>
-          <h2 className="text-lg font-extrabold leading-tight text-violeta">{titularBeneficio(b)}</h2>
+          <h2 className="text-lg font-extrabold leading-tight text-tinta">{titularBeneficio(b)}</h2>
         </div>
       </div>
       <p className="text-sm font-semibold">{b.nombre}</p>
@@ -199,9 +199,9 @@ function TarjetaBeneficio({ b }: { b: Beneficio }) {
         {(b.medios ?? []).map((m) => (
           <span key={m} className="rounded-full bg-lavanda px-2.5 py-1 font-semibold text-violeta">{MEDIOS[m] ?? m}</span>
         ))}
-        {b.cuotas?.length > 0 && <span className="rounded-full bg-lima px-2.5 py-1 font-bold text-violeta">{b.cuotas.filter((c) => c > 1).join(', ')} cuotas</span>}
-        {b.acumula_club && <span className="rounded-full bg-lima/60 px-2.5 py-1 font-bold text-violeta">Acumulable con el Club</span>}
-        {b.acumula_multiplica && <span className="rounded-full bg-lima/60 px-2.5 py-1 font-bold text-violeta">Acumulable con Multiplica</span>}
+        {b.cuotas?.length > 0 && <span className="rounded-full bg-lila px-2.5 py-1 font-bold text-violeta">{b.cuotas.filter((c) => c > 1).join(', ')} cuotas</span>}
+        {b.acumula_club && <span className="rounded-full bg-lila/60 px-2.5 py-1 font-bold text-violeta">Acumulable con el Club</span>}
+        {b.acumula_multiplica && <span className="rounded-full bg-lila/60 px-2.5 py-1 font-bold text-violeta">Acumulable con Multiplica</span>}
       </div>
       <p className="text-[12px] text-carbon-500">
         {[

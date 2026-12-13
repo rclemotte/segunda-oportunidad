@@ -53,7 +53,7 @@ export function EntregaComprador({ pedidoId, estadoPedido, codigo, entrega }: Pr
   const informada = !!e?.informada_en && !enRevision;
 
   return (
-    <div className={`mt-3 rounded-2xl p-3 text-sm ${informada ? 'bg-lima/40 ring-2 ring-lima' : 'bg-lavanda/50'}`}>
+    <div className={`mt-3 rounded-2xl p-3 text-sm ${informada ? 'bg-lila/40 ring-2 ring-lila' : 'bg-lavanda/50'}`}>
       {codigo && !enRevision && (
         <div className="mb-3 flex items-center gap-3 rounded-xl bg-white p-3">
           <KeyRound className="h-5 w-5 shrink-0 text-violeta" />
@@ -104,7 +104,7 @@ export function EntregaComprador({ pedidoId, estadoPedido, codigo, entrega }: Pr
         </div>
       ) : enRevision ? (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <button className="btn-lima h-11 text-sm" disabled={pendiente} onClick={() => responder('recibido')}>
+          <button className="btn-acento h-11 text-sm" disabled={pendiente} onClick={() => responder('recibido')}>
             <CheckCircle2 className="h-4 w-4" /> Está todo bien
           </button>
           <button className="btn-secundario h-11 text-sm" disabled={pendiente} onClick={() => setPidiendoNota('problema')}>
@@ -113,7 +113,7 @@ export function EntregaComprador({ pedidoId, estadoPedido, codigo, entrega }: Pr
         </div>
       ) : (
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <button className="btn-lima h-11 text-sm" disabled={pendiente} onClick={() => responder('recibido')}>
+          <button className="btn-acento h-11 text-sm" disabled={pendiente} onClick={() => responder('recibido')}>
             <PackageCheck className="h-4 w-4" /> Recibí todo bien
           </button>
           <button className="btn-secundario h-11 text-sm" disabled={pendiente} onClick={() => responder('revisar')}>

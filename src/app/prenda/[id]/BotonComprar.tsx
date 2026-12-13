@@ -66,7 +66,7 @@ export function BotonComprar({
   const proximo = siguienteEscalon(escalones, deLaTienda);
   const aviso =
     !esMia && disponible && tieneDescuento(escalones) ? (
-      <p className="mb-2 flex items-center gap-1.5 rounded-2xl bg-lima px-3 py-2 text-[12.5px] font-bold text-violeta shadow-tarjeta">
+      <p className="mb-2 flex items-center gap-1.5 rounded-2xl bg-lila px-3 py-2 text-[12.5px] font-bold text-violeta shadow-tarjeta">
         <Tag className="h-4 w-4 shrink-0" />
         <span className="flex-1">
           {yaEsta && proximo ? (

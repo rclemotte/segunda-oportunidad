@@ -36,7 +36,7 @@ export default async function Tiendas({ searchParams }: { searchParams: { ciudad
 
       {ciudad && (
         <section className="mb-8">
-          <h2 className="mb-3 text-xl font-extrabold text-violeta">Tiendas destacadas en {ciudad}</h2>
+          <h2 className="mb-3 text-xl font-extrabold text-tinta">Tiendas destacadas en {ciudad}</h2>
           {deTuCiudad.length ? (
             <GrillaTiendas tiendas={deTuCiudad} />
           ) : (
@@ -46,7 +46,7 @@ export default async function Tiendas({ searchParams }: { searchParams: { ciudad
       )}
 
       <section>
-        <h2 className="mb-3 text-xl font-extrabold text-violeta">{ciudad ? `Otras tiendas en ${ciudad}` : 'Todas las tiendas'}</h2>
+        <h2 className="mb-3 text-xl font-extrabold text-tinta">{ciudad ? `Otras tiendas en ${ciudad}` : 'Todas las tiendas'}</h2>
         {resto.length ? (
           <GrillaTiendas tiendas={resto} />
         ) : ciudad ? (

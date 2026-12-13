@@ -33,7 +33,7 @@ export function CalculadoraComerciante({ inicial }: { inicial?: Partial<DatosCal
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-lavanda text-violeta"><Calculator className="h-5 w-5" /></span>
         <div>
-          <h2 className="text-lg font-extrabold text-violeta">Calculadora del comerciante</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Calculadora del comerciante</h2>
           <p className="text-sm text-carbon-500">Cuánto invertís, cuánto pagás por mes y cuánto te podría quedar al revender.</p>
         </div>
       </div>

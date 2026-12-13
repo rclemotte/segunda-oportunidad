@@ -7,7 +7,7 @@ export function PreciosLote({ precios }: { precios: Record<string, Cotizacion> |
   if (!lista.length) return null;
   return (
     <section className="tarjeta space-y-3 p-5 text-sm">
-      <h3 className="text-lg font-extrabold text-violeta">Precio comercial calculado</h3>
+      <h3 className="text-lg font-extrabold text-tinta">Precio comercial calculado</h3>
       <p className="text-[13px] text-carbon-500">
         Ejemplos con la compra mínima (y el lote entero). Los costos fijos se reparten entre las unidades del pedido. Se cambia en Mayoristas → Precios.
       </p>

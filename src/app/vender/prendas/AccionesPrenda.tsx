@@ -27,7 +27,7 @@ export function AccionesPrenda({
   const btn = 'grid h-9 w-9 place-items-center rounded-full text-violeta hover:bg-lavanda disabled:opacity-40';
   if (estado === 'vendida' && editable) {
     return (
-      <Link href={`/vender/prendas/${id}`} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-lima px-3 text-[12px] font-bold text-violeta">
+      <Link href={`/vender/prendas/${id}`} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-lila px-3 text-[12px] font-bold text-violeta">
         Reponer stock
       </Link>
     );
@@ -59,7 +59,7 @@ export function AccionesPrenda({
     <div className="flex shrink-0 flex-col items-end gap-1">
       {republicar && (
         <button
-          className="inline-flex h-8 items-center gap-1 rounded-full bg-lima px-3 text-[12px] font-bold text-violeta disabled:opacity-40"
+          className="inline-flex h-8 items-center gap-1 rounded-full bg-lila px-3 text-[12px] font-bold text-violeta disabled:opacity-40"
           disabled={pendiente}
           onClick={hacerRepublicar}
         >
@@ -69,7 +69,7 @@ export function AccionesPrenda({
     <div className="flex gap-0.5">
       {puedeDestacar && (
         <button className={btn} disabled={pendiente} onClick={alternarDestacada} aria-label={destacada ? 'Quitar de destacados' : 'Destacar'} aria-pressed={destacada}>
-          <Star className={`h-4 w-4 ${destacada ? 'fill-lima text-violeta' : ''}`} />
+          <Star className={`h-4 w-4 ${destacada ? 'fill-lila text-violeta' : ''}`} />
         </button>
       )}
       <Link href={`/vender/prendas/${id}`} className={btn} aria-label="Editar"><Pencil className="h-4 w-4" /></Link>

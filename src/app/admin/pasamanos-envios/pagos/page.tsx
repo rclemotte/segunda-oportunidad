@@ -37,11 +37,11 @@ export default async function PagosEnviosAdmin({ searchParams }: { searchParams:
       </Aviso>
       {reembolsos.length > 0 && (
         <section className="tarjeta space-y-2 p-5 text-sm">
-          <h2 className="text-lg font-extrabold text-violeta">Reembolsos pendientes</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Reembolsos pendientes</h2>
           {reembolsos.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-alerta-bg px-3 py-2">
               <span><b>{e.codigo}</b> · {e.comercios_logisticos?.nombre} · devolver <b>{gs(e.tarifa_gs)}</b> · {e.motivo_cancelacion}</span>
-              <BotonAccion accion={marcarReembolso} args={[e.id]} texto="Ya devolví" clase="btn-lima h-8 px-3 text-[12px]" pedirTexto="Referencia de la transferencia de devolución" />
+              <BotonAccion accion={marcarReembolso} args={[e.id]} texto="Ya devolví" clase="btn-acento h-8 px-3 text-[12px]" pedirTexto="Referencia de la transferencia de devolución" />
             </div>
           ))}
         </section>
@@ -72,7 +72,7 @@ export default async function PagosEnviosAdmin({ searchParams }: { searchParams:
                 {p.comprobante_path && urls[p.comprobante_path] && <a href={urls[p.comprobante_path]} target="_blank" rel="noreferrer" className="btn-secundario h-9 px-3 text-[13px]">Ver comprobante</a>}
                 {['comprobante_recibido', 'pendiente', 'rechazado'].includes(p.estado) && (
                   <>
-                    <BotonAccion accion={revisarPagoEnvio} args={[p.id, 'acreditado']} texto="Acreditado en el banco" clase="btn-lima h-9 px-3 text-[13px]" pedirTexto={`Número de operación del extracto para ${gs(p.monto_gs)}`} />
+                    <BotonAccion accion={revisarPagoEnvio} args={[p.id, 'acreditado']} texto="Acreditado en el banco" clase="btn-acento h-9 px-3 text-[13px]" pedirTexto={`Número de operación del extracto para ${gs(p.monto_gs)}`} />
                     {p.estado === 'comprobante_recibido' && <BotonAccion accion={revisarPagoEnvio} args={[p.id, 'rechazado']} texto="No está acreditado" clase="btn-secundario h-9 px-3 text-[13px]" pedirTexto="¿Qué pasó? (lo ve la tienda)" />}
                     <BotonAccion accion={revisarPagoEnvio} args={[p.id, 'anulado']} texto="Anular" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Motivo (los envíos vuelven a cotizado)" />
                   </>

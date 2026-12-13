@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react';
 export function SelloClub({ chico = false, className = '' }: { chico?: boolean; className?: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-violeta font-extrabold text-lima ${
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-violeta font-extrabold text-lila ${
         chico ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[12px]'
       } ${className}`}
       title="Tienda adherida a Pasamanos Club"

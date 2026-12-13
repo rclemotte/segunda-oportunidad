@@ -76,7 +76,7 @@ export function hastaCorto(iso: string) {
 
 /** Estado que ve la tienda o el admin para un beneficio (con "programado" y "terminado" por fecha) */
 export function estadoBeneficio(b: Pick<BeneficioClub, 'estado' | 'desde' | 'hasta'>, ahora = Date.now()) {
-  if (b.estado === 'pendiente') return { texto: 'Esperando aprobación', clase: 'bg-lima text-violeta' };
+  if (b.estado === 'pendiente') return { texto: 'Esperando aprobación', clase: 'bg-lila text-violeta' };
   if (b.estado === 'rechazada') return { texto: 'No aprobado', clase: 'bg-error-bg text-error' };
   if (b.estado === 'pausada') return { texto: 'Pausado', clase: 'bg-carbon/10 text-carbon' };
   if (b.hasta && new Date(b.hasta).getTime() <= ahora) return { texto: 'Terminado', clase: 'bg-carbon/10 text-carbon' };

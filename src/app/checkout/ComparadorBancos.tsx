@@ -64,7 +64,7 @@ export function ComparadorBancos({
   return (
     <section className="tarjeta space-y-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+        <h2 className="flex items-center gap-2 font-extrabold text-tinta">
           <Landmark className="h-5 w-5" /> Beneficios de tu banco
         </h2>
         <select value={orden} onChange={(e) => setOrden(e.target.value as OrdenComparador)} className="campo w-auto py-1.5 text-sm" aria-label="Ordenar">

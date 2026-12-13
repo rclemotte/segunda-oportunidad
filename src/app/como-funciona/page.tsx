@@ -20,18 +20,18 @@ export default function ComoFunciona() {
   return (
     <div className="contenedor max-w-4xl space-y-8 pt-4 md:pt-8">
       <div>
-        <h1 className="text-3xl font-extrabold text-violeta">Cómo funciona</h1>
+        <h1 className="text-3xl font-extrabold text-tinta">Cómo funciona</h1>
         <p className="mt-1 text-carbon-500">Conectamos a particulares, emprendedores y tiendas que venden ropa nueva, de outlet o de segunda mano con quien busca buena ropa a buen precio. Todo pasa por nosotros.</p>
       </div>
       <Pasos titulo="Si comprás" pasos={COMPRA} />
       <div className="flex items-start gap-3 rounded-[24px] bg-violeta p-5 text-white">
-        <ShieldCheck className="h-6 w-6 shrink-0 text-lima" />
-        <p><b className="text-lima">Pasamanos en el medio:</b> cobramos al comprador, guardamos el pago y se lo transferimos al vendedor cuando se confirma la entrega. El comprador nunca ve los datos personales del vendedor.</p>
+        <ShieldCheck className="h-6 w-6 shrink-0 text-lila" />
+        <p><b className="text-lila">Pasamanos en el medio:</b> cobramos al comprador, guardamos el pago y se lo transferimos al vendedor cuando se confirma la entrega. El comprador nunca ve los datos personales del vendedor.</p>
       </div>
       <Pasos titulo="Si vendés" pasos={VENTA} />
       <div className="flex flex-wrap gap-3">
         <Link href="/buscar" className="btn-primario">Explorar prendas</Link>
-        <Link href="/vender" className="btn-lima">Empezar a vender</Link>
+        <Link href="/vender" className="btn-acento">Empezar a vender</Link>
       </div>
     </div>
   );
@@ -40,7 +40,7 @@ export default function ComoFunciona() {
 function Pasos({ titulo, pasos }: { titulo: string; pasos: typeof COMPRA }) {
   return (
     <section>
-      <h2 className="mb-3 text-lg font-extrabold text-violeta">{titulo}</h2>
+      <h2 className="mb-3 text-lg font-extrabold text-tinta">{titulo}</h2>
       <ol className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
         {pasos.map(({ i: I, t, d }, n) => (
           <li key={t} className="tarjeta p-4">

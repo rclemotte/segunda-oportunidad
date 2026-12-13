@@ -9,7 +9,7 @@ export function BotonRetiro({ retiroId, n }: { retiroId: string; n: number }) {
   const router = useRouter();
   const [p, start] = useTransition();
   return (
-    <button className="btn-lima h-10 px-4 text-sm" disabled={p} onClick={() => {
+    <button className="btn-acento h-10 px-4 text-sm" disabled={p} onClick={() => {
       const nota = prompt(`¿Retiraste los ${n} pedidos listos de este depósito? Nota (opcional):`);
       if (nota === null) return;
       start(async () => {
@@ -38,7 +38,7 @@ export function EstadoEnvio({ envioId, modalidad, estado, guia }: { envioId: str
     <div className="flex flex-wrap items-center gap-2">
       <input className="campo h-9 w-36 text-[13px]" placeholder="N° de guía" value={g} onChange={(e) => setG(e.target.value)} />
       {opciones.map((o) => (
-        <button key={o.v} disabled={p} className={`h-9 rounded-full px-3 text-[13px] font-bold ${o.v === 'entregado' ? 'bg-lima text-violeta' : o.v === 'entrega_fallida' ? 'border border-error text-error' : 'border border-violeta/30 text-violeta'}`}
+        <button key={o.v} disabled={p} className={`h-9 rounded-full px-3 text-[13px] font-bold ${o.v === 'entregado' ? 'bg-lila text-violeta' : o.v === 'entrega_fallida' ? 'border border-error text-error' : 'border border-violeta/30 text-violeta'}`}
           onClick={() => {
             const nota = o.v === 'entrega_fallida' ? prompt('¿Qué pasó?') : o.v === 'entregado' ? prompt('¿Quién recibió? (nombre o nota)') : '';
             if (nota === null) return;

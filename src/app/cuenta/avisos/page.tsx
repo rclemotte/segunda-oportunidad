@@ -44,9 +44,9 @@ export default async function Avisos() {
             return (
               <li key={a.id}>
                 {a.ruta ? (
-                  <Link href={a.ruta} className={`tarjeta block p-4 ${a.leida_en ? '' : 'ring-2 ring-lima'}`}>{cuerpo}</Link>
+                  <Link href={a.ruta} className={`tarjeta block p-4 ${a.leida_en ? '' : 'ring-2 ring-lila'}`}>{cuerpo}</Link>
                 ) : (
-                  <div className={`tarjeta p-4 ${a.leida_en ? '' : 'ring-2 ring-lima'}`}>{cuerpo}</div>
+                  <div className={`tarjeta p-4 ${a.leida_en ? '' : 'ring-2 ring-lila'}`}>{cuerpo}</div>
                 )}
               </li>
             );

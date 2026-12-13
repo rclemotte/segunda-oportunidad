@@ -83,7 +83,7 @@ export function EditorSucursales({ sucursales }: { sucursales: SucursalAdmin[] }
         {sel && (
           <section className="tarjeta space-y-3 p-4 text-sm">
             <div className="flex flex-wrap items-baseline gap-2">
-              <h2 className="text-lg font-extrabold text-violeta">{sel.nombre}</h2>
+              <h2 className="text-lg font-extrabold text-tinta">{sel.nombre}</h2>
               <span className="text-carbon-500">{sel.ciudad} · {sel.departamento}</span>
             </div>
             <MapaPin

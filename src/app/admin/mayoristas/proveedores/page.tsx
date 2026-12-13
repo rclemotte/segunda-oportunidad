@@ -43,7 +43,7 @@ export default async function ProveedoresAdmin() {
               {p.motivo && <p className="text-[12px] text-error">Motivo: {p.motivo}</p>}
               {p.perfil_id && (
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {p.estado !== 'aprobado' && <BotonAccion accion={revisarProveedor} args={[p.id, 'aprobado']} texto="Aprobar" clase="btn-lima h-9 px-4 text-[13px]" confirmar={`¿Aprobar a ${p.nombre} como proveedor?`} />}
+                  {p.estado !== 'aprobado' && <BotonAccion accion={revisarProveedor} args={[p.id, 'aprobado']} texto="Aprobar" clase="btn-acento h-9 px-4 text-[13px]" confirmar={`¿Aprobar a ${p.nombre} como proveedor?`} />}
                   {p.estado === 'pendiente' && <BotonAccion accion={revisarProveedor} args={[p.id, 'rechazado']} texto="Pedir correcciones" clase="btn-secundario h-9 px-3 text-[13px]" pedirTexto="¿Qué tiene que corregir?" />}
                   {p.estado === 'aprobado' && <BotonAccion accion={revisarProveedor} args={[p.id, 'suspendido']} texto="Suspender" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Motivo de la suspensión (sus lotes aprobados se pausan)" />}
                 </div>
@@ -53,7 +53,7 @@ export default async function ProveedoresAdmin() {
         })}
       </div>
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Agregar proveedor sin cuenta</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Agregar proveedor sin cuenta</h2>
         <p className="text-[13px] text-carbon-500">Para el catálogo de reventa que carga el admin. Para vender lotes, el proveedor tiene que pedir el alta con su cuenta.</p>
         <form action={guardarProveedor} className="grid gap-2 sm:grid-cols-2">
           <input name="nombre" className="campo" placeholder="Nombre" required maxLength={80} />

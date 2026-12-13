@@ -93,7 +93,7 @@ export function FormProveedor({ inicial, textoBoton = 'Enviar solicitud' }: { in
       </fieldset>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {ok && <Aviso tipo="ok">Datos guardados.</Aviso>}
-      <button className="btn-lima h-12 w-full sm:w-auto sm:px-8" disabled={guardando}>
+      <button className="btn-acento h-12 w-full sm:w-auto sm:px-8" disabled={guardando}>
         {guardando && <Loader2 className="h-5 w-5 animate-spin" />} {textoBoton}
       </button>
     </form>

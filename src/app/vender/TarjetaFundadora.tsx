@@ -28,8 +28,8 @@ export function TarjetaFundadora({
   const avance = Math.min(100, Math.round(((total - quedan) / total) * 100));
 
   return (
-    <section className="tarjeta mt-4 overflow-hidden border-2 border-lima p-0">
-      <div className="flex items-center gap-3 bg-lima px-4 py-3 text-violeta">
+    <section className="tarjeta mt-4 overflow-hidden border-2 border-lila p-0">
+      <div className="flex items-center gap-3 bg-lila px-4 py-3 text-violeta">
         <Star className="h-5 w-5 shrink-0" />
         <p className="font-extrabold">Sos Tienda Fundadora de Pasamanos</p>
       </div>

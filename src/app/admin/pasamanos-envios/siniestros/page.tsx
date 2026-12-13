@@ -74,7 +74,7 @@ export default async function Siniestros() {
 
       {movs.length > 0 && (
         <section className="tarjeta p-5">
-          <h2 className="mb-2 font-extrabold text-violeta">Usos y ajustes de la reserva</h2>
+          <h2 className="mb-2 font-extrabold text-tinta">Usos y ajustes de la reserva</h2>
           <ul className="space-y-1 text-sm">
             {movs.map((m) => (
               <li key={m.id} className="flex justify-between gap-3 border-t border-carbon/5 pt-1">

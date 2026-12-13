@@ -126,7 +126,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
       ) : (
         <Vacio icono={Shirt} titulo="No publicaste nada todavía" accion={{ href: '/vender/publicar', label: 'Publicar prenda' }} />
       )}
-      <Link href="/vender/publicar" className="btn-lima mt-5 w-full"><Plus className="h-5 w-5" /> Publicar otra prenda</Link>
+      <Link href="/vender/publicar" className="btn-acento mt-5 w-full"><Plus className="h-5 w-5" /> Publicar otra prenda</Link>
     </div>
   );
 }

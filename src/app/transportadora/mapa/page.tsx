@@ -100,7 +100,7 @@ export default async function MapaOperativo({ searchParams }: { searchParams: { 
       {ruta.length > 0 && (
         <section className="tarjeta p-4 text-sm">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-extrabold text-violeta">Ruta sugerida ({ruta.length} paradas)</h2>
+            <h2 className="mr-auto font-extrabold text-tinta">Ruta sugerida ({ruta.length} paradas)</h2>
             {linkRuta && (
               <a href={linkRuta} target="_blank" rel="noreferrer" className="btn-primario h-10 px-4 text-sm">
                 <Navigation className="h-4 w-4" /> Abrir en Google Maps{ruta.length > 10 ? ' (primeras 10)' : ''}

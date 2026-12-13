@@ -97,7 +97,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
       {searchParams.nueva && (
         <div className="tarjeta mb-4 flex flex-col items-center p-6 text-center">
           <CheckCircle2 className="h-12 w-12 text-ok" />
-          <h2 className="mt-2 text-xl font-extrabold text-violeta">¡Recibimos tu pedido!</h2>
+          <h2 className="mt-2 text-xl font-extrabold text-tinta">¡Recibimos tu pedido!</h2>
           <p className="mt-1 max-w-sm text-sm text-carbon-500">
             Tus prendas quedan reservadas. Validamos la transferencia y nuestro equipo de logística te escribe al {compra.telefono} para acordar el horario de entrega.
           </p>

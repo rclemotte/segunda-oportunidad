@@ -117,7 +117,7 @@ export default async function Inventario({ searchParams }: { searchParams: { fil
         ))}
         <input name="q" defaultValue={searchParams.q} className="campo h-10 max-w-[220px] flex-1" placeholder="Buscar por nombre o SKU" />
         {searchParams.filtro && <input type="hidden" name="filtro" value={searchParams.filtro} />}
-        <Link href="/vender/publicar" className="btn-lima ml-auto h-10 px-4 text-sm">
+        <Link href="/vender/publicar" className="btn-acento ml-auto h-10 px-4 text-sm">
           <Plus className="h-4 w-4" /> Nuevo producto
         </Link>
       </form>
@@ -183,7 +183,7 @@ export default async function Inventario({ searchParams }: { searchParams: { fil
         </div>
       )}
 
-      <h2 className="mb-3 mt-8 flex items-center gap-2 text-lg font-extrabold text-violeta">
+      <h2 className="mb-3 mt-8 flex items-center gap-2 text-lg font-extrabold text-tinta">
         <History className="h-5 w-5" /> Últimos movimientos de stock
       </h2>
       {(movData ?? []).length ? (

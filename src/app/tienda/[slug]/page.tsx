@@ -92,11 +92,11 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
           <div className="absolute inset-0 bg-gradient-to-t from-violeta/80 via-violeta/30 to-violeta/10" />
         </div>
         <div className="relative px-4 pb-5 md:px-6">
-          <span className="absolute -top-10 left-4 grid h-20 w-20 place-items-center rounded-full border-4 border-white bg-lima text-3xl font-extrabold uppercase text-violeta shadow-tarjeta md:left-6 md:h-24 md:w-24">
+          <span className="absolute -top-10 left-4 grid h-20 w-20 place-items-center rounded-full border-4 border-white bg-lila text-3xl font-extrabold uppercase text-violeta shadow-tarjeta md:left-6 md:h-24 md:w-24">
             {tienda.alias.trim().charAt(0)}
           </span>
           <div className="pl-24 pt-2 md:pl-28">
-            <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta md:text-2xl">
+            <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta md:text-2xl">
               <span className="truncate">{tienda.alias}</span>
               {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 text-ok" aria-label="Vendedor verificado" />}
               {tienda.club && <SelloClub />}
@@ -129,12 +129,12 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
 
       {/* Beneficios Club de la tienda */}
       {club && club.beneficios.length > 0 && (
-        <Link href="/club" className="mt-4 flex items-start gap-3 rounded-3xl bg-violeta p-4 text-white">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lima text-violeta">
+        <Link href="/club" className="mt-4 flex items-start gap-3 rounded-3xl bg-degrade-violeta p-4 text-white">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lila text-violeta">
             <Sparkles className="h-6 w-6" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-extrabold text-lima">Para socios de Pasamanos Club</span>
+            <span className="block font-extrabold text-lila">Para socios de Pasamanos Club</span>
             {club.beneficios.slice(0, 3).map((b) => (
               <span key={b.id} className="block text-sm">
                 <b>{textoBeneficio(b)}</b>
@@ -149,8 +149,8 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
 
       {/* Promo de la tienda */}
       {conDescuento && (
-        <section className="mt-4 flex items-center gap-3 rounded-3xl bg-lima p-4 text-violeta">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lima">
+        <section className="mt-4 flex items-center gap-3 rounded-3xl bg-lila p-4 text-violeta">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
             <Tag className="h-6 w-6" />
           </span>
           <div className="min-w-0 flex-1">
@@ -183,7 +183,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
         <div className="mt-5 space-y-8">
           {destacadas.length > 0 && (
             <section>
-              <h2 className="mb-3 flex items-center gap-1.5 text-lg font-extrabold text-violeta">
+              <h2 className="mb-3 flex items-center gap-1.5 text-lg font-extrabold text-tinta">
                 <Star className="h-5 w-5" /> Destacados
               </h2>
               <GrillaPrendas prendas={destacadas} conPorcentaje />
@@ -192,7 +192,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
           {enOferta.length > 0 && (
             <section>
               <div className="mb-3 flex items-end justify-between">
-                <h2 className="text-lg font-extrabold text-violeta">Ofertas</h2>
+                <h2 className="text-lg font-extrabold text-tinta">Ofertas</h2>
                 <Link href={url({ ver: 'ofertas' })} className="text-sm font-bold text-violeta">Ver todas →</Link>
               </div>
               <GrillaPrendas prendas={enOferta.slice(0, 10)} dosFilas conPorcentaje />
@@ -200,7 +200,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
           )}
           <section>
             <div className="mb-3 flex items-end justify-between">
-              <h2 className="text-lg font-extrabold text-violeta">Lo último</h2>
+              <h2 className="text-lg font-extrabold text-tinta">Lo último</h2>
               <Link href={url({ ver: 'productos' })} className="text-sm font-bold text-violeta">Ver todo →</Link>
             </div>
             {todas.length ? (

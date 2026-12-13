@@ -44,7 +44,7 @@ export function Calculadora({ comisionDefecto }: { comisionDefecto: number }) {
 
   return (
     <section className="tarjeta space-y-4 p-5">
-      <h2 className="text-lg font-extrabold text-violeta">Calculadora de rentabilidad</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Calculadora de rentabilidad</h2>
       <p className="text-sm text-carbon-500">
         Simulá una operación antes de aprobar una promoción o un convenio. Viene cargado el ejemplo mayorista de la spec (proveedor Gs. 3.000.000, precio Gs. 3.600.000). La comisión
         de las tiendas va de 10% a 20% según el plan ({comisionDefecto}% en Profesional).

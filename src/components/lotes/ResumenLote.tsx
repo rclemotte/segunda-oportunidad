@@ -39,7 +39,7 @@ export function ResumenLote({ lote: l }: { lote: Lote }) {
         {l.garantia && <p className="text-[13px]"><b>Garantía:</b> {l.garantia}</p>}
       </section>
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h3 className="font-extrabold text-violeta">Precio pedido por el proveedor (neto)</h3>
+        <h3 className="font-extrabold text-tinta">Precio pedido por el proveedor (neto)</h3>
         <div>
           <Fila t="Por unidad">{l.neto_unidad_gs ? gs(l.neto_unidad_gs) : '—'}</Fila>
           <Fila t="Lote completo">{l.neto_completo_gs ? gs(l.neto_completo_gs) : '—'}</Fila>
@@ -50,7 +50,7 @@ export function ResumenLote({ lote: l }: { lote: Lote }) {
           <Fila t="Peso por unidad">{l.peso_unidad_kg ? `${String(l.peso_unidad_kg).replace('.', ',')} kg` : '—'}</Fila>
           <Fila t="Envío">{l.logistica.map(nombreLogistica).join(' · ')}</Fila>
         </div>
-        <h3 className="pt-1 font-extrabold text-violeta">Condiciones de liquidación</h3>
+        <h3 className="pt-1 font-extrabold text-tinta">Condiciones de liquidación</h3>
         <ul className="list-inside list-disc text-carbon-600">
           {condicionesLote(l).map((c) => <li key={c}>{c}</li>)}
         </ul>

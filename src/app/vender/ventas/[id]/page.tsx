@@ -95,7 +95,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
       {envio && (
         <section className="tarjeta mt-4 p-4 text-sm">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-extrabold text-violeta">Envío por Multienvíos</h2>
+            <h2 className="mr-auto font-extrabold text-tinta">Envío por Multienvíos</h2>
             <Etiqueta tono={ESTADOS_ENVIO[envio.estado]?.tono}>{ESTADOS_ENVIO[envio.estado]?.nombre}</Etiqueta>
           </div>
           {envio.estado === 'preparando' ? (
@@ -136,7 +136,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
       {devolucion && (
         <section className="tarjeta mt-4 p-4 text-sm">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-extrabold text-violeta">Devolución {devolucion.codigo}</h2>
+            <h2 className="mr-auto font-extrabold text-tinta">Devolución {devolucion.codigo}</h2>
             <Etiqueta tono={devolucion.recibido_vendedor_en ? 'ok' : 'alerta'}>{devolucion.recibido_vendedor_en ? 'Recibida' : ESTADOS_ENVIO[devolucion.estado]?.nombre}</Etiqueta>
           </div>
           <p className="text-carbon-500">Motivo: {devolucion.motivo_devolucion}. Las prendas vuelven a tu dirección de retiro por Multienvíos. Esta venta se anula cuando confirmes que te llegaron.</p>
@@ -176,7 +176,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
 
       {abierto && !envio && (!entrega || !['revision', 'reclamo', 'liberada', 'cancelada'].includes(entrega.estado)) && (
         <section className="tarjeta mt-4 p-4">
-          <h2 className="font-extrabold text-violeta">¿El comprador te dio su código?</h2>
+          <h2 className="font-extrabold text-tinta">¿El comprador te dio su código?</h2>
           <p className="mt-1 text-sm text-carbon-500">
             Cada compra tiene un código de 6 dígitos que solo ve el comprador. Si te lo da al recibir, cargalo acá y la entrega queda confirmada.
           </p>
@@ -186,7 +186,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
 
       {puedeInformar && !envio && (
         <section className="tarjeta mt-4 p-4">
-          <h2 className="font-extrabold text-violeta">{entrega ? 'Agregar evidencia' : 'Informar entrega'}</h2>
+          <h2 className="font-extrabold text-tinta">{entrega ? 'Agregar evidencia' : 'Informar entrega'}</h2>
           <p className="mt-1 text-sm text-carbon-500">
             Si el comprador no tiene el código a mano, informá la entrega con todo lo que tengas. Le avisamos para que confirme. Que el viaje figure
             como finalizado no alcanza: sumá un comprobante o una foto de la entrega.

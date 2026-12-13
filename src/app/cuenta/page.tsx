@@ -41,7 +41,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/vender" className="tarjeta flex items-center gap-3 p-4">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lima text-violeta">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lila text-violeta">
             <Store className="h-5 w-5" />
           </span>
           <span className="flex-1">
@@ -69,7 +69,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           </Link>
         )}
         <Link href="/cuenta/club" className="tarjeta flex items-center gap-3 p-4">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lila">
             <Sparkles className="h-5 w-5" />
           </span>
           <span className="flex-1">
@@ -100,7 +100,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>
-        <Link href="/cuenta/preferencias" className={`tarjeta flex items-center gap-3 p-4 ${perfil?.ciudad ? '' : 'ring-2 ring-lima'}`}>
+        <Link href="/cuenta/preferencias" className={`tarjeta flex items-center gap-3 p-4 ${perfil?.ciudad ? '' : 'ring-2 ring-lila'}`}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-lavanda text-violeta">
             <Ruler className="h-5 w-5" />
           </span>
@@ -144,7 +144,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
         </Link>
         {esTransportadora && (
           <Link href="/transportadora" className="tarjeta flex items-center gap-3 p-4">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lila">
               <Truck className="h-5 w-5" />
             </span>
             <span className="flex-1">
@@ -156,7 +156,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
         )}
         {(perfil?.rol === 'logistica' || perfil?.rol === 'admin') && (
           <Link href="/logistica" className="tarjeta flex items-center gap-3 p-4">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lila">
               <Truck className="h-5 w-5" />
             </span>
             <span className="flex-1">
@@ -168,7 +168,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
         )}
         {perfil?.rol === 'admin' && (
           <Link href="/admin" className="tarjeta flex items-center gap-3 p-4">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lima">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-violeta text-lila">
               <ShieldCheck className="h-5 w-5" />
             </span>
             <span className="flex-1">
@@ -180,7 +180,7 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
         )}
       </div>
 
-      <h2 className="mb-3 mt-8 text-lg font-extrabold text-violeta">Mis compras</h2>
+      <h2 className="mb-3 mt-8 text-lg font-extrabold text-tinta">Mis compras</h2>
       {compras?.length ? (
         <ul className="space-y-3">
           {compras.map((c) => {

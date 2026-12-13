@@ -133,7 +133,7 @@ export function AvisoInstalarApp() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192.png" alt="" className="h-14 w-14 rounded-2xl" />
           <div className="flex-1">
-            <h2 id="instalar-titulo" className="text-lg font-extrabold text-violeta">Instalá Pasamanos en tu celular</h2>
+            <h2 id="instalar-titulo" className="text-lg font-extrabold text-tinta">Instalá Pasamanos en tu celular</h2>
             <p className="text-[13px] text-carbon-500">Entrás de un toque, como una app. Gratis y sin ocupar casi espacio.</p>
           </div>
           <button aria-label="Cerrar" className="rounded-full p-1 text-carbon-500" onClick={() => ocultar(DIAS_AHORA_NO)}>

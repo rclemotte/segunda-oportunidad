@@ -104,7 +104,7 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
         </div>
       )}
 
-      <h2 className="mb-3 mt-6 text-lg font-extrabold text-violeta">Ventas</h2>
+      <h2 className="mb-3 mt-6 text-lg font-extrabold text-tinta">Ventas</h2>
       {ventas.length ? (
         <ul className="space-y-2">
           {ventas.map((v) => (
@@ -127,7 +127,7 @@ export default async function VentasLocal({ searchParams }: { searchParams: { pe
         <p className="text-sm text-carbon-500">No hay ventas en este período.</p>
       )}
 
-      <h2 className="mb-3 mt-8 text-lg font-extrabold text-violeta">Últimos turnos de caja</h2>
+      <h2 className="mb-3 mt-8 text-lg font-extrabold text-tinta">Últimos turnos de caja</h2>
       {(tData ?? []).length ? (
         <ul className="space-y-2">
           {((tData ?? []) as Turno[]).map((t) => {

@@ -90,7 +90,7 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
       </section>
 
       <div className="mt-4 flex flex-wrap gap-2 print:hidden">
-        <Link href="/vender/caja" className="btn-lima h-11 flex-1"><Plus className="h-4 w-4" /> Nueva venta</Link>
+        <Link href="/vender/caja" className="btn-acento h-11 flex-1"><Plus className="h-4 w-4" /> Nueva venta</Link>
         <BotonImprimir />
         {!venta.anulada_en && <BotonAnular id={venta.id} numero={venta.numero} />}
       </div>

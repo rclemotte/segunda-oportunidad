@@ -7,7 +7,7 @@ import { SelloClub } from './SelloClub';
 export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
   return (
     <Link href={`/tienda/${tienda.slug || tienda.id}`} className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lg font-extrabold uppercase text-lima">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lg font-extrabold uppercase text-lila">
         {tienda.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
       </span>
       <div className="min-w-0 flex-1">
@@ -19,7 +19,7 @@ export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
           <MapPin className="h-3 w-3" /> {tienda.ciudad} · {tienda.prendas_activas} {tienda.prendas_activas === 1 ? 'prenda' : 'prendas'}
         </p>
       </div>
-      {tienda.club ? <SelloClub chico /> : tienda.premium && <span className="shrink-0 rounded-full bg-lima px-2.5 py-1 text-[11px] font-bold text-violeta">Destacada</span>}
+      {tienda.club ? <SelloClub chico /> : tienda.premium && <span className="shrink-0 rounded-full bg-lila px-2.5 py-1 text-[11px] font-bold text-violeta">Destacada</span>}
     </Link>
   );
 }
@@ -59,7 +59,7 @@ export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrin
               )}
             </div>
             <div className="relative px-4 pb-4 pt-7">
-              <span className="absolute -top-6 left-4 grid h-12 w-12 place-items-center rounded-2xl border-4 border-white bg-violeta text-lg font-extrabold uppercase text-lima">
+              <span className="absolute -top-6 left-4 grid h-12 w-12 place-items-center rounded-2xl border-4 border-white bg-violeta text-lg font-extrabold uppercase text-lila">
                 {t.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
               </span>
               <p className="flex items-center gap-1 truncate font-bold text-violeta">
@@ -72,8 +72,8 @@ export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrin
               {(t.fundadora || t.club || v.pct2 > 0) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {t.club && <SelloClub chico />}
-                  {t.fundadora && <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lima">★ Tienda Fundadora</span>}
-                  {v.pct2 > 0 && <span className="rounded-full bg-lima px-2 py-0.5 text-[11px] font-bold text-violeta">2ª prenda −{v.pct2}%</span>}
+                  {t.fundadora && <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lila">★ Tienda Fundadora</span>}
+                  {v.pct2 > 0 && <span className="rounded-full bg-lila px-2 py-0.5 text-[11px] font-bold text-violeta">2ª prenda −{v.pct2}%</span>}
                 </div>
               )}
             </div>

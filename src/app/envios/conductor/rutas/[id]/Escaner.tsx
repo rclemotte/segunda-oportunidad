@@ -52,7 +52,7 @@ export function Escaner({ onLeer, onCerrar }: { onLeer: (texto: string) => void;
       <button onClick={onCerrar} className="absolute right-4 top-4 z-10 rounded-full bg-white/20 p-2 text-white" aria-label="Cerrar"><X className="h-6 w-6" /></button>
       <video ref={video} playsInline muted className="h-full w-full object-cover" />
       <div className="pointer-events-none absolute inset-0 grid place-items-center">
-        <div className="h-60 w-60 rounded-3xl border-4 border-lima" />
+        <div className="h-60 w-60 rounded-3xl border-4 border-lila" />
       </div>
       <p className="absolute bottom-10 w-full text-center text-sm font-bold text-white">{error || 'Apuntá al QR de la etiqueta'}</p>
     </div>

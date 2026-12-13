@@ -123,7 +123,7 @@ export function Importador({ categorias }: { categorias: CategoriaPe[] }) {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {filas.length > 0 && !resultado && (
         <section className="tarjeta space-y-3 overflow-x-auto p-5 text-sm">
-          <h2 className="font-extrabold text-violeta">{filas.length} envíos para cargar</h2>
+          <h2 className="font-extrabold text-tinta">{filas.length} envíos para cargar</h2>
           <table className="w-full min-w-[640px]">
             <thead><tr className="text-left text-[12px] text-carbon-500"><th>Fila</th><th>Destinatario</th><th>Contenido</th><th>Valor</th><th>Ubicación</th></tr></thead>
             <tbody>
@@ -143,14 +143,14 @@ export function Importador({ categorias }: { categorias: CategoriaPe[] }) {
             <input type="checkbox" className="mt-1" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
             Declaro que lo anterior es cierto para todos los envíos de la planilla.
           </label>
-          <button type="button" className="btn-lima h-12 px-6" disabled={enviando} onClick={cargar}>
+          <button type="button" className="btn-acento h-12 px-6" disabled={enviando} onClick={cargar}>
             {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : `Cargar ${filas.length} envíos`}
           </button>
         </section>
       )}
       {resultado && (
         <section className="tarjeta space-y-2 p-5 text-sm">
-          <h2 className="font-extrabold text-violeta">
+          <h2 className="font-extrabold text-tinta">
             {resultado.filter((r) => r.ok).length} cargados · {resultado.filter((r) => !r.ok).length} con error
           </h2>
           <ul className="space-y-1">

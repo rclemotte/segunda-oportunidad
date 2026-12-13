@@ -89,7 +89,7 @@ export function ChatPedido({
           const mio = m.rol === yo;
           return (
             <div key={m.id} className={`flex ${mio ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${mio ? 'bg-violeta text-white' : m.rol === 'pasamanos' ? 'bg-lima/60 text-violeta' : 'bg-lavanda text-carbon'}`}>
+              <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${mio ? 'bg-violeta text-white' : m.rol === 'pasamanos' ? 'bg-lila/60 text-violeta' : 'bg-lavanda text-carbon'}`}>
                 {!mio && <p className="text-[11px] font-bold opacity-80">{NOMBRE[m.rol] ?? m.rol}</p>}
                 <p className="whitespace-pre-wrap break-words">{m.texto}</p>
                 <p className={`mt-0.5 text-right text-[10px] ${mio ? 'text-white/70' : 'text-carbon-500'}`}>{fechaHora(m.creado_en)}</p>

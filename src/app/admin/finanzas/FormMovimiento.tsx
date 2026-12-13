@@ -96,7 +96,7 @@ export function FormMovimiento({
   return (
     <form onSubmit={enviar} className="tarjeta space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold text-violeta">{inicial ? 'Editar movimiento' : 'Cargar movimiento'}</h2>
+        <h2 className="text-lg font-extrabold text-tinta">{inicial ? 'Editar movimiento' : 'Cargar movimiento'}</h2>
         {inicial && (
           <Link href="/admin/finanzas" className="text-sm font-semibold text-carbon-500 underline">
             Cancelar

@@ -82,7 +82,7 @@ export default async function Tendencias({ searchParams }: { searchParams: { dia
           </div>
 
           <section className="tarjeta p-5">
-            <h2 className="mb-1 font-extrabold text-violeta">Por categoría</h2>
+            <h2 className="mb-1 font-extrabold text-tinta">Por categoría</h2>
             <p className="mb-4 text-[12px] text-carbon-500">
               Precio publicado = promedio de lo que hoy tienen a la venta las otras tiendas. Tu precio = promedio de tus prendas activas.
             </p>
@@ -116,7 +116,7 @@ export default async function Tendencias({ searchParams }: { searchParams: { dia
 
           <div className="grid gap-6 md:grid-cols-2">
             <section className="tarjeta p-5">
-              <h2 className="mb-4 font-extrabold text-violeta">Talles más vendidos</h2>
+              <h2 className="mb-4 font-extrabold text-tinta">Talles más vendidos</h2>
               <ul className="space-y-2.5 text-sm">
                 {s.talles.map((t) => (
                   <li key={t.talle} className="grid grid-cols-[64px_1fr_32px] items-center gap-3">
@@ -131,7 +131,7 @@ export default async function Tendencias({ searchParams }: { searchParams: { dia
               </ul>
             </section>
             <section className="tarjeta p-5">
-              <h2 className="mb-4 font-extrabold text-violeta">Marcas más vendidas</h2>
+              <h2 className="mb-4 font-extrabold text-tinta">Marcas más vendidas</h2>
               <ul className="divide-y divide-carbon/5 text-sm">
                 {s.marcas.map((m) => (
                   <li key={m.marca} className="flex justify-between gap-3 py-2">

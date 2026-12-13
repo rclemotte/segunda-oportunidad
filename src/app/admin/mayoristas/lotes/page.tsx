@@ -49,7 +49,7 @@ export default async function LotesAdmin({ searchParams }: { searchParams: { est
   return (
     <div className="space-y-5">
       {panel && <PanelLotesAdmin panel={panel} periodo={periodo} estado={searchParams.estado} />}
-      <h2 className="pt-2 text-lg font-extrabold text-violeta">Inventario</h2>
+      <h2 className="pt-2 text-lg font-extrabold text-tinta">Inventario</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi titulo="Lotes activos" valor={String(activos.length)} />
         <Kpi titulo="Para revisar" valor={String(enRevision)} nota={provPendientes ? `${provPendientes} proveedores pendientes` : undefined} />

@@ -21,7 +21,7 @@ export default async function EditarPrendaAdmin({ params }: { params: { id: stri
     <div className="max-w-2xl space-y-4">
       <div>
         <Link href="/admin/prendas" className="text-sm font-bold text-violeta underline">← Volver a Prendas</Link>
-        <h2 className="mt-2 text-lg font-extrabold text-violeta">Editar publicación</h2>
+        <h2 className="mt-2 text-lg font-extrabold text-tinta">Editar publicación</h2>
         <p className="text-sm text-carbon-500">
           De {vendedor?.alias ?? 'vendedor sin tienda'} · plan {plan.nombre} · estado {p.estado}
           {p.moderacion === 'revisar' ? ' · fotos en revisión' : ''}. Los cambios se guardan sobre su publicación.

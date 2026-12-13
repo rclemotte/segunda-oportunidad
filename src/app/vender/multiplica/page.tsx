@@ -76,7 +76,7 @@ export default async function Multiplica() {
         </Aviso>
       )}
       {ab && ab.carritos > 0 && (
-        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-lila px-4 py-3 text-violeta">
           <ShoppingCart className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-sm">
             <b>

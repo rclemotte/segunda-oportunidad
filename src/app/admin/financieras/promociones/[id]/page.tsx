@@ -24,7 +24,7 @@ export default async function EditarPromo({ params }: { params: { id: string } }
     <div className="space-y-5">
       {promo.abierta_tiendas && (
         <section className="tarjeta max-w-4xl space-y-2 p-5">
-          <h2 className="font-extrabold text-violeta">Tiendas en esta campaña</h2>
+          <h2 className="font-extrabold text-tinta">Tiendas en esta campaña</h2>
           {!adhesiones.length ? (
             <p className="text-sm text-carbon-500">Todavía no se sumó ninguna tienda. Mientras no haya tiendas sumadas, la promoción no aparece al público.</p>
           ) : (

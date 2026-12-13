@@ -49,7 +49,7 @@ export default async function LoteProveedor({ params, searchParams }: { params: 
       <div className="flex flex-wrap gap-2">
         {editable && (
           <>
-            <BotonAccion accion={enviarRevision} args={[lote.id]} texto="Enviar a revisión" clase="btn-lima h-11 px-5 text-sm" confirmar="¿Enviamos el lote a revisión? Mientras lo revisamos no lo vas a poder editar." />
+            <BotonAccion accion={enviarRevision} args={[lote.id]} texto="Enviar a revisión" clase="btn-acento h-11 px-5 text-sm" confirmar="¿Enviamos el lote a revisión? Mientras lo revisamos no lo vas a poder editar." />
             <BotonAccion accion={borrarLote} args={[lote.id]} texto="Borrar lote" clase="btn-secundario h-11 px-4 text-sm text-error" confirmar="¿Borrar este lote y su inventario?" />
           </>
         )}

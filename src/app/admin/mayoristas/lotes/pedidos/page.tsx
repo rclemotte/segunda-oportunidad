@@ -111,16 +111,16 @@ export default async function PedidosLotesAdmin({ searchParams }: { searchParams
               {urls[i] && <a href={urls[i]!} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-4 text-sm">Ver comprobante ↗</a>}
               {p.estado === 'pago_en_revision' && (
                 <>
-                  <BotonAccion accion={validarPagoLote} args={[p.id, 'si']} texto="Aprobar pago" clase="btn-lima h-10 px-4 text-sm" confirmar={`¿Confirmás que entraron ${gs(p.total_gs)}?`} />
+                  <BotonAccion accion={validarPagoLote} args={[p.id, 'si']} texto="Aprobar pago" clase="btn-acento h-10 px-4 text-sm" confirmar={`¿Confirmás que entraron ${gs(p.total_gs)}?`} />
                   <BotonAccion accion={validarPagoLote} args={[p.id, 'no']} texto="Rechazar comprobante" clase="btn-secundario h-10 px-4 text-sm" pedirTexto="¿Qué pasó con el comprobante? (lo ve el comprador)" />
                 </>
               )}
               {p.estado === 'a_reintegrar' && (
-                <BotonAccion accion={marcarReintegrado} args={[p.id]} texto="Ya devolví el dinero" clase="btn-lima h-10 px-4 text-sm"
+                <BotonAccion accion={marcarReintegrado} args={[p.id]} texto="Ya devolví el dinero" clase="btn-acento h-10 px-4 text-sm"
                   pedirTexto={`Devolvé ${gs(p.total_gs ?? p.precio_gs)} a la cuenta del comprador. Nota para el comprador (opcional, ej. "Transferencia del 13/12"):`} />
               )}
               {(p.estado === 'cotizando_envio' || (p.estado === 'anotado' && p.envio_a_cotizar && p.envio_gs == null)) && (
-                <BotonAccion accion={cotizarEnvioLote} args={[p.id]} texto="Cargar costo de envío" clase="btn-lima h-10 px-4 text-sm" pedirTexto={`Costo del envío en Gs. (${p.peso_kg ? `${p.peso_kg} kg` : 'peso sin declarar'}, ${p.entrega.ciudad})`} />
+                <BotonAccion accion={cotizarEnvioLote} args={[p.id]} texto="Cargar costo de envío" clase="btn-acento h-10 px-4 text-sm" pedirTexto={`Costo del envío en Gs. (${p.peso_kg ? `${p.peso_kg} kg` : 'peso sin declarar'}, ${p.entrega.ciudad})`} />
               )}
               {['anotado', 'cotizando_envio', 'esperando_pago', 'pago_en_revision'].includes(p.estado) && (
                 <BotonAccion accion={cancelarPedidoLoteAdmin} args={[p.id]} texto="Cancelar" clase="btn-secundario h-10 px-4 text-sm text-error" pedirTexto="Motivo de la cancelación (lo ve el comprador)" />

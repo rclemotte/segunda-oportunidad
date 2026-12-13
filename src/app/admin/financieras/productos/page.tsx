@@ -99,7 +99,7 @@ export default async function ProductosAdmin() {
 
       <section className="space-y-4">
         <div>
-          <h2 className="text-lg font-extrabold text-violeta">Ingresos por referidos</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Ingresos por referidos</h2>
           <p className="max-w-2xl text-sm text-carbon-500">
             Lo que pagan las entidades por clientes nuevos se anota acá, aparte de las comisiones de ventas. Cómo se factura y qué IVA lleva lo define
             el contador.

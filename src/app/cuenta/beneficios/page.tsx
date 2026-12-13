@@ -39,7 +39,7 @@ export default async function MisBeneficios() {
 
       {/* Ahorro efectivo: lo que ya ahorraste de verdad */}
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="flex items-center gap-2 font-extrabold text-violeta"><PiggyBank className="h-5 w-5" /> Lo que ya ahorraste</h2>
+        <h2 className="flex items-center gap-2 font-extrabold text-tinta"><PiggyBank className="h-5 w-5" /> Lo que ya ahorraste</h2>
         <p className="text-3xl font-extrabold text-violeta">{gs(Number(ahorro?.total) || 0)}</p>
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {porTipo.map(([k, v]) => (
@@ -58,7 +58,7 @@ export default async function MisBeneficios() {
 
       {/* Beneficios futuros: todavía no recibidos */}
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="flex items-center gap-2 font-extrabold text-violeta"><RotateCcw className="h-5 w-5" /> Lo que vas a recibir (estimado)</h2>
+        <h2 className="flex items-center gap-2 font-extrabold text-tinta"><RotateCcw className="h-5 w-5" /> Lo que vas a recibir (estimado)</h2>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between">
             <dt className="flex items-center gap-1.5 text-carbon-500"><Coins className="h-4 w-4" /> Puntos Club disponibles</dt>
@@ -84,7 +84,7 @@ export default async function MisBeneficios() {
 
       {/* Bancos y cooperativas */}
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="flex items-center gap-2 font-extrabold text-violeta"><Landmark className="h-5 w-5" /> Tus bancos y cooperativas</h2>
+        <h2 className="flex items-center gap-2 font-extrabold text-tinta"><Landmark className="h-5 w-5" /> Tus bancos y cooperativas</h2>
         <p className="text-sm text-carbon-500">Marcá con cuáles operás y te mostramos primero sus beneficios. Es opcional y no pedimos datos de tus tarjetas.</p>
         {!entidades.length ? (
           <p className="text-sm text-carbon-500">Todavía no hay entidades con promociones en Pasamanos. Estamos sumando bancos y cooperativas.</p>
@@ -109,7 +109,7 @@ export default async function MisBeneficios() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-extrabold text-violeta">{mias.size ? 'Promociones de tus bancos' : 'Promociones vigentes'}</h2>
+        <h2 className="font-extrabold text-tinta">{mias.size ? 'Promociones de tus bancos' : 'Promociones vigentes'}</h2>
         {!promos.length ? (
           <p className="text-sm text-carbon-500">No hay promociones vigentes{mias.size ? ' de tus bancos' : ''} por ahora.</p>
         ) : (

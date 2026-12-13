@@ -33,7 +33,7 @@ export default async function Seguimiento({ params }: { params: { token: string 
     <div className="contenedor max-w-2xl space-y-4 pt-4 md:pt-8">
       <div>
         <p className="text-sm text-carbon-500">Pasamanos Envíos · {s.codigo}</p>
-        <h1 className="text-2xl font-extrabold text-violeta">Hola, {s.nombre}</h1>
+        <h1 className="text-2xl font-extrabold text-tinta">Hola, {s.nombre}</h1>
         <p className="text-sm">Tu envío de <b>{s.comercio}</b>{s.pedido ? ` (pedido ${s.pedido})` : ''}</p>
       </div>
       {s.prueba && <Aviso tipo="alerta">Este es un envío de prueba de Pasamanos Envíos.</Aviso>}
@@ -77,7 +77,7 @@ export default async function Seguimiento({ params }: { params: { token: string 
           moverPin={s.puede_mover_pin} confirmada={s.ubicacion_confirmada} />
       )}
       <section className="tarjeta space-y-2 p-5 text-sm">
-        <h2 className="font-extrabold text-violeta">Novedades</h2>
+        <h2 className="font-extrabold text-tinta">Novedades</h2>
         <ol className="space-y-2 border-l-2 border-lavanda pl-4">
           {s.eventos.map((e, i) => (
             <li key={i}><p className="font-semibold">{e.nota}</p><p className="text-[12px] text-carbon-500">{fechaHora(e.cuando)}</p></li>

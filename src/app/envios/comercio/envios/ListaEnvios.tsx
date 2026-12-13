@@ -39,7 +39,7 @@ export function ListaEnvios({ envios, horasCot }: { envios: EnvioPe[]; horasCot:
             <button type="button" className="btn-secundario h-10 px-3 text-[13px]" onClick={() => setSel(sel.length ? [] : envios.filter(pagable).map((e) => e.id))}>
               {sel.length ? 'Ninguno' : 'Todos los cotizados'}
             </button>
-            <button type="button" className="btn-lima h-10 px-4 text-[13px]" disabled={!sel.length || pagando} onClick={pagar}>
+            <button type="button" className="btn-acento h-10 px-4 text-[13px]" disabled={!sel.length || pagando} onClick={pagar}>
               {pagando ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Pagar por transferencia'}
             </button>
           </div>

@@ -36,7 +36,7 @@ export default async function MisEnvios({ searchParams }: { searchParams: { ver?
           )}
           <Link href="/envios/comercio/pagos" className="btn-secundario h-11 px-4 text-sm"><Wallet className="h-4 w-4" /> Pagos</Link>
           <Link href="/envios/comercio/envios/importar" className="btn-secundario h-11 px-4 text-sm"><FileSpreadsheet className="h-4 w-4" /> Cargar planilla</Link>
-          <Link href="/envios/comercio/envios/nuevo" className="btn-lima h-11 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo envío</Link>
+          <Link href="/envios/comercio/envios/nuevo" className="btn-acento h-11 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo envío</Link>
         </div>
       </div>
       {a.prueba && <div className="mb-4"><AvisoPrueba /></div>}

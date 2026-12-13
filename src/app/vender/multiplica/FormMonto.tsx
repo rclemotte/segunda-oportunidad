@@ -43,11 +43,11 @@ export function FormMonto({ inicial }: { inicial: DatosMonto }) {
   return (
     <section className="tarjeta space-y-5 p-5">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lima">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
           <Receipt className="h-6 w-6" />
         </span>
         <div className="flex-1">
-          <h2 className="text-lg font-extrabold text-violeta">Descuento por monto de compra</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Descuento por monto de compra</h2>
           <p className="text-sm text-carbon-500">
             Un % sobre toda la compra en tu tienda cuando el comprador llega a cierto monto. Se calcula con los precios vigentes de tus prendas, sin el
             envío. Lo pagás vos y la comisión se calcula sobre el precio con descuento.

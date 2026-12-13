@@ -50,7 +50,7 @@ export default async function MiComercio() {
             <div className="flex flex-wrap gap-2">
               <Link href="/envios/comercio/pagos" className="btn-secundario h-11 px-4 text-sm">Pagos</Link>
               <Link href="/envios/comercio/envios" className="btn-secundario h-11 px-4 text-sm">Mis envíos</Link>
-              <Link href="/envios/comercio/envios/nuevo" className="btn-lima h-11 px-4 text-sm">Nuevo envío</Link>
+              <Link href="/envios/comercio/envios/nuevo" className="btn-acento h-11 px-4 text-sm">Nuevo envío</Link>
             </div>
           </div>
         )}
@@ -72,7 +72,7 @@ export default async function MiComercio() {
               <Sucursales sucursales={sucursales} zonas={zonas} />
               {reqs.length > 0 && (
                 <section className="tarjeta space-y-3 p-5">
-                  <h2 className="text-lg font-extrabold text-violeta">Documentos</h2>
+                  <h2 className="text-lg font-extrabold text-tinta">Documentos</h2>
                   {reqs.map((r) => (
                     <SubirDocumento key={r.tipo} req={r} actual={docActual(docs, r.tipo)} usuarioId={user.id} duenoId={comercio.id} />
                   ))}

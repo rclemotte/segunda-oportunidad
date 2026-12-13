@@ -103,7 +103,7 @@ export function VistaCarrito() {
     <>
       <Titulo titulo="Mi carrito" subtitulo={`${carrito.length} ${carrito.length === 1 ? 'prenda' : 'prendas'}`} volver="/buscar" />
       {club.cupon && (
-        <Link href={`/checkout?cupon=${club.cupon}`} className="mb-3 flex items-center gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+        <Link href={`/checkout?cupon=${club.cupon}`} className="mb-3 flex items-center gap-3 rounded-2xl bg-lila px-4 py-3 text-violeta">
           <Ticket className="h-5 w-5 shrink-0" />
           <span className="flex-1 text-sm">
             <b>Te guardamos un cupón: {club.cupon}.</b> Usalo al pagar esta compra.
@@ -128,7 +128,7 @@ export function VistaCarrito() {
               </p>
             )}
             {tieneDescuento(escalones[g.id]) && (
-              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-lima px-3 py-1 text-[12px] font-bold text-violeta">
+              <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-lila px-3 py-1 text-[12px] font-bold text-violeta">
                 <Tag className="h-3.5 w-3.5" /> Llevá más y pagá menos: {textoEscalones(escalones[g.id])}
               </p>
             )}

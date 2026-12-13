@@ -12,7 +12,7 @@ export default async function Importar() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">Exportar solicitudes</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Exportar solicitudes</h2>
         <p className="text-carbon-500">
           Descargá las solicitudes en CSV (abre en Excel) para cargarlas en tu sistema. Desde el panel de Envíos podés exportar solo una bandeja o con filtros.
         </p>
@@ -23,7 +23,7 @@ export default async function Importar() {
       </section>
 
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">Importar estados en lote</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Importar estados en lote</h2>
         {puede(subrol, 'importar') ? (
           <>
             <p className="text-carbon-500">

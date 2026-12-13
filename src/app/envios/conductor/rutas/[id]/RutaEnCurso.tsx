@@ -107,7 +107,7 @@ export function RutaEnCurso({ ruta, usuarioId }: { ruta: MiRuta; usuarioId: stri
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">1. Retirar ({retiros.length - retirosPend.length}/{retiros.length})</h2>
+        <h2 className="text-lg font-extrabold text-tinta">1. Retirar ({retiros.length - retirosPend.length}/{retiros.length})</h2>
         {enCurso && retirosPend.length > 0 && (
           <div className="space-y-2 rounded-2xl bg-lavanda p-3">
             {puedeEscanear() && (
@@ -141,7 +141,7 @@ export function RutaEnCurso({ ruta, usuarioId }: { ruta: MiRuta; usuarioId: stri
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">2. Entregar ({hechas}/{entregas.length})</h2>
+        <h2 className="text-lg font-extrabold text-tinta">2. Entregar ({hechas}/{entregas.length})</h2>
         <p className="text-[12px] text-carbon-500">Pedile al destinatario su código de 6 dígitos solo cuando tenga el paquete en la mano. Vos no lo ves: lo tiene él.</p>
         <ul className="space-y-3">
           {entregas.map((p) => (
@@ -151,7 +151,7 @@ export function RutaEnCurso({ ruta, usuarioId }: { ruta: MiRuta; usuarioId: stri
       </section>
 
       {todoListo && (
-        <button className="btn-lima h-12 w-full" disabled={pendiente} onClick={() => correr(() => finalizarRuta(ruta.id), 'Ruta terminada. ¡Gracias!')}>
+        <button className="btn-acento h-12 w-full" disabled={pendiente} onClick={() => correr(() => finalizarRuta(ruta.id), 'Ruta terminada. ¡Gracias!')}>
           <CheckCircle2 className="h-5 w-5" /> Terminar ruta
         </button>
       )}

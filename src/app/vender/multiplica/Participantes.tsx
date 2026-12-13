@@ -28,7 +28,7 @@ export function Participantes({ prendas, acumula }: { prendas: Item[]; acumula: 
   return (
     <section className="tarjeta p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-extrabold text-violeta">Prendas que participan</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Prendas que participan</h2>
         <span className="text-[13px] font-bold text-carbon-500">
           {participan} de {prendas.length}
         </span>

@@ -181,7 +181,7 @@ export function FormProducto({
       </label>
 
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <button type="button" className="btn-lima h-12 w-full sm:w-auto sm:px-8" onClick={guardar} disabled={guardando}>
+      <button type="button" className="btn-acento h-12 w-full sm:w-auto sm:px-8" onClick={guardar} disabled={guardando}>
         {guardando && <Loader2 className="h-5 w-5 animate-spin" />} Guardar producto
       </button>
     </div>

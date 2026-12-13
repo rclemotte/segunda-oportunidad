@@ -55,7 +55,7 @@ export function MisBeneficios({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta">
           <Sparkles className="h-5 w-5" /> Tus beneficios
         </h2>
         {puedeCrear && editando === null && (
@@ -247,7 +247,7 @@ function FormBeneficio({
   return (
     <div className="tarjeta space-y-5 p-5">
       <div className="flex items-center justify-between">
-        <h3 className="font-extrabold text-violeta">{b ? 'Editar beneficio' : 'Nuevo beneficio Club'}</h3>
+        <h3 className="font-extrabold text-tinta">{b ? 'Editar beneficio' : 'Nuevo beneficio Club'}</h3>
         <button className="grid h-9 w-9 place-items-center rounded-full bg-lavanda/60" onClick={onCerrar} aria-label="Cerrar">
           <X className="h-4 w-4" />
         </button>

@@ -19,7 +19,7 @@ export function CuentaRegresiva({ hasta, texto = 'Oferta flash: termina en' }: {
   const s = Math.floor((resta % 60000) / 1000);
   const dos = (x: number) => String(x).padStart(2, '0');
   return (
-    <p className="flex items-center gap-2 rounded-2xl bg-violeta px-4 py-2.5 text-sm font-bold text-lima">
+    <p className="flex items-center gap-2 rounded-2xl bg-degrade-violeta px-4 py-2.5 text-sm font-bold text-lila">
       <Timer className="h-4 w-4" />
       {resta > 0 ? (
         <>

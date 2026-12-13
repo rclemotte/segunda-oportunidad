@@ -77,7 +77,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
       </nav>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Ventas</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Ventas</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi titulo="Volumen de ventas" valor={gs(n(s.ventas))} nota={`${pedidos} pedidos · ${n(s.compras)} compras`} />
           <Kpi titulo="Ticket promedio" valor={pedidos ? gs(Math.round(n(s.ventas) / pedidos)) : '—'} nota="por pedido (tienda), sin envío" />
@@ -91,7 +91,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">¿Las promociones venden más?</h2>
+        <h2 className="text-lg font-extrabold text-tinta">¿Las promociones venden más?</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <thead>
@@ -121,7 +121,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Descuentos, comisiones y margen</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Descuentos, comisiones y margen</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi titulo="Descuentos de vendedores" valor={gs(n(s.dv))} nota={n(s.dm) ? `incluye ${gs(n(s.dm))} por monto de compra` : `${pct(n(s.dv), n(s.bruto))} de lo publicado`} />
           <Kpi titulo="Descuentos de Pasamanos" valor={gs(n(s.dp))} nota={`${pct(n(s.dp), n(s.bruto))} de lo publicado`} />
@@ -135,7 +135,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Rentabilidad por promoción</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Rentabilidad por promoción</h2>
         <p className="text-[12px] text-carbon-500">Un pedido puede usar varias promociones a la vez: aparece en cada una.</p>
         {!promos.length ? (
           <p className="text-sm text-carbon-500">Todavía no hay ventas en este período.</p>
@@ -175,7 +175,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
 
       {r.club && (
         <section className="space-y-3">
-          <h2 className="text-lg font-extrabold text-violeta">Club, cupones y puntos</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Club, cupones y puntos</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Kpi titulo="Socios del Club" valor={String(n(r.club.socios))} nota={`${n(r.club.whatsapp)} aceptan avisos por WhatsApp`} />
             <Kpi titulo="Descuento de socios" valor={gs(n(s.club))} nota="lo pagan las tiendas" />
@@ -190,7 +190,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Carritos</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Carritos</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi titulo="Conversión de carritos" valor={pct(n(c.comprados), n(c.creados))} nota={`${n(c.comprados)} comprados de ${n(c.creados)} armados`} />
           <Kpi titulo="Carritos abandonados" valor={String(n(c.abandonados))} nota={`${gs(n(c.valor_abandonado))} en prendas · ${pct(n(c.abandonados), cerrados)}`} />

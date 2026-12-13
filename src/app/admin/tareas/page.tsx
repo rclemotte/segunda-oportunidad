@@ -31,7 +31,7 @@ const ENTREGA: Record<string, string> = { escalada: 'Escalada a Pasamanos', recl
 function Bloque({ titulo, n, children, vacio }: { titulo: string; n: number; children: React.ReactNode; vacio: string }) {
   return (
     <section className="tarjeta p-4 text-sm">
-      <h2 className="mb-2 flex items-center gap-2 font-extrabold text-violeta">
+      <h2 className="mb-2 flex items-center gap-2 font-extrabold text-tinta">
         {titulo} <span className={`rounded-full px-2 text-xs ${n ? 'bg-alerta text-white' : 'bg-lavanda text-carbon-500'}`}>{n}</span>
       </h2>
       {n ? <div className="space-y-3">{children}</div> : <p className="text-carbon-500">{vacio}</p>}
@@ -50,7 +50,7 @@ export default async function TareasAdmin() {
   return (
     <div className="space-y-4">
       <div className="tarjeta p-5 text-sm text-carbon-500">
-        <h2 className="text-lg font-extrabold text-violeta">Tareas pendientes ({total})</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Tareas pendientes ({total})</h2>
         <p className="mt-1">Todo lo que espera una decisión de Pasamanos, en un solo lugar. Cuando lo resolvés, desaparece de acá.</p>
         {t.pagos > 0 && (
           <p className="mt-2">

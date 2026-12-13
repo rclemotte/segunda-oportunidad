@@ -130,7 +130,7 @@ export function TarjetaLogistica({
   return (
     <article className="tarjeta p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-extrabold text-violeta">
+        <h2 className="mr-auto font-extrabold text-tinta">
           Compra #{p.compra_numero} · {envio}
         </h2>
         <Etiqueta tono={e?.tono}>{e?.nombre ?? p.estado}</Etiqueta>
@@ -325,7 +325,7 @@ export function TarjetaLogistica({
             <div className="flex flex-wrap items-center gap-2">
               <p className="mr-auto text-sm font-bold text-violeta">4. Cuando el comprador lo reciba, aprobá la entrega (o esperá que lo confirme él, con el código o con la evidencia)</p>
               <button
-                className="btn-lima h-11 px-4 text-sm"
+                className="btn-acento h-11 px-4 text-sm"
                 disabled={pendiente}
                 onClick={() => {
                   if (!confirm('¿El comprador recibió el pedido? Se cierra el pedido y se libera el saldo del vendedor.')) return;

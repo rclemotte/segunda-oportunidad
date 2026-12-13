@@ -34,7 +34,7 @@ export function FormTarifas({ tramos, categorias }: { tramos: TramoPe[]; categor
 
   return (
     <section className="tarjeta space-y-4 p-5">
-      <h2 className="text-lg font-extrabold text-violeta">Tarifas por distancia (por calle)</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Tarifas por distancia (por calle)</h2>
       <p className="text-[13px] text-carbon-500">Hipótesis de trabajo: ajustalas con las pruebas reales. El precio queda fijo cuando la tienda genera el pago.</p>
       <div className="grid max-w-lg gap-2">
         {t.map((x, i) => (
@@ -48,7 +48,7 @@ export function FormTarifas({ tramos, categorias }: { tramos: TramoPe[]; categor
         ))}
         <button type="button" className="btn-secundario h-9 w-fit px-3 text-[13px]" onClick={() => setT([...t, { hasta_km: '', precio_gs: '' }])}><Plus className="h-4 w-4" /> Tramo</button>
       </div>
-      <h3 className="pt-2 font-extrabold text-violeta">Categorías que se aceptan</h3>
+      <h3 className="pt-2 font-extrabold text-tinta">Categorías que se aceptan</h3>
       <p className="text-[13px] text-carbon-500">Alto valor, restringidos y prohibidos no se pueden habilitar hasta tener seguro y procedimiento.</p>
       <div className="flex flex-wrap gap-2">
         {c.map((x, i) => {

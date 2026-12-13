@@ -60,11 +60,11 @@ export function FormMultiplica({ inicial, comision }: { inicial: DatosMultiplica
   return (
     <section className="tarjeta space-y-5 p-5">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lima">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
           <Layers className="h-6 w-6" />
         </span>
         <div className="flex-1">
-          <h2 className="text-lg font-extrabold text-violeta">Comprá más, ahorrá más</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Comprá más, ahorrá más</h2>
           <p className="text-sm text-carbon-500">
             Si te compran varias prendas en la misma compra, se ordenan de la más cara a la más barata: la primera va a precio normal y las siguientes con
             tu descuento. Además el comprador paga un solo envío.

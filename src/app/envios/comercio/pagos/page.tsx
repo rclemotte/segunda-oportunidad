@@ -31,7 +31,7 @@ export default async function PagosEnvios({ searchParams }: { searchParams: { nu
       <Titulo titulo="Pagos de envíos" subtitulo="Por transferencia, antes de que el envío entre a una ruta" volver="/envios/comercio/envios" />
       {searchParams.nuevo && <div className="mb-4"><Aviso tipo="ok">Listo. Transferí el monto exacto, poné la referencia en el concepto y subí el comprobante.</Aviso></div>}
       <section className="tarjeta mb-4 space-y-1 p-5 text-sm">
-        <h2 className="mb-1 font-extrabold text-violeta">Datos para transferir</h2>
+        <h2 className="mb-1 font-extrabold text-tinta">Datos para transferir</h2>
         {cuenta.length ? cuenta.map(([k, v]) => <p key={k}><span className="text-carbon-500">{k}:</span> <b>{v}</b></p>) : <p className="text-carbon-500">Escribinos para recibir los datos de la cuenta.</p>}
         <p className="pt-1 text-[12px] text-carbon-500">El pago se confirma cuando lo vemos acreditado en el banco, no solo con el comprobante.</p>
       </section>
@@ -39,7 +39,7 @@ export default async function PagosEnvios({ searchParams }: { searchParams: { nu
         {pagos.map((p) => {
           const suyos = envios.filter((e) => e.pago_id === p.id);
           return (
-            <div key={p.id} className={`tarjeta space-y-2 p-4 text-sm ${searchParams.nuevo === p.id ? 'ring-2 ring-lima' : ''}`}>
+            <div key={p.id} className={`tarjeta space-y-2 p-4 text-sm ${searchParams.nuevo === p.id ? 'ring-2 ring-lila' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-lg font-extrabold text-violeta">{gs(p.monto_gs)}</p>

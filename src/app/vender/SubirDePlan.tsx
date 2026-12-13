@@ -60,8 +60,8 @@ export function SubirDePlan({
   ];
 
   return (
-    <section className="mt-4 overflow-hidden rounded-[24px] border-2 border-lima bg-white shadow-tarjeta">
-      <div className="bg-lima px-5 py-3 text-violeta">
+    <section className="mt-4 overflow-hidden rounded-[24px] border-2 border-lila bg-white shadow-tarjeta">
+      <div className="bg-lila px-5 py-3 text-violeta">
         <p className="text-[12px] font-bold uppercase tracking-wide">Estás en el plan {actual.nombre}</p>
         <p className="text-lg font-extrabold leading-tight">{motivo}</p>
         {max > 0 && (

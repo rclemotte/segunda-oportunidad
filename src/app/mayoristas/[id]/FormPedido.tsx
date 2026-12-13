@@ -47,7 +47,7 @@ export function FormPedido({ producto: p, envioGs, departamentos }: { producto: 
 
   return (
     <section className="tarjeta space-y-4 p-5">
-      <h2 className="font-extrabold text-violeta">Vender este producto</h2>
+      <h2 className="font-extrabold text-tinta">Vender este producto</h2>
       {p.talles.length > 0 && (
         <div>
           <p className="etiqueta-campo">Talle</p>
@@ -92,7 +92,7 @@ export function FormPedido({ producto: p, envioGs, departamentos }: { producto: 
         <div className="flex justify-between text-lg font-extrabold text-ok"><dt>Tu ganancia</dt><dd>{gs(Math.max(0, ganancia))}</dd></div>
       </dl>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <button type="button" className="btn-lima h-12 w-full" onClick={enviar} disabled={pendiente}>
+      <button type="button" className="btn-acento h-12 w-full" onClick={enviar} disabled={pendiente}>
         {pendiente && <Loader2 className="h-5 w-5 animate-spin" />} Enviar pedido
       </button>
       <p className="text-[12px] text-carbon-500">Pasamanos entrega y cobra contra entrega. Tu ganancia pasa a tu saldo cuando el cliente recibe.</p>

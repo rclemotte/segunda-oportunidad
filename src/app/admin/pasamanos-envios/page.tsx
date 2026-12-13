@@ -74,7 +74,7 @@ export default async function PasamanosEnviosAdmin() {
 
       {ind && <IndicadoresPe i={ind as Indicadores} />}
 
-      <h2 className="text-lg font-extrabold text-violeta">Comercios</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Comercios</h2>
       <p className="-mt-3 text-sm text-carbon-500">Se registran solos en <b>pasamanos.com.py/envios</b>. Usan Pasamanos solo para enviar: no se les cobra comisión sobre sus ventas.</p>
       {comercios.length === 0 && <p className="tarjeta p-5 text-sm text-carbon-500">Todavía no se registró ningún comercio.</p>}
       <div className="grid gap-3 lg:grid-cols-2">
@@ -104,7 +104,7 @@ export default async function PasamanosEnviosAdmin() {
               <p className="text-[12px] text-carbon-500">Pidió el alta el {fecha(c.creado_en)}</p>
               {c.motivo && <p className="text-[12px] text-error">Motivo: {c.motivo}</p>}
               <div className="flex flex-wrap gap-2 pt-1">
-                {c.estado !== 'aprobado' && <BotonAccion accion={revisarComercio} args={[c.id, 'aprobado']} texto="Aprobar" clase="btn-lima h-9 px-4 text-[13px]" confirmar={`¿Aprobar a ${c.nombre}?`} />}
+                {c.estado !== 'aprobado' && <BotonAccion accion={revisarComercio} args={[c.id, 'aprobado']} texto="Aprobar" clase="btn-acento h-9 px-4 text-[13px]" confirmar={`¿Aprobar a ${c.nombre}?`} />}
                 {c.estado === 'pendiente' && <BotonAccion accion={revisarComercio} args={[c.id, 'rechazado']} texto="Pedir correcciones" clase="btn-secundario h-9 px-3 text-[13px]" pedirTexto="¿Qué tiene que corregir?" />}
                 {c.estado === 'aprobado' && <BotonAccion accion={revisarComercio} args={[c.id, 'suspendido']} texto="Suspender" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Motivo de la suspensión" />}
               </div>
@@ -120,7 +120,7 @@ export default async function PasamanosEnviosAdmin() {
 function IndicadoresPe({ i }: { i: Indicadores }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-extrabold text-violeta">Últimos {i.dias} días</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Últimos {i.dias} días</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi titulo="Entregas logradas" valor={i.tasa_entrega == null ? '—' : `${i.tasa_entrega}%`} nota={`${i.entregados} entregados · ${i.fallidos} fallidos o devueltos`} />
         <Kpi titulo="Rutas terminadas" valor={String(i.rutas)} nota={`${i.km_promedio} km promedio · ${i.minutos_aceptacion} min hasta que un conductor la toma`} />

@@ -17,7 +17,7 @@ export default async function EditarProductoMayorista({ params }: { params: { id
   return (
     <div className="space-y-4">
       <Link href="/admin/mayoristas" className="text-sm font-bold text-violeta">← Mayoristas</Link>
-      <h2 className="text-xl font-extrabold text-violeta">Editar producto mayorista</h2>
+      <h2 className="text-xl font-extrabold text-tinta">Editar producto mayorista</h2>
       <FormProducto usuarioId={user.id} inicial={p as ProductoMayorista} costo={costo ?? undefined} proveedores={provs ?? []} />
     </div>
   );

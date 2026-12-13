@@ -27,7 +27,7 @@ export default async function EnviosAdmin() {
   return (
     <div className="space-y-4">
       <div className="tarjeta p-5 text-sm text-carbon-500">
-        <h2 className="text-lg font-extrabold text-violeta">Formas de envío</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Formas de envío</h2>
         <p className="mt-1">
           El precio es por paquete: si una compra tiene prendas de dos vendedores, se cobran dos envíos. Los cambios valen para las compras nuevas; las ya hechas
           no cambian. Moto Bolt y Uber Envíos no tienen precio fijo: el comprador le paga al motorista.
@@ -46,10 +46,10 @@ export default async function EnviosAdmin() {
           <form key={t.codigo} action={guardarTarifa} className={`tarjeta space-y-3 p-5 text-sm ${t.activo ? '' : 'opacity-70'}`}>
             <input type="hidden" name="codigo" value={t.codigo} />
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-violeta">
+              <h3 className="font-extrabold text-tinta">
                 {t.nombre}
                 {t.aliado === 'multienvios' && (
-                  <span className="ml-2 rounded-full bg-lima px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">Aliado</span>
+                  <span className="ml-2 rounded-full bg-lila px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">Aliado</span>
                 )}
               </h3>
               <span className="text-[12px] text-carbon-500">

@@ -30,16 +30,16 @@ export function ModuloMultiplica({
   return (
     <section className="overflow-hidden rounded-2xl border-2 border-violeta/15 bg-white">
       <div className="flex items-center gap-2 bg-violeta px-4 py-2.5 text-white">
-        <Layers className="h-5 w-5 text-lima" />
+        <Layers className="h-5 w-5 text-lila" />
         <p className="font-extrabold">¡Comprá más y ahorrá más!</p>
-        <span className="ml-auto rounded-full bg-lima px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violeta">Pasamanos Multiplica</span>
+        <span className="ml-auto rounded-full bg-lila px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violeta">Pasamanos Multiplica</span>
       </div>
       <div className="space-y-2 p-4">
         <ul className="space-y-1.5">
           {filas.map((f) => (
             <li key={f.texto} className="flex items-center justify-between text-[14px]">
               <span className="text-carbon">{f.texto}</span>
-              <span className="rounded-full bg-lima px-2.5 py-0.5 text-[13px] font-extrabold text-violeta">
+              <span className="rounded-full bg-lila px-2.5 py-0.5 text-[13px] font-extrabold text-violeta">
                 {f.extra > 0 ? `hasta ${f.pct + f.extra}% OFF` : `${f.pct}% OFF`}
               </span>
             </li>

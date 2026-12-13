@@ -18,7 +18,7 @@ export function FormNueva({ email }: { email: string }) {
     <div className="contenedor flex max-w-md flex-col items-center pt-8 md:pt-14">
       <Logo />
       <div className="tarjeta mt-6 w-full p-6">
-        <h1 className="text-2xl font-extrabold text-violeta">Nueva contraseña</h1>
+        <h1 className="text-2xl font-extrabold text-tinta">Nueva contraseña</h1>
         <p className="mb-5 text-sm text-carbon-500">Para la cuenta {email}.</p>
         <form action={enviar} className="space-y-3">
           <input type="email" name="email" value={email} autoComplete="username" readOnly hidden />

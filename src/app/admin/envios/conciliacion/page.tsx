@@ -58,7 +58,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: { d
   return (
     <div className="space-y-4">
       <div className="tarjeta p-5 text-sm text-carbon-500">
-        <h2 className="text-lg font-extrabold text-violeta">Conciliación con Multienvíos</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Conciliación con Multienvíos</h2>
         <p className="mt-1">
           Cargá cada factura de Multienvíos (con o sin detalle) y la app la cruza con los envíos que salieron en ese período: avisa si cobran un envío que no existe, uno
           dos veces, un monto distinto al acordado o si falta facturar alguno. Cuando la pagues, marcala pagada con la referencia.
@@ -79,12 +79,12 @@ export default async function Conciliacion({ searchParams }: { searchParams: { d
       </div>
 
       <section className="tarjeta space-y-3 p-5">
-        <h3 className="font-extrabold text-violeta">Cargar factura</h3>
+        <h3 className="font-extrabold text-tinta">Cargar factura</h3>
         <CargarFactura desde={desde} hasta={hasta} />
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-extrabold text-violeta">Facturas</h3>
+        <h3 className="font-extrabold text-tinta">Facturas</h3>
         {!facturas.length && <p className="text-sm text-carbon-500">Todavía no cargaste facturas.</p>}
         {facturas.map((f) => {
           const d = f.diferencias ?? {};
@@ -120,7 +120,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: { d
       </section>
 
       <section>
-        <h3 className="mb-2 font-extrabold text-violeta">Envíos del período</h3>
+        <h3 className="mb-2 font-extrabold text-tinta">Envíos del período</h3>
         <div className="tarjeta overflow-x-auto p-2">
           <table className="w-full min-w-[640px] text-sm">
             <thead>

@@ -67,7 +67,7 @@ export function Inventario({ loteId, items, total, netoLote }: { loteId: string;
     <section className="space-y-3">
       <div className="tarjeta space-y-3 p-5 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-violeta">Inventario · {total.toLocaleString('es-PY')} variantes</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Inventario · {total.toLocaleString('es-PY')} variantes</h2>
           <a href="/proveedor/plantilla" className="btn-secundario h-10 px-3 text-[13px]"><Download className="h-4 w-4" /> Bajar plantilla</a>
         </div>
         <p className="text-carbon-500">

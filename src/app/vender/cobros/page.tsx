@@ -47,7 +47,7 @@ export default async function MisCobros() {
         )}
       </section>
 
-      <h2 className="mb-2 mt-6 font-extrabold text-violeta">Ventas</h2>
+      <h2 className="mb-2 mt-6 font-extrabold text-tinta">Ventas</h2>
       {!ventas.length && <Vacio icono={Wallet} titulo="Todavía no hay ventas cobradas" texto="Cuando vendas, acá ves en qué paso está cada cobro." />}
       <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
         {ventas.map((v) => (
@@ -69,7 +69,7 @@ export default async function MisCobros() {
 
       {!!liqs?.length && (
         <>
-          <h2 className="mb-2 mt-6 font-extrabold text-violeta">Transferencias recibidas</h2>
+          <h2 className="mb-2 mt-6 font-extrabold text-tinta">Transferencias recibidas</h2>
           <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
             {liqs.map((l) => (
               <li key={l.id} className="flex justify-between py-3">

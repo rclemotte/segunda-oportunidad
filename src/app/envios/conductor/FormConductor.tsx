@@ -51,7 +51,7 @@ export function FormConductor({ inicial, emailCuenta }: { inicial: Conductor | n
 
   return (
     <form onSubmit={enviar} className={inicial ? 'space-y-4' : 'tarjeta space-y-4 p-5'}>
-      {!inicial && <h2 className="text-lg font-extrabold text-violeta">Tus datos</h2>}
+      {!inicial && <h2 className="text-lg font-extrabold text-tinta">Tus datos</h2>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label><span className="etiqueta-campo">Nombre *</span><input className="campo" required maxLength={60} {...campo('nombre')} /></label>
         <label><span className="etiqueta-campo">Apellido *</span><input className="campo" required maxLength={60} {...campo('apellido')} /></label>
