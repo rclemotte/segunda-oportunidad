@@ -74,7 +74,7 @@ export function TarjetaCampana({
           </>
         )}
         {['activa', 'programada'].includes(c.estado) && <BotonAccion accion={pausarAdmin} args={[c.id]} texto="Pausar" clase="btn-secundario h-9 px-3 text-[13px]" confirmar="¿Pausar esta campaña?" />}
-        {c.estado === 'pausada' && <BotonAccion accion={reanudarAdmin} args={[c.id]} texto="Reanudar" clase="btn-secundario h-9 px-3 text-[13px]" />}
+        {c.estado === 'pausada' && !c.revision_denuncias && <BotonAccion accion={reanudarAdmin} args={[c.id]} texto="Reanudar" clase="btn-secundario h-9 px-3 text-[13px]" />}
         {['activa', 'programada', 'pausada'].includes(c.estado) && (
           <>
             <BotonAccion accion={suspenderCampana} args={[c.id, 'no']} texto="Suspender y devolver" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Motivo (sin culpa del anunciante: se le devuelven los días sin usar)" />

@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { BarChart3, CalendarRange, Megaphone, Plus, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import { obtenerSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
-import { ESTADOS_ANUNCIANTE, ESTADOS_CAMPANA, type Anunciante, type Campana, type Espacio } from '@/lib/ads';
+import { ESTADOS_ANUNCIANTE, ESTADOS_CAMPANA, TIPOS_FINANCIEROS, hoyPy, type Anunciante, type Campana, type Espacio, type Paquete } from '@/lib/ads';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormAnunciante } from './FormAnunciante';
+import { Paquetes } from './Paquetes';
 
 export const metadata = { title: 'Pasamanos Ads · Anunciá en Pasamanos' };
 
@@ -18,6 +19,8 @@ export default async function Anunciar() {
 
   let anunciante: Anunciante | null = null;
   let campanas: Campana[] = [];
+  let paquetes: Paquete[] = [];
+  let abiertos: string[] = [];
   let esVendedor = false;
   let esProveedor = false;
   let telefono = perfil?.telefono ?? '';
@@ -45,6 +48,16 @@ export default async function Anunciar() {
     if (anunciante) {
       const { data: cs } = await supabase.from('ads_campanas').select('*').eq('anunciante_id', anunciante.id).order('creado_en', { ascending: false });
       campanas = (cs ?? []) as Campana[];
+      if (anunciante.estado === 'aprobado') {
+        const financiero = TIPOS_FINANCIEROS.includes(anunciante.tipo);
+        const externo = !['vendedor', 'mayorista'].includes(anunciante.tipo);
+        const [{ data: pq }, { data: sl }] = await Promise.all([
+          supabase.from('ads_paquetes').select('*').eq('activo', true).order('orden'),
+          supabase.from('ads_paquete_solicitudes').select('paquete_id, estado').eq('anunciante_id', anunciante.id).in('estado', ['pendiente', 'en_conversacion']),
+        ]);
+        paquetes = ((pq ?? []) as Paquete[]).filter((p) => p.para === 'todos' || (p.para === 'externos' && externo) || (p.para === 'financieros' && financiero));
+        abiertos = (sl ?? []).map((x) => x.paquete_id as string);
+      }
     }
   }
   const descPlan = plan === 'emprende' ? ajustes.ads_desc_emprende_pct ?? 10 : plan === 'pro' || plan === 'business' ? ajustes.ads_desc_pro_pct ?? 20 : 0;
@@ -83,6 +96,11 @@ export default async function Anunciar() {
             <h2 className="text-lg font-extrabold text-tinta">Mis campañas</h2>
             <Link href="/anunciar/nueva" className="btn-acento h-11 px-4 text-sm"><Plus className="h-4 w-4" /> Nueva campaña</Link>
           </div>
+          {TIPOS_FINANCIEROS.includes(anunciante.tipo) && !anunciante.autorizacion_verificada && (
+            <Aviso tipo="alerta" titulo="Falta verificar tu autorización">
+              Para publicar como banco, cooperativa o aseguradora necesitamos el número de autorización de tu organismo de control (BCP, INCOOP o Superintendencia de Seguros). Escribinos para cargarlo.
+            </Aviso>
+          )}
           {descPlan > 0 && <Aviso tipo="protegido">Por tu plan tenés <b>{descPlan}% de descuento</b> en todas tus campañas.</Aviso>}
           {campanas.length === 0 && <p className="tarjeta p-5 text-sm text-carbon-500">Todavía no creaste ninguna campaña.</p>}
           <div className="grid gap-3 md:grid-cols-2">
@@ -101,6 +119,14 @@ export default async function Anunciar() {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {paquetes.length > 0 && (
+        <section className="mb-5 space-y-3">
+          <h2 className="text-lg font-extrabold text-tinta">Paquetes para empresas</h2>
+          <p className="text-[13px] text-carbon-500">Combinaciones de espacios por más tiempo. Pedí una propuesta y te contactamos para ajustarla a tu marca.</p>
+          <Paquetes paquetes={paquetes} abiertos={abiertos} hoy={hoyPy()} />
         </section>
       )}
 

@@ -42,7 +42,10 @@ export function BannerAds({ items, alto = 'principal' }: { items: ItemAnuncio[];
         <Link href={urlClic(a.pieza_id, a.enlace)} prefetch={false} className={clase}>{imagen}</Link>
       )}
       <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
-        <Patrocinado />
+        <span className="flex items-center gap-2">
+          <Patrocinado />
+          <Link href={`/anuncios/${a.pieza_id}`} prefetch={false} className="text-[11px] font-semibold text-carbon-500 underline">¿Por qué veo esto?</Link>
+        </span>
         {items.length > 1 && (
           <span className="flex gap-1.5">
             {items.map((x, k) => (

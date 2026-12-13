@@ -106,3 +106,16 @@ export async function renovarCampana(id: string, desde: string, acepta: boolean)
   if (error) return { error: error.message };
   return { id: data as string };
 }
+
+export async function solicitarPaquete(paquete: string, desde: string, presupuesto: number, mensaje: string): Promise<{ error?: string; numero?: number }> {
+  const { supabase } = await requerirSesion('/anunciar');
+  const { data, error } = await supabase.rpc('ads_solicitar_paquete', {
+    p_paquete: paquete,
+    p_desde: /^\d{4}-\d{2}-\d{2}$/.test(desde) ? desde : null,
+    p_presupuesto: Math.max(0, Math.round(presupuesto || 0)),
+    p_mensaje: mensaje.slice(0, 1000),
+  });
+  refrescar();
+  if (error) return { error: error.message };
+  return { numero: data as number };
+}

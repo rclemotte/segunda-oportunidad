@@ -106,3 +106,40 @@ export async function anularReembolso(id: string) {
   refrescar();
   return { error: error?.message };
 }
+
+/* ---------- Tanda 5 (0067): denuncias, paquetes y aliados financieros ---------- */
+
+export async function descartarDenuncias(campana: string, nota?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('ads_resolver_denuncias', { p_campana: campana, p_aceptar: false, p_nota: nota ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function aceptarDenuncias(campana: string, nota?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('ads_resolver_denuncias', { p_campana: campana, p_aceptar: true, p_nota: nota ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function guardarPaquete(id: string | null, p: Record<string, unknown>) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('ads_guardar_paquete', { p_id: id, p });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function gestionarSolicitud(id: string, estado: string, nota?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('ads_gestionar_solicitud', { p_id: id, p_estado: estado, p_nota: nota ?? null });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function autorizarFinanciero(anunciante: string, p: Record<string, unknown>) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('ads_autorizar_financiero', { p_anunciante: anunciante, p });
+  refrescar();
+  return { error: error?.message };
+}

@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: { id: string } }) {
   return { title: p ? `${p.titulo} · ${gs(p.precio_gs)}` : 'Prenda' };
 }
 
-export default async function PaginaPrenda({ params }: { params: { id: string } }) {
+export default async function PaginaPrenda({ params, searchParams }: { params: { id: string }; searchParams: { ad?: string } }) {
   const prenda = await cargar(params.id);
   if (!prenda) notFound();
 
@@ -122,8 +122,17 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
     vendedor_alias: prenda.vendedor_alias ?? NOMBRE_TIENDA_OCULTO,
   };
 
+  // Se llega desde un anuncio (0067): se aclara que fue patrocinado y se puede ver/denunciar el anuncio
+  const piezaAd = searchParams.ad && /^[0-9a-f-]{36}$/i.test(searchParams.ad) ? searchParams.ad : null;
+
   return (
     <div className="contenedor pt-4 md:pt-8">
+      {piezaAd && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-lila/50 px-3 py-2 text-[13px]">
+          <span className="flex items-center gap-2"><Patrocinado /> Llegaste desde un anuncio</span>
+          <Link href={`/anuncios/${piezaAd}`} prefetch={false} className="font-bold text-violeta underline">Sobre este anuncio</Link>
+        </div>
+      )}
       <div className="md:hidden">
         <Titulo titulo="" volver="/buscar" />
       </div>
