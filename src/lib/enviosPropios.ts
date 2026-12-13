@@ -335,3 +335,128 @@ export function mensajesTienda(e: Pick<EnvioPe, 'dest_nombre' | 'codigo' | 'reti
     { id: 'incidencia', texto: 'Avisar un problema', msg: `Hola, ${nombre}. Te escribimos de ${comercio} por tu envío ${e.codigo}: ` },
   ];
 }
+
+// ── Tanda 3 (0060): bloques horarios y rutas ──
+
+export type BloquePe = {
+  codigo: string;
+  nombre: string;
+  orden: number;
+  retiro_desde: string;
+  retiro_hasta: string;
+  entrega_desde: string;
+  entrega_hasta: string;
+  corte: string;
+  corte_dia_anterior: boolean;
+  activo: boolean;
+};
+
+export type EstadoRutaPe = 'en_revision' | 'publicada' | 'asignada' | 'en_curso' | 'finalizada' | 'cancelada';
+export const ESTADOS_RUTA_PE: Record<EstadoRutaPe, { nombre: string; tono: Tono }> = {
+  en_revision: { nombre: 'Para revisar', tono: 'alerta' },
+  publicada: { nombre: 'Buscando conductor', tono: 'violeta' },
+  asignada: { nombre: 'Con conductor', tono: 'ok' },
+  en_curso: { nombre: 'En curso', tono: 'ok' },
+  finalizada: { nombre: 'Finalizada', tono: 'gris' },
+  cancelada: { nombre: 'Cancelada', tono: 'gris' },
+};
+
+export type RutaPe = {
+  id: string;
+  codigo: string;
+  fecha: string;
+  bloque: string;
+  estado: EstadoRutaPe;
+  zona: string;
+  paquetes: number;
+  paradas: number;
+  km: number;
+  minutos: number;
+  peso_kg: number;
+  volumen_l: number;
+  valor_gs: number;
+  valor_max_paquete_gs: number;
+  tipo_minimo: string | null;
+  distancia_fuente: 'ors' | 'estimada';
+  ingreso_gs: number;
+  pago_conductor_gs: number;
+  pago_ajustado: boolean;
+  contribucion_gs: number;
+  contribucion_obj_gs: number;
+  motivo_revision: string | null;
+  conductor_id: string | null;
+  vehiculo_id: string | null;
+  publicada_en: string | null;
+  aceptada_en: string | null;
+  motivo_cancelacion: string | null;
+  prueba: boolean;
+  creado_en: string;
+};
+
+export type ParadaPe = {
+  id: string;
+  ruta_id: string;
+  orden: number;
+  tipo: 'retiro' | 'entrega';
+  envio_id: string;
+  lat: number;
+  lng: number;
+  direccion: string;
+  ciudad: string;
+};
+
+/** Ruta publicada que ve un conductor (sin datos del destinatario). */
+export type RutaDisponible = {
+  id: string;
+  codigo: string;
+  fecha: string;
+  bloque: string;
+  retiro_desde: string;
+  retiro_hasta: string;
+  entrega_hasta: string;
+  zona: string;
+  paquetes: number;
+  paradas: number;
+  km: number;
+  minutos: number;
+  volumen_l: number;
+  peso_kg: number;
+  pago_conductor_gs: number;
+  tipo_minimo: string | null;
+  prueba: boolean;
+  primer_retiro: string | null;
+  vehiculos: { id: string; nombre: string; motivo: string | null }[];
+};
+
+export type ParadaConductor = {
+  orden: number;
+  tipo: 'retiro' | 'entrega';
+  codigo: string;
+  lat: number;
+  lng: number;
+  direccion: string;
+  ciudad: string;
+  nombre: string;
+  referencia: string;
+  fragil: boolean;
+  peso_kg: number;
+};
+
+export type MiRuta = Omit<RutaDisponible, 'vehiculos' | 'primer_retiro' | 'volumen_l' | 'peso_kg' | 'tipo_minimo'> & {
+  estado: EstadoRutaPe;
+  entrega_desde: string;
+  vehiculo: string | null;
+  lista: ParadaConductor[];
+};
+
+/** "08:00:00" → "08:00" */
+export function hora(t: string | null | undefined) {
+  return (t ?? '').slice(0, 5);
+}
+
+/** Minutos → "3 h 20 min" */
+export function duracion(min: number) {
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
+}

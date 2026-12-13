@@ -92,3 +92,36 @@ export async function guardarTarifas(tramos: { hasta_km: number; precio_gs: numb
   refrescar();
   return { error: error?.message };
 }
+
+// ── Rutas (0060) ──
+
+export async function armarRutas(fecha: string, bloque: string) {
+  const { supabase } = await requerirAdmin();
+  const { data, error } = await supabase.rpc('pe_armar_rutas', { p_fecha: fecha, p_bloque: bloque });
+  refrescar();
+  if (error) return { error: error.message };
+  return { error: data === 0 ? 'No hay envíos pagados sin ruta para ese día y bloque.' : undefined };
+}
+
+/** Publica una ruta en revisión. Si se escribe un monto, fija el pago al conductor. */
+export async function publicarRuta(id: string, pago?: string) {
+  const { supabase } = await requerirAdmin();
+  const monto = parseGs(pago ?? '');
+  const { error } = await supabase.rpc('pe_publicar_ruta', { p_ruta: id, p_pago: monto > 0 ? monto : null });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function desarmarRuta(id: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_desarmar_ruta', { p_ruta: id, p_motivo: motivo ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function quitarConductor(id: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_soltar_ruta', { p_ruta: id, p_motivo: motivo ?? '' });
+  refrescar();
+  return { error: error?.message };
+}

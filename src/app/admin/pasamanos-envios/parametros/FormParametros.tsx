@@ -23,6 +23,10 @@ const AJUSTES: { k: string; n: string; ayuda: string }[] = [
   { k: 'pe_cotizacion_horas', n: 'La cotización vale (horas)', ayuda: 'Después hay que recotizar antes de pagar.' },
   { k: 'pe_pago_horas', n: 'Plazo para transferir (horas)', ayuda: 'Si no llega, el pago se anula solo.' },
   { k: 'pe_factor_estimado', n: 'Factor sin OpenRouteService', ayuda: 'Línea recta × este número cuando no hay clave o el servicio no responde.' },
+  { k: 'pe_max_entregas_ruta', n: 'Entregas máximas por ruta', ayuda: 'Al armar rutas no se pasa de este número.' },
+  { k: 'pe_velocidad_kmh', n: 'Velocidad promedio (km/h)', ayuda: 'Para estimar cuánto dura una ruta en la ciudad.' },
+  { k: 'pe_minutos_parada', n: 'Minutos por parada', ayuda: 'Estacionar, entregar y confirmar.' },
+  { k: 'pe_liberar_horas', n: 'Soltar una ruta hasta (horas antes)', ayuda: 'Después, el conductor tiene que avisar por WhatsApp.' },
 ];
 
 export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }: { ajustes: Ajustes; niveles: Nivel[]; tipos: TipoVehiculo[]; zonas: Zona[]; departamentos: string[] }) {
