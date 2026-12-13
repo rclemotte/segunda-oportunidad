@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, Circle, Loader2, Send } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { solicitarClub } from './actions';
+import { CampoRuc } from '@/components/ui/CampoRuc';
+import { validarRuc } from '@/lib/ruc';
 
 export type Requisitos = {
   plan_profesional?: boolean;
@@ -36,6 +38,7 @@ export function FormSolicitud({ requisitos: r, inicial }: { requisitos: Requisit
     { ok: (r.reclamos_abiertos ?? 0) === 0, texto: (r.reclamos_abiertos ?? 0) === 0 ? 'Sin reclamos abiertos' : `${r.reclamos_abiertos} reclamos abiertos`, obligatorio: false },
   ];
   const listo = items.filter((i) => i.obligatorio).every((i) => i.ok);
+  const rucOk = validarRuc(ruc).ok;
 
   return (
     <section className="tarjeta space-y-4 p-5">
@@ -52,11 +55,8 @@ export function FormSolicitud({ requisitos: r, inicial }: { requisitos: Requisit
           </li>
         ))}
       </ul>
-      <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
-        <label>
-          <span className="etiqueta-campo">RUC</span>
-          <input className="campo" value={ruc} onChange={(e) => setRuc(e.target.value.replace(/[^\d-]/g, '').slice(0, 11))} placeholder="1234567-8" inputMode="numeric" />
-        </label>
+      <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
+        <CampoRuc valor={ruc} onChange={setRuc} />
         <label>
           <span className="etiqueta-campo">Razón social o nombre comercial</span>
           <input className="campo" value={razon} onChange={(e) => setRazon(e.target.value.slice(0, 100))} placeholder="Mi Tienda S.A." />
@@ -79,7 +79,7 @@ export function FormSolicitud({ requisitos: r, inicial }: { requisitos: Requisit
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button
         className="btn-primario w-full"
-        disabled={pendiente || !listo || !acepta}
+        disabled={pendiente || !listo || !acepta || !rucOk}
         onClick={() =>
           start(async () => {
             setError('');

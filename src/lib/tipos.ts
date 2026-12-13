@@ -71,6 +71,9 @@ export type Tienda = {
   creado_en: string;
   slug: string;
   descripcion: string;
+  /** Fotos que sube el vendedor (0068), rutas del bucket `prendas` */
+  foto_perfil?: string | null;
+  foto_portada?: string | null;
   /** Pasamanos Ads (0065): tienda destacada pagada */
   patrocinada?: boolean;
   campana_id?: string;

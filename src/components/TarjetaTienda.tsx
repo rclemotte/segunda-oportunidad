@@ -3,6 +3,7 @@ import { urlFoto } from '@/lib/storage';
 import { BadgeCheck, MapPin, Store } from 'lucide-react';
 import type { Tienda } from '@/lib/tipos';
 import { SelloClub } from './SelloClub';
+import { AvatarTienda } from './AvatarTienda';
 import { Patrocinado } from './ads/Patrocinado';
 import { Impresion } from './ads/Impresion';
 import { urlClic } from '@/lib/anunciosVistos';
@@ -15,9 +16,7 @@ export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
       className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40"
     >
       {tienda.patrocinada && <Impresion pieza={tienda.pieza_id} campana={tienda.campana_id} />}
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lg font-extrabold uppercase text-lila">
-        {tienda.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
-      </span>
+      <AvatarTienda alias={tienda.alias} foto={tienda.foto_perfil} className="h-12 w-12 rounded-2xl bg-violeta text-lg text-lila" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1 truncate font-bold text-violeta">
           {tienda.alias}
@@ -59,7 +58,9 @@ export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrin
             <div className="relative grid h-32 grid-cols-3 gap-0.5 bg-lavanda">
               {t.patrocinada && <Patrocinado blanca className="absolute right-2 top-2 z-10" />}
               {t.patrocinada && <Impresion pieza={t.pieza_id} campana={t.campana_id} />}
-              {fotos.map((f, k) =>
+              {t.foto_portada ? (
+                <img src={urlFoto(t.foto_portada)} alt="" loading="lazy" className="col-span-3 h-full w-full object-cover" />
+              ) : fotos.map((f, k) =>
                 f ? (
                   <img key={k} src={urlFoto(f)} alt="" loading="lazy" className="h-full w-full object-cover" />
                 ) : (
@@ -70,9 +71,7 @@ export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrin
               )}
             </div>
             <div className="relative px-4 pb-4 pt-7">
-              <span className="absolute -top-6 left-4 grid h-12 w-12 place-items-center rounded-2xl border-4 border-white bg-violeta text-lg font-extrabold uppercase text-lila">
-                {t.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
-              </span>
+              <AvatarTienda alias={t.alias} foto={t.foto_perfil} className="absolute -top-6 left-4 h-12 w-12 rounded-2xl border-4 border-white bg-violeta text-lg text-lila" />
               <p className="flex items-center gap-1 truncate font-bold text-violeta">
                 {t.alias}
                 {t.verificada && <BadgeCheck className="h-4 w-4 shrink-0 text-ok" aria-label="Vendedor verificado" />}
