@@ -1,0 +1,61 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import { Aviso } from '@/components/ui/Aviso';
+import { guardarParametros } from '../actions';
+
+const CAMPOS: { k: string; n: string; ayuda: string }[] = [
+  { k: 'ads_desc_emprende_pct', n: 'Descuento plan Habitual (%)', ayuda: 'Sobre el precio de cada campaña.' },
+  { k: 'ads_desc_pro_pct', n: 'Descuento plan Profesional (%)', ayuda: 'También para Business.' },
+  { k: 'ads_reserva_pago_horas', n: 'Reserva esperando el pago (horas)', ayuda: 'Después el lugar se libera.' },
+  { k: 'ads_max_dias', n: 'Duración máxima (días)', ayuda: 'De una campaña.' },
+  { k: 'ads_anticipacion_max_dias', n: 'Reservar hasta (días adelante)', ayuda: '' },
+  { k: 'ads_patrocinados_cada', n: 'Un patrocinado cada (productos)', ayuda: 'En portada, Explorar y búsqueda. Se aplica cuando se muestren (tanda 3).' },
+  { k: 'ads_frecuencia_dia', n: 'Veces por día por persona', ayuda: 'Que la misma persona vea el mismo anuncio (tanda 3).' },
+  { k: 'ads_aviso_renovar_dias', n: 'Avisar renovación (días antes)', ayuda: 'Las renovaciones no son automáticas (tanda 2).' },
+];
+
+export function FormParametros({ ajustes }: { ajustes: Record<string, number> }) {
+  const router = useRouter();
+  const [a, setA] = useState(ajustes);
+  const [error, setError] = useState('');
+  const [ok, setOk] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+
+  async function guardar() {
+    setError('');
+    setOk(false);
+    setGuardando(true);
+    const r = await guardarParametros(a);
+    setGuardando(false);
+    if (r.error) return setError(r.error);
+    setOk(true);
+    router.refresh();
+  }
+
+  return (
+    <section className="tarjeta space-y-4 p-5">
+      <label className="flex items-start gap-2 rounded-2xl bg-lavanda/50 p-3 text-sm">
+        <input type="checkbox" className="mt-1" checked={(a.ads_activo ?? 1) !== 0} onChange={(e) => setA({ ...a, ads_activo: e.target.checked ? 1 : 0 })} />
+        <span><b>Pasamanos Ads activo</b>: si lo apagás, nadie puede crear ni enviar campañas nuevas. Lo ya contratado sigue.</span>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {CAMPOS.map((x) => (
+          <label key={x.k}>
+            <span className="etiqueta-campo">{x.n}</span>
+            <input className="campo" inputMode="numeric" defaultValue={a[x.k] ?? 0} onChange={(e) => setA({ ...a, [x.k]: Number(e.target.value.replace(/[^\d.]/g, '')) || 0 })} />
+            <span className="text-[11px] text-carbon-500">{x.ayuda}</span>
+          </label>
+        ))}
+      </div>
+      <Aviso tipo="info">CPM y CPC están preparados pero apagados: por ahora todas las campañas se cobran por duración.</Aviso>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {ok && <Aviso tipo="ok">Guardado.</Aviso>}
+      <button className="btn-primario h-11 px-8" onClick={guardar} disabled={guardando}>
+        {guardando ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Guardar'}
+      </button>
+    </section>
+  );
+}
