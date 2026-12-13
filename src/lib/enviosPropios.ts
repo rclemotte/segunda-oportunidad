@@ -285,6 +285,10 @@ export type EnvioPe = {
   motivo_cancelacion: string | null;
   token: string;
   prueba: boolean;
+  ruta_id?: string | null;
+  motivo_fallida?: string | null;
+  entregado_en?: string | null;
+  intentos_codigo?: number;
   creado_en: string;
 };
 
@@ -391,6 +395,11 @@ export type RutaPe = {
   motivo_cancelacion: string | null;
   prueba: boolean;
   creado_en: string;
+  iniciada_en?: string | null;
+  finalizada_en?: string | null;
+  ultima_lat?: number | null;
+  ultima_lng?: number | null;
+  ultima_pos_en?: string | null;
 };
 
 export type ParadaPe = {
@@ -403,6 +412,8 @@ export type ParadaPe = {
   lng: number;
   direccion: string;
   ciudad: string;
+  estado?: 'pendiente' | 'hecha' | 'fallida' | 'devuelta' | 'no_retirado';
+  hecha_en?: string | null;
 };
 
 /** Ruta publicada que ve un conductor (sin datos del destinatario). */
@@ -431,6 +442,12 @@ export type RutaDisponible = {
 export type ParadaConductor = {
   orden: number;
   tipo: 'retiro' | 'entrega';
+  envio_id?: string;
+  estado?: 'pendiente' | 'hecha' | 'fallida' | 'devuelta' | 'no_retirado';
+  envio_estado?: EstadoEnvioPe;
+  telefono?: string | null;
+  disponibilidad?: string;
+  contenido?: string;
   codigo: string;
   lat: number;
   lng: number;
@@ -446,6 +463,7 @@ export type MiRuta = Omit<RutaDisponible, 'vehiculos' | 'primer_retiro' | 'volum
   estado: EstadoRutaPe;
   entrega_desde: string;
   vehiculo: string | null;
+  iniciada_en?: string | null;
   lista: ParadaConductor[];
 };
 

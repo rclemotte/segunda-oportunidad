@@ -125,3 +125,10 @@ export async function quitarConductor(id: string, motivo?: string) {
   refrescar();
   return { error: error?.message };
 }
+
+export async function desbloquearCodigo(envio: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_desbloquear_codigo', { p_envio: envio });
+  refrescar();
+  return { error: error?.message };
+}

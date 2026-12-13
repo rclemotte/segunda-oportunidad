@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { FileSpreadsheet, Plus, Wallet } from 'lucide-react';
+import { FileSpreadsheet, Plus, Wallet, Printer } from 'lucide-react';
 import type { EnvioPe } from '@/lib/enviosPropios';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
@@ -25,11 +25,15 @@ export default async function MisEnvios({ searchParams }: { searchParams: { ver?
     ajustesPe(supabase),
   ]);
   const envios = (data ?? []) as EnvioPe[];
+  const paraEtiquetar = envios.filter((e) => ['pagado', 'en_ruta'].includes(e.estado)).map((e) => e.id);
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo titulo="Mis envíos" subtitulo={comercio.nombre} volver="/envios/comercio" />
         <div className="flex flex-wrap gap-2">
+          {paraEtiquetar.length > 0 && (
+            <a href={`/api/etiqueta-pe/${paraEtiquetar.join(',')}`} target="_blank" rel="noreferrer" className="btn-secundario h-11 px-4 text-sm"><Printer className="h-4 w-4" /> Etiquetas ({paraEtiquetar.length})</a>
+          )}
           <Link href="/envios/comercio/pagos" className="btn-secundario h-11 px-4 text-sm"><Wallet className="h-4 w-4" /> Pagos</Link>
           <Link href="/envios/comercio/envios/importar" className="btn-secundario h-11 px-4 text-sm"><FileSpreadsheet className="h-4 w-4" /> Cargar planilla</Link>
           <Link href="/envios/comercio/envios/nuevo" className="btn-lima h-11 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo envío</Link>

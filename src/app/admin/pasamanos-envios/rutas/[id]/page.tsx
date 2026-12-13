@@ -8,6 +8,10 @@ import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { Aviso } from '@/components/ui/Aviso';
 import { MapaPuntos } from '@/components/envios/Mapa';
+import { BotonAccion } from '../../../Boton';
+import { desbloquearCodigo } from '../../actions';
+
+const PARADA: Record<string, string> = { pendiente: 'Pendiente', hecha: 'Hecha', fallida: 'No se pudo', devuelta: 'Devuelta', no_retirado: 'Sin retirar' };
 
 export const dynamic = 'force-dynamic';
 
@@ -34,8 +38,12 @@ export default async function RutaAdmin({ params }: { params: { id: string } }) 
     .map((p) => ({
       id: p.id, lat: Number(p.lat), lng: Number(p.lng),
       titulo: p.tipo === 'retiro' ? `Retiro · ${porId[p.envio_id]?.comercios_logisticos?.nombre ?? ''}` : `${p.orden}. ${porId[p.envio_id]?.dest_nombre ?? ''}`,
-      texto: p.direccion, color: p.tipo === 'retiro' ? '#470A7F' : '#6B01C5', letra: p.tipo === 'retiro' ? 'R' : String(p.orden),
+      texto: p.direccion, color: p.tipo === 'retiro' ? '#470A7F' : p.estado === 'hecha' ? '#1E8E3E' : p.estado === 'fallida' ? '#D93025' : '#6B01C5',
+      letra: p.tipo === 'retiro' ? 'R' : String(p.orden),
     }));
+  if (ruta.ultima_lat != null && ruta.ultima_lng != null && ruta.estado === 'en_curso') {
+    puntos.push({ id: 'conductor', lat: Number(ruta.ultima_lat), lng: Number(ruta.ultima_lng), titulo: 'Conductor', texto: ruta.ultima_pos_en ? `Última ubicación ${fechaHora(ruta.ultima_pos_en)}` : '', color: '#D9A400', letra: 'C' });
+  }
 
   return (
     <div className="space-y-4">
@@ -56,12 +64,14 @@ export default async function RutaAdmin({ params }: { params: { id: string } }) 
           <b>Conductor:</b> {ruta.conductores.nombre} {ruta.conductores.apellido} · {ruta.conductores.telefono}
           {ruta.vehiculos && <> · {ruta.vehiculos.marca} {ruta.vehiculos.modelo} {ruta.vehiculos.matricula}</>}
           {ruta.aceptada_en && <span className="text-carbon-500"> · aceptó {fechaHora(ruta.aceptada_en)}</span>}
+          {ruta.iniciada_en && <span className="text-carbon-500"> · inició {fechaHora(ruta.iniciada_en)}</span>}
+          {ruta.finalizada_en && <span className="text-carbon-500"> · terminó {fechaHora(ruta.finalizada_en)}</span>}
         </p>
       )}
       {puntos.length > 0 && <MapaPuntos puntos={puntos} alto={360} />}
       <div className="tarjeta overflow-x-auto p-0">
         <table className="w-full min-w-[760px] text-sm">
-          <thead><tr className="text-left text-[12px] text-carbon-500"><th className="p-3">#</th><th>Parada</th><th>Envío</th><th>Dirección</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr className="text-left text-[12px] text-carbon-500"><th className="p-3">#</th><th>Parada</th><th>Envío</th><th>Dirección</th><th>Estado parada</th><th>Estado envío</th><th></th></tr></thead>
           <tbody>
             {paradas.map((p) => {
               const e = porId[p.envio_id];
@@ -71,7 +81,14 @@ export default async function RutaAdmin({ params }: { params: { id: string } }) 
                   <td>{p.tipo === 'retiro' ? `Retiro · ${e?.comercios_logisticos?.nombre ?? ''}` : `Entrega · ${e?.dest_nombre ?? ''}`}</td>
                   <td>{e?.codigo}</td>
                   <td className="text-[13px]">{p.direccion}{p.ciudad && `, ${p.ciudad}`}</td>
-                  <td>{e && <Etiqueta tono={ESTADOS_ENVIO_PE[e.estado].tono}>{ESTADOS_ENVIO_PE[e.estado].nombre}</Etiqueta>}</td>
+                  <td className="text-[12px]">{PARADA[p.estado ?? 'pendiente']}{p.hecha_en && <span className="block text-carbon-500">{fechaHora(p.hecha_en)}</span>}</td>
+                  <td>
+                    {e && <Etiqueta tono={ESTADOS_ENVIO_PE[e.estado].tono}>{ESTADOS_ENVIO_PE[e.estado].nombre}</Etiqueta>}
+                    {e?.motivo_fallida && p.tipo === 'entrega' && <span className="block text-[11px] text-error">{e.motivo_fallida}</span>}
+                    {e && p.tipo === 'entrega' && (e.intentos_codigo ?? 0) >= 5 && (
+                      <BotonAccion accion={desbloquearCodigo} args={[e.id]} texto="Desbloquear código" clase="block text-[12px] font-bold text-violeta" confirmar="¿Ya hablaste con el destinatario? Se habilitan de nuevo los intentos." />
+                    )}
+                  </td>
                   <td className="pr-3 text-right"><a href={linkNavegar(Number(p.lat), Number(p.lng))} target="_blank" rel="noreferrer" className="text-[12px] font-bold text-violeta">Google Maps</a></td>
                 </tr>
               );

@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { Clock, MapPin, Navigation, Package, Route } from 'lucide-react';
+import { Clock, MapPin, Package, Route } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha as fmtFecha, gs } from '@/lib/format';
-import { linkNavegar } from '@/lib/rutas';
 import { ESTADOS_RUTA_PE, duracion, hora, type MiConductor, type MiRuta, type RutaDisponible } from '@/lib/enviosPropios';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -54,21 +53,7 @@ export default async function RutasConductor() {
                 <Etiqueta tono={ESTADOS_RUTA_PE[r.estado].tono}>{ESTADOS_RUTA_PE[r.estado].nombre}</Etiqueta>
               </div>
               <p className="text-[13px] text-carbon-500">{r.paquetes} paquetes · {r.paradas} paradas · unos {r.km} km · {duracion(r.minutos)}</p>
-              <ol className="space-y-2">
-                {r.lista.map((p) => (
-                  <li key={`${p.tipo}-${p.codigo}`} className="flex items-start gap-3 rounded-xl bg-lavanda/50 p-3 text-sm">
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-extrabold text-white ${p.tipo === 'retiro' ? 'bg-[#470A7F]' : 'bg-violeta'}`}>{p.orden}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold">{p.tipo === 'retiro' ? 'Retirar en' : 'Entregar a'} {p.nombre} <span className="font-normal text-carbon-500">· {p.codigo}{p.fragil ? ' · frágil' : ''}</span></p>
-                      <p className="text-[13px] text-carbon-500">{p.direccion}{p.ciudad && `, ${p.ciudad}`}{p.referencia && ` · ${p.referencia}`}</p>
-                    </div>
-                    <a href={linkNavegar(p.lat, p.lng)} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 text-[12px] font-bold text-violeta">
-                      <Navigation className="h-4 w-4" /> Google Maps
-                    </a>
-                  </li>
-                ))}
-              </ol>
-              <p className="text-[12px] text-carbon-500">El teléfono del destinatario, el escaneo de paquetes y el código de entrega llegan con la próxima versión de la app del conductor.</p>
+              <Link href={`/envios/conductor/rutas/${r.id}`} className="btn-primario h-11 w-full">{r.estado === 'en_curso' ? 'Seguir con la ruta' : 'Abrir la ruta'}</Link>
               {r.estado === 'asignada' && (
                 <BotonAccion accion={soltarRuta} args={[r.id]} texto="Ya no puedo hacer esta ruta" clase="text-[13px] font-bold text-error" pedirTexto="Contanos por qué (la ruta vuelve a quedar disponible para otro conductor)" />
               )}
