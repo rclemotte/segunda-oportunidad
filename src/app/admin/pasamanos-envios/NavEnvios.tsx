@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 
 const TABS = [
   { href: '/admin/pasamanos-envios', label: 'Resumen y comercios', exacta: true },
+  { href: '/admin/pasamanos-envios/envios', label: 'Envíos' },
+  { href: '/admin/pasamanos-envios/pagos', label: 'Pagos y reembolsos' },
   { href: '/admin/pasamanos-envios/conductores', label: 'Conductores' },
   { href: '/admin/pasamanos-envios/parametros', label: 'Parámetros' },
 ];

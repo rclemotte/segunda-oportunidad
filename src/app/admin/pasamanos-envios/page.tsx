@@ -20,6 +20,11 @@ type Resumen = {
   docs_pendientes: number;
   docs_por_vencer: number;
   modo_prueba: boolean;
+  envios_hoy?: number;
+  envios_pagados?: number;
+  envios_pago_pendiente?: number;
+  pagos_por_verificar?: number;
+  reembolsos_pendientes?: number;
 };
 
 export default async function PasamanosEnviosAdmin() {
@@ -51,6 +56,10 @@ export default async function PasamanosEnviosAdmin() {
         <Kpi titulo="Conductores por revisar" valor={String(res.conductores_pendientes)} nota={`${res.conductores_habilitados} habilitados · ${res.conductores_suspendidos} suspendidos`} />
         <Kpi titulo="Documentos por revisar" valor={String(res.docs_pendientes)} nota={`${res.vehiculos_pendientes} vehículos por revisar`} />
         <Kpi titulo="Documentos por vencer" valor={String(res.docs_por_vencer)} nota="Se avisa al conductor y se suspende solo al vencer" />
+        <Kpi titulo="Envíos creados hoy" valor={String(res.envios_hoy ?? 0)} nota={`${res.envios_pago_pendiente ?? 0} esperando pago`} />
+        <Kpi titulo="Envíos pagados" valor={String(res.envios_pagados ?? 0)} nota="Listos para armar rutas (tanda 3)" />
+        <Kpi titulo="Pagos para verificar" valor={String(res.pagos_por_verificar ?? 0)} nota="Con comprobante: mirá el banco" />
+        <Kpi titulo="Reembolsos pendientes" valor={String(res.reembolsos_pendientes ?? 0)} />
       </div>
 
       <h2 className="text-lg font-extrabold text-violeta">Comercios</h2>

@@ -17,6 +17,12 @@ const AJUSTES: { k: string; n: string; ayuda: string }[] = [
   { k: 'pe_precio_combustible_gs', n: 'Precio del litro de nafta (Gs)', ayuda: 'Para calcular el costo del conductor.' },
   { k: 'pe_aviso_vencimiento_dias', n: 'Avisar vencimientos con (días)', ayuda: 'Antes de que venza un documento.' },
   { k: 'pe_radio_km', n: 'Radio máximo de entrega local (km)', ayuda: 'Por calle, desde el punto de retiro.' },
+  { k: 'pe_contribucion_obj_gs', n: 'Contribución objetivo por paquete (Gs)', ayuda: 'Lo que debería quedarle a Pasamanos después de los costos directos.' },
+  { k: 'pe_peso_max_kg', n: 'Peso máximo por paquete (kg)', ayuda: '' },
+  { k: 'pe_volumen_max_l', n: 'Volumen máximo por paquete (litros)', ayuda: 'Largo × ancho × alto ÷ 1000.' },
+  { k: 'pe_cotizacion_horas', n: 'La cotización vale (horas)', ayuda: 'Después hay que recotizar antes de pagar.' },
+  { k: 'pe_pago_horas', n: 'Plazo para transferir (horas)', ayuda: 'Si no llega, el pago se anula solo.' },
+  { k: 'pe_factor_estimado', n: 'Factor sin OpenRouteService', ayuda: 'Línea recta × este número cuando no hay clave o el servicio no responde.' },
 ];
 
 export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }: { ajustes: Ajustes; niveles: Nivel[]; tipos: TipoVehiculo[]; zonas: Zona[]; departamentos: string[] }) {
@@ -41,7 +47,7 @@ export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }
     router.refresh();
   }
 
-  const num = (v: string) => Number(v.replace(/[^\d.]/g, '')) || 0;
+  const num = (v: string) => Number(v.replace(',', '.').replace(/[^\d.]/g, '')) || 0;
 
   return (
     <div className="space-y-5">
@@ -55,7 +61,7 @@ export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }
           {AJUSTES.map((x) => (
             <label key={x.k}>
               <span className="etiqueta-campo">{x.n}</span>
-              <input className="campo" inputMode="numeric" value={a[x.k] ?? 0} onChange={(e) => setA({ ...a, [x.k]: num(e.target.value) })} />
+              <input className="campo" inputMode="decimal" defaultValue={a[x.k] ?? 0} onChange={(e) => setA({ ...a, [x.k]: num(e.target.value) })} />
               <span className="text-[11px] text-carbon-500">{x.ayuda}</span>
             </label>
           ))}

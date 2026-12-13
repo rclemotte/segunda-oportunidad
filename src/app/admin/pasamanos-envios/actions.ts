@@ -59,3 +59,36 @@ export async function guardarParametros(p: Record<string, unknown>) {
   refrescar();
   return { error: error?.message };
 }
+
+export async function revisarPagoEnvio(id: string, estado: string, texto?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_revisar_pago', {
+    p_pago: id,
+    p_estado: estado,
+    p_referencia_banco: estado === 'acreditado' ? texto ?? '' : null,
+    p_motivo: estado === 'acreditado' ? null : texto ?? '',
+  });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function marcarReembolso(id: string, referencia?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_marcar_reembolso', { p_envio: id, p_referencia: referencia ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function cancelarEnvioAdmin(id: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_cancelar_envio', { p_envio: id, p_motivo: motivo ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function guardarTarifas(tramos: { hasta_km: number; precio_gs: number }[], categorias: { id: string; habilitada: boolean }[]) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_guardar_tarifas', { p_tramos: tramos, p_categorias: categorias });
+  refrescar();
+  return { error: error?.message };
+}
