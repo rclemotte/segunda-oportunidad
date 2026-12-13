@@ -10,6 +10,7 @@ import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { DEPARTAMENTOS } from '@/lib/catalogo';
 import { MULTIENVIOS, type SucursalEnvio } from '@/lib/multienvios';
 import { gs } from '@/lib/format';
+import { ComparadorBancos } from './ComparadorBancos';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
@@ -579,6 +580,17 @@ export function FormCheckout({
           </section>
 
           <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} ganaPuntos={Number(ben?.gana_puntos ?? 0)} />
+          {/* Beneficios bancarios estimados (0054): no cambian el total */}
+          {benListo && (
+            <ComparadorBancos
+              prendas={idsPrendas}
+              mercaderiaGs={subtotal - descuento}
+              envioGs={variable ? 0 : Math.max(envio - envioTiendas, 0)}
+              usaMultiplica={Number(ben?.descuento_tiendas ?? 0) > 0 || Number(ben?.aporte ?? 0) > 0}
+              usaClub={Number(ben?.gana_puntos ?? 0) > 0 || envioTiendas > 0}
+              usaCupon={cuponOk || cuponParcial}
+            />
+          )}
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
