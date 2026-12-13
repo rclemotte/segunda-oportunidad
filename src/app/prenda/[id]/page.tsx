@@ -19,6 +19,8 @@ import { CuentaRegresiva } from '@/components/CuentaRegresiva';
 import { NOMBRE_CAMPANA, precioConCampana } from '@/lib/campanas';
 import { leerEscalones, leerTramos, textoTramos, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { ModuloMultiplica } from './ModuloMultiplica';
+import { BeneficiosBancarios } from './BeneficiosBancarios';
+import type { Beneficio } from '@/lib/financieras';
 import { TarjetaPrenda } from '@/components/TarjetaPrenda';
 
 export const dynamic = 'force-dynamic';
@@ -72,6 +74,9 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   const { data: montoData } = await supabase.rpc('monto_tiendas', { p_vendedores: [prenda.vendedor_id] });
   const tramosTienda = ((montoData ?? []) as Record<string, unknown>[]).map(leerTramos)[0];
   const tramos = tramosTienda?.tramos.length && (tramosTienda.acumula || !conDescuentoPropio) ? tramosTienda : undefined;
+  // Beneficios de bancos y cooperativas publicados (0053; si la migración no corrió, no aparece nada)
+  const { data: bancData } = prenda.estado === 'activa' ? await supabase.rpc('beneficios_prenda', { p_prenda: prenda.id }) : { data: null };
+  const beneficiosBanco = (bancData ?? []) as Beneficio[];
   // Ofertas de precio: apagadas desde Admin → Promociones (0033). Las aceptadas se respetan.
   const { data: ofertasOn, error: errOfertas } = await supabase.rpc('ofertas_habilitadas');
   const ofertasActivas = errOfertas ? true : ofertasOn !== false;
@@ -263,6 +268,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               </p>
             </div>
           )}
+          {!esMia && <BeneficiosBancarios beneficios={beneficiosBanco} />}
           {!esMia && prenda.estado === 'activa' && !tieneDescuento(escalones) && sugerencias.length > 0 && (
             <Link href={urlVendedor} className="btn-secundario w-full">
               Ver más productos del vendedor
