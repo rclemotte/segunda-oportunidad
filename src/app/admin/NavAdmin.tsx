@@ -17,6 +17,7 @@ const TABS = [
   { href: '/admin/promociones', label: 'Promociones' },
   { href: '/admin/club', label: 'Club' },
   { href: '/admin/cupones', label: 'Cupones' },
+  { href: '/admin/financieras', label: 'Entidades financieras' },
   { href: '/admin/carritos', label: 'Carritos' },
   { href: '/admin/reportes', label: 'Reportes' },
   { href: '/admin/mayoristas', label: 'Mayoristas' },
