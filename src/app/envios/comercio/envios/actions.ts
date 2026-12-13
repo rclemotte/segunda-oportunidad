@@ -79,3 +79,11 @@ export async function editarDestino(id: string, datos: Record<string, unknown>):
   refrescar();
   return { error: e };
 }
+
+export async function reportarSiniestro(id: string, tipo: string, descripcion: string, monto: number, fotos: string[]): Promise<R> {
+  const { supabase } = await requerirSesion('/envios/comercio/envios');
+  const { data, error } = await supabase.rpc('pe_reportar_siniestro', { p_envio: id, p_tipo: tipo, p_descripcion: descripcion, p_monto: monto, p_fotos: fotos });
+  refrescar();
+  if (error) return { error: error.message };
+  return { id: data as string };
+}

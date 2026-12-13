@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export default async function ParametrosEnvios() {
   const { supabase } = await requerirAdmin();
   const [{ data: aj }, { data: nv, error }, { data: tp }, { data: zs }] = await Promise.all([
-    supabase.from('ajustes').select('clave, valor').in('clave', ['pe_modo_prueba', 'pe_tope_paquete_gs', 'pe_tope_ruta_gs', 'pe_aviso_vencimiento_dias', 'pe_precio_combustible_gs', 'pe_radio_km', 'pe_contribucion_obj_gs', 'pe_peso_max_kg', 'pe_volumen_max_l', 'pe_cotizacion_horas', 'pe_pago_horas', 'pe_factor_estimado', 'pe_max_entregas_ruta', 'pe_velocidad_kmh', 'pe_minutos_parada', 'pe_liberar_horas']),
+    supabase.from('ajustes').select('clave, valor').in('clave', ['pe_modo_prueba', 'pe_tope_paquete_gs', 'pe_tope_ruta_gs', 'pe_aviso_vencimiento_dias', 'pe_precio_combustible_gs', 'pe_radio_km', 'pe_contribucion_obj_gs', 'pe_peso_max_kg', 'pe_volumen_max_l', 'pe_cotizacion_horas', 'pe_pago_horas', 'pe_factor_estimado', 'pe_max_entregas_ruta', 'pe_velocidad_kmh', 'pe_minutos_parada', 'pe_liberar_horas', 'pe_intentos_codigo', 'pe_reserva_paquete_gs']),
     supabase.from('niveles_conductor').select('*').order('orden'),
     supabase.from('tipos_vehiculo').select('*').order('orden'),
     supabase.from('zonas_envio').select('*'),

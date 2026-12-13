@@ -67,7 +67,10 @@ export default async function PanelConductor() {
           {estado.habilitado ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-2 font-bold text-ok"><CheckCircle2 className="h-5 w-5" /> Estás habilitado para tomar rutas.</p>
-              <Link href="/envios/conductor/rutas" className="btn-primario h-10 px-4 text-sm">Ver rutas</Link>
+              <div className="flex gap-2">
+                <Link href="/envios/conductor/cobros" className="btn-secundario h-10 px-4 text-sm">Mis cobros</Link>
+                <Link href="/envios/conductor/rutas" className="btn-primario h-10 px-4 text-sm">Ver rutas</Link>
+              </div>
             </div>
           ) : (
             <>

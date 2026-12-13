@@ -132,3 +132,61 @@ export async function desbloquearCodigo(envio: string) {
   refrescar();
   return { error: error?.message };
 }
+
+// ── Liquidaciones, reserva y siniestros (0062) ──
+
+/** "1500 bono lluvia" o "-10000 paquete dañado" → monto y motivo. */
+function montoYMotivo(texto?: string) {
+  const m = (texto ?? '').trim().match(/^(-?[\d.]+)\s+(.+)$/);
+  if (!m) return null;
+  return { monto: Number(m[1].replace(/\./g, '')), motivo: m[2] };
+}
+
+export async function generarLiquidaciones(hasta: string) {
+  const { supabase } = await requerirAdmin();
+  const { data, error } = await supabase.rpc('pe_generar_liquidaciones', { p_hasta: hasta || null });
+  refrescar();
+  if (error) return { error: error.message };
+  return { error: data === 0 ? 'No hay rutas terminadas sin liquidar hasta esa fecha.' : undefined };
+}
+
+export async function ajustarLiquidacion(id: string, texto?: string) {
+  const { supabase } = await requerirAdmin();
+  const x = montoYMotivo(texto);
+  if (!x) return { error: 'Escribí el monto y el motivo, por ejemplo: -10000 paquete dañado' };
+  const { error } = await supabase.rpc('pe_ajustar_liquidacion', { p_liq: id, p_monto: x.monto, p_motivo: x.motivo });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function pagarLiquidacion(id: string, referencia?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_pagar_liquidacion', { p_liq: id, p_referencia: referencia ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function anularLiquidacion(id: string, motivo?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_anular_liquidacion', { p_liq: id, p_motivo: motivo ?? '' });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function ajustarReserva(texto?: string) {
+  const { supabase } = await requerirAdmin();
+  const x = montoYMotivo(texto);
+  if (!x) return { error: 'Escribí el monto y el motivo, por ejemplo: 500000 aporte inicial' };
+  const { error } = await supabase.rpc('pe_ajustar_reserva', { p_monto: x.monto, p_nota: x.motivo });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function resolverSiniestro(id: string, estado: string, resolucion?: string, monto?: string, desde?: string, referencia?: string) {
+  const { supabase } = await requerirAdmin();
+  const { error } = await supabase.rpc('pe_resolver_siniestro', {
+    p_id: id, p_estado: estado, p_resolucion: resolucion ?? '', p_monto: parseGs(monto ?? '') || 0, p_desde: desde || null, p_referencia: referencia || null,
+  });
+  refrescar();
+  return { error: error?.message };
+}

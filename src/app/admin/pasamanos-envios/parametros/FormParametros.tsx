@@ -26,6 +26,8 @@ const AJUSTES: { k: string; n: string; ayuda: string }[] = [
   { k: 'pe_max_entregas_ruta', n: 'Entregas máximas por ruta', ayuda: 'Al armar rutas no se pasa de este número.' },
   { k: 'pe_velocidad_kmh', n: 'Velocidad promedio (km/h)', ayuda: 'Para estimar cuánto dura una ruta en la ciudad.' },
   { k: 'pe_minutos_parada', n: 'Minutos por parada', ayuda: 'Estacionar, entregar y confirmar.' },
+  { k: 'pe_intentos_codigo', n: 'Intentos del código de recepción', ayuda: 'Después se bloquea la entrega y la desbloquea el admin.' },
+  { k: 'pe_reserva_paquete_gs', n: 'Reserva por paquete entregado (Gs)', ayuda: 'Solo registro: fondo para cubrir siniestros sin seguro.' },
   { k: 'pe_liberar_horas', n: 'Soltar una ruta hasta (horas antes)', ayuda: 'Después, el conductor tiene que avisar por WhatsApp.' },
 ];
 

@@ -1,6 +1,6 @@
 import { requerirAdmin } from '@/lib/sesion';
-import { fecha } from '@/lib/format';
-import { CATEGORIAS_ESTANDAR, ESTADOS_ALTA, VENDE_POR, type Comercio, type DocLogistica, type DocRequerido, type Sucursal } from '@/lib/enviosPropios';
+import { fecha, gs } from '@/lib/format';
+import { CATEGORIAS_ESTANDAR, ESTADOS_ALTA, VENDE_POR, type Comercio, type Indicadores, type DocLogistica, type DocRequerido, type Sucursal } from '@/lib/enviosPropios';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
@@ -36,12 +36,13 @@ type Resumen = {
 
 export default async function PasamanosEnviosAdmin() {
   const { supabase } = await requerirAdmin();
-  const [{ data: r, error }, { data: cs }, { data: ss }, { data: ds }, { data: rq }] = await Promise.all([
+  const [{ data: r, error }, { data: cs }, { data: ss }, { data: ds }, { data: rq }, { data: ind }] = await Promise.all([
     supabase.rpc('pe_resumen_admin'),
     supabase.from('comercios_logisticos').select('*').order('creado_en', { ascending: false }),
     supabase.from('comercio_sucursales').select('*'),
     supabase.from('docs_logistica').select('*').eq('dueno', 'comercio'),
     supabase.from('docs_requeridos').select('*').eq('dueno', 'comercio'),
+    supabase.rpc('pe_indicadores', { p_dias: 30 }),
   ]);
   if (error) return <Aviso tipo="error">Falta correr la migración 0058 en Supabase ({error.message}).</Aviso>;
   const res = r as Resumen;
@@ -70,6 +71,8 @@ export default async function PasamanosEnviosAdmin() {
         <Kpi titulo="Pagos para verificar" valor={String(res.pagos_por_verificar ?? 0)} nota="Con comprobante: mirá el banco" />
         <Kpi titulo="Reembolsos pendientes" valor={String(res.reembolsos_pendientes ?? 0)} />
       </div>
+
+      {ind && <IndicadoresPe i={ind as Indicadores} />}
 
       <h2 className="text-lg font-extrabold text-violeta">Comercios</h2>
       <p className="-mt-3 text-sm text-carbon-500">Se registran solos en <b>pasamanos.com.py/envios</b>. Usan Pasamanos solo para enviar: no se les cobra comisión sobre sus ventas.</p>
@@ -110,5 +113,20 @@ export default async function PasamanosEnviosAdmin() {
         })}
       </div>
     </div>
+  );
+}
+
+/** Cómo viene la operación en los últimos 30 días (solo lo entregado o devuelto cuenta). */
+function IndicadoresPe({ i }: { i: Indicadores }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-lg font-extrabold text-violeta">Últimos {i.dias} días</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Kpi titulo="Entregas logradas" valor={i.tasa_entrega == null ? '—' : `${i.tasa_entrega}%`} nota={`${i.entregados} entregados · ${i.fallidos} fallidos o devueltos`} />
+        <Kpi titulo="Rutas terminadas" valor={String(i.rutas)} nota={`${i.km_promedio} km promedio · ${i.minutos_aceptacion} min hasta que un conductor la toma`} />
+        <Kpi titulo="Contribución" valor={gs(i.contribucion_gs)} nota={`Cobrado ${gs(i.ingreso_gs)} − conductores ${gs(i.pago_conductores_gs)}${i.contribucion_paquete_gs != null ? ` · ${gs(i.contribucion_paquete_gs)} por paquete` : ''}`} />
+        <Kpi titulo="Reserva de contingencia" valor={gs(i.reserva_gs)} nota={`${i.siniestros_abiertos} reclamos abiertos · ${gs(i.siniestros_pagados_gs)} pagados en el período`} />
+      </div>
+    </section>
   );
 }

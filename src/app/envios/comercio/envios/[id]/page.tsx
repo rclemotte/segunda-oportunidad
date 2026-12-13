@@ -1,27 +1,32 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { fecha, fechaHora, gs } from '@/lib/format';
-import { ESTADOS_ENVIO_PE, mensajesTienda, urlSeguimiento, type EnvioPe, type EventoPe } from '@/lib/enviosPropios';
+import { ESTADOS_ENVIO_PE, ESTADOS_SINIESTRO_PE, TIPOS_SINIESTRO, mensajesTienda, urlSeguimiento, type EnvioPe, type EventoPe, type SiniestroPe } from '@/lib/enviosPropios';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { ajustesPe, miComercio } from '../datos';
 import { AccionesEnvio, MensajesTienda } from './Acciones';
+import { ReportarProblema } from './Reportar';
 
 export const metadata = { title: 'Envío · Pasamanos Envíos' };
 
 const hora = (t: string | null) => (t ? t.slice(0, 5) : '');
 
 export default async function DetalleEnvio({ params, searchParams }: { params: { id: string }; searchParams: { aviso?: string } }) {
-  const { supabase, comercio } = await miComercio(`/envios/comercio/envios/${params.id}`);
+  const { supabase, comercio, user } = await miComercio(`/envios/comercio/envios/${params.id}`);
   if (!comercio) redirect('/envios/comercio');
-  const [{ data }, { data: ev }, a] = await Promise.all([
+  const [{ data }, { data: ev }, a, { data: sn }] = await Promise.all([
     supabase.from('envios_pe').select('*').eq('id', params.id).maybeSingle(),
     supabase.from('envio_pe_eventos').select('*').eq('envio_id', params.id).order('id'),
     ajustesPe(supabase),
+    supabase.from('siniestros_pe').select('*').eq('envio_id', params.id).order('creado_en'),
   ]);
+  const reclamos = (sn ?? []) as SiniestroPe[];
+  const reclamoAbierto = reclamos.some((s) => s.estado === 'abierto' || s.estado === 'en_revision');
   const e = data as EnvioPe | null;
   if (!e) notFound();
+  const reclamable = ['pagado', 'en_ruta', 'retirado', 'entregado', 'entrega_fallida', 'devuelto'].includes(e.estado);
   const eventos = (ev ?? []) as EventoPe[];
   const link = urlSeguimiento(e.token);
   const vencida = e.estado === 'cotizado' && (!e.cotizado_en || new Date(e.cotizado_en).getTime() < Date.now() - a.horasCot * 3600_000);
@@ -87,6 +92,25 @@ export default async function DetalleEnvio({ params, searchParams }: { params: {
           <p className="text-[13px] text-carbon-500">Se abre tu WhatsApp con el mensaje listo. Pasamanos todavía no manda mensajes automáticos.</p>
           <MensajesTienda telefono={e.dest_telefono} mensajes={mensajesTienda(e, comercio.nombre)} link={link} />
         </section>
+
+        {(reclamos.length > 0 || reclamable) && (
+          <section className="tarjeta space-y-3 p-5 text-sm">
+            <h2 className="text-lg font-extrabold text-violeta">Reclamos</h2>
+            {reclamos.map((s) => (
+              <div key={s.id} className="rounded-xl border border-carbon/10 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold">{s.codigo} · {TIPOS_SINIESTRO[s.tipo] ?? s.tipo} · {gs(s.monto_reclamado_gs)}</p>
+                  <Etiqueta tono={ESTADOS_SINIESTRO_PE[s.estado].tono}>{ESTADOS_SINIESTRO_PE[s.estado].nombre}</Etiqueta>
+                </div>
+                <p className="text-carbon-500">{s.descripcion}</p>
+                {s.estado === 'pagado' && <p className="text-ok">Te pagamos {gs(s.monto_pagado_gs)}{s.referencia_pago ? ` (operación ${s.referencia_pago})` : ''}.</p>}
+                {s.resolucion && <p className="text-[13px]">{s.resolucion}</p>}
+              </div>
+            ))}
+            {reclamable && !reclamoAbierto && <ReportarProblema id={e.id} codigo={e.codigo} usuarioId={user.id} valor={e.valor_declarado_gs} />}
+            {reclamoAbierto && <p className="text-[13px] text-carbon-500">Lo estamos revisando. Te avisamos por acá cuando lo resolvamos.</p>}
+          </section>
+        )}
 
         <section className="tarjeta space-y-2 p-5 text-sm">
           <h2 className="text-lg font-extrabold text-violeta">Historial</h2>

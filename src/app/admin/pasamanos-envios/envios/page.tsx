@@ -45,6 +45,9 @@ export default async function EnviosAdmin({ searchParams }: { searchParams: { es
                 <td><Etiqueta tono={ESTADOS_ENVIO_PE[e.estado].tono}>{ESTADOS_ENVIO_PE[e.estado].nombre}</Etiqueta></td>
                 <td className="space-y-1 py-2 pr-3 text-right">
                   <a href={urlSeguimiento(e.token)} target="_blank" rel="noreferrer" className="block text-[12px] font-bold text-violeta">Seguimiento</a>
+                  {!['sin_ubicacion', 'cotizado', 'pago_pendiente'].includes(e.estado) && (
+                    <a href={`/api/expediente-pe/${e.id}`} target="_blank" rel="noreferrer" className="block text-[12px] font-bold text-violeta">Expediente</a>
+                  )}
                   {['sin_ubicacion', 'cotizado', 'pago_pendiente', 'pagado'].includes(e.estado) && (
                     <BotonAccion accion={cancelarEnvioAdmin} args={[e.id]} texto="Cancelar" clase="text-[12px] font-bold text-error" pedirTexto="Motivo de la cancelación" />
                   )}
