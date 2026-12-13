@@ -40,27 +40,28 @@ export default async function Inicio() {
 
   return (
     <div className="contenedor space-y-8 pt-4 md:pt-8">
-      {/* Portada: banner en degradé lila */}
-      <section className="banner-lila px-6 py-8 md:px-12 md:py-14">
-        <div className="relative z-10 max-w-lg">
-          <span className="insignia-blanca mb-3">Nuevo · Outlet · Segunda mano</span>
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-tinta md:text-5xl">
+      {/* Portada: franja promo compacta en degradé lila (estilo 25 Store) */}
+      <section className="banner-lila flex items-center gap-4 px-5 py-4 md:px-10 md:py-6">
+        <div className="relative z-10 min-w-0 flex-1 pr-20 md:pr-0">
+          <h1 className="text-[19px] font-extrabold leading-tight tracking-tight text-violeta-700 md:text-[32px]">
             Moda nueva, outlet y de segunda mano, <span className="text-violeta">en un solo lugar.</span>
           </h1>
-          <p className="mt-3 text-sm text-carbon-500 md:text-base">
-            Ropa, calzados y accesorios nuevos, de outlet, liquidación y segunda mano en Paraguay, con pago protegido hasta que recibís tu compra.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/buscar" className="btn-primario h-11">
-              Explorar ahora <ArrowRight className="h-4 w-4" />
+          <p className="mt-1 hidden text-sm text-carbon-500 md:block">Pagá protegido: el vendedor cobra cuando recibís tu compra.</p>
+          <div className="mt-3 flex flex-wrap gap-2 md:hidden">
+            <Link href="/buscar" className="btn-primario h-9 px-4 text-[13px]">
+              Explorar <ArrowRight className="h-3.5 w-3.5" />
             </Link>
-            <Link href="/vender" className="btn-secundario h-11">
-              Empezar a vender
-            </Link>
+            <Link href="/vender" className="btn-secundario h-9 bg-white/70 px-4 text-[13px]">Vender</Link>
           </div>
         </div>
-        <span className="pointer-events-none absolute -bottom-20 -right-20 grid h-64 w-64 place-items-center rounded-full bg-violeta-400/25 md:bottom-auto md:right-16 md:top-1/2 md:h-80 md:w-80 md:-translate-y-1/2 md:bg-violeta-400/35">
-          <Figura className="h-auto w-36 opacity-90 md:w-52" />
+        <div className="relative z-10 hidden shrink-0 gap-3 md:flex">
+          <Link href="/buscar" className="btn-primario h-11">
+            Explorar ahora <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href="/vender" className="btn-secundario h-11 bg-white/70">Empezar a vender</Link>
+        </div>
+        <span className="pointer-events-none absolute -right-10 top-1/2 grid h-36 w-36 -translate-y-1/2 place-items-center rounded-full bg-violeta-400/25 md:hidden">
+          <Figura className="h-auto w-16 opacity-90" />
         </span>
       </section>
 
