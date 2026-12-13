@@ -5,7 +5,7 @@ import { nombreCategoria } from '@/lib/catalogo';
 import { ESTADOS_CAMPANA, nombreTipo, urlAnuncio, type Anunciante, type Campana, type Espacio, type Pieza } from '@/lib/ads';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { BotonAccion } from '../Boton';
-import { aprobarCampana, cancelarCampanaAdmin, rechazarCampana } from './actions';
+import { aprobarCampana, cancelarCampanaAdmin, pausarAdmin, reanudarAdmin, rechazarCampana, suspenderCampana } from './actions';
 
 export type PrendaMini = { id: string; titulo: string; fotos: string[]; estado: string };
 
@@ -71,6 +71,14 @@ export function TarjetaCampana({
           <>
             <BotonAccion accion={aprobarCampana} args={[c.id]} texto="Aprobar anuncio" clase="btn-acento h-9 px-4 text-[13px]" confirmar="¿Aprobar este anuncio? Se le pide el pago al anunciante." />
             <BotonAccion accion={rechazarCampana} args={[c.id]} texto="Pedir cambios" clase="btn-secundario h-9 px-3 text-[13px]" pedirTexto="¿Qué tiene que cambiar?" />
+          </>
+        )}
+        {['activa', 'programada'].includes(c.estado) && <BotonAccion accion={pausarAdmin} args={[c.id]} texto="Pausar" clase="btn-secundario h-9 px-3 text-[13px]" confirmar="¿Pausar esta campaña?" />}
+        {c.estado === 'pausada' && <BotonAccion accion={reanudarAdmin} args={[c.id]} texto="Reanudar" clase="btn-secundario h-9 px-3 text-[13px]" />}
+        {['activa', 'programada', 'pausada'].includes(c.estado) && (
+          <>
+            <BotonAccion accion={suspenderCampana} args={[c.id, 'no']} texto="Suspender y devolver" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Motivo (sin culpa del anunciante: se le devuelven los días sin usar)" />
+            <BotonAccion accion={suspenderCampana} args={[c.id, 'si']} texto="Suspender por incumplimiento" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Qué incumplió (no corresponde reembolso)" />
           </>
         )}
         {['en_revision', 'pendiente_pago'].includes(c.estado) && (

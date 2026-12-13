@@ -73,3 +73,36 @@ export async function cancelarCampana(id: string): Promise<{ error?: string }> {
   refrescar();
   return { error: error?.message };
 }
+
+export async function subirComprobante(campana: string, path: string): Promise<{ error?: string }> {
+  const { supabase } = await requerirSesion('/anunciar');
+  const { error } = await supabase.rpc('ads_subir_comprobante', { p_campana: campana, p_path: path });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function pausarCampana(id: string): Promise<{ error?: string }> {
+  const { supabase } = await requerirSesion('/anunciar');
+  const { error } = await supabase.rpc('ads_pausar', { p_id: id });
+  refrescar();
+  return { error: error?.message };
+}
+
+export async function reanudarCampana(id: string): Promise<{ error?: string }> {
+  const { supabase } = await requerirSesion('/anunciar');
+  const { error } = await supabase.rpc('ads_reanudar', { p_id: id });
+  refrescar();
+  return { error: error?.message };
+}
+
+/** Renovar: acepta la versión vigente de las condiciones y crea la campaña nueva con las fechas elegidas. */
+export async function renovarCampana(id: string, desde: string, acepta: boolean): Promise<R> {
+  const { supabase } = await requerirSesion('/anunciar');
+  if (!acepta) return { error: 'Tenés que aceptar las condiciones de Pasamanos Ads' };
+  const e = await aceptar(supabase);
+  if (e) return { error: e };
+  const { data, error } = await supabase.rpc('ads_renovar', { p_id: id, p_desde: desde || null, p_version: ADS_CONDICIONES.version });
+  refrescar();
+  if (error) return { error: error.message };
+  return { id: data as string };
+}

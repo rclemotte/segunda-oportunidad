@@ -14,7 +14,8 @@ const CAMPOS: { k: string; n: string; ayuda: string }[] = [
   { k: 'ads_anticipacion_max_dias', n: 'Reservar hasta (días adelante)', ayuda: '' },
   { k: 'ads_patrocinados_cada', n: 'Un patrocinado cada (productos)', ayuda: 'En portada, Explorar y búsqueda. Se aplica cuando se muestren (tanda 3).' },
   { k: 'ads_frecuencia_dia', n: 'Veces por día por persona', ayuda: 'Que la misma persona vea el mismo anuncio (tanda 3).' },
-  { k: 'ads_aviso_renovar_dias', n: 'Avisar renovación (días antes)', ayuda: 'Las renovaciones no son automáticas (tanda 2).' },
+  { k: 'ads_aviso_renovar_dias', n: 'Avisar renovación (días antes)', ayuda: 'Las renovaciones no son automáticas.' },
+  { k: 'ads_rechazo_extiende_horas', n: 'Comprobante rechazado: guardar lugar (horas)', ayuda: 'Tiempo extra para subir uno nuevo.' },
 ];
 
 export function FormParametros({ ajustes }: { ajustes: Record<string, number> }) {
