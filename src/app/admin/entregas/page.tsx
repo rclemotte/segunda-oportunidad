@@ -21,7 +21,9 @@ const GRUPOS: Record<string, string> = {
   revision: 'En plazo de revisión',
 };
 
-export default async function AdminEntregas() {
+export default async function AdminEntregas({ searchParams }: { searchParams: { tab?: string } }) {
+  // Sub-pestañas: todas (por defecto), un estado puntual o "plazos"
+  const tab = searchParams.tab === 'plazos' ? 'plazos' : ORDEN.find((e) => e === searchParams.tab) ?? 'todas';
   const { supabase } = await requerirAdmin();
   const [{ data, error }, { data: aj }] = await Promise.all([
     supabase.rpc('pedidos_logistica', { p_estados: ESTADOS_EN_CURSO }),
@@ -43,9 +45,11 @@ export default async function AdminEntregas() {
       </p>
       {(error || sinMigracion) && <Aviso tipo="alerta">Falta correr la migración 0037 en Supabase.{error ? ` (${error.message})` : ''}</Aviso>}
 
-      {!casos.length && <Vacio icono={PackageCheck} titulo="No hay entregas para revisar" texto="Cuando un vendedor informe una entrega, aparece acá." />}
+      {tab !== 'plazos' && !casos.filter((p) => tab === 'todas' || p.entrega!.estado === tab).length && (
+        <Vacio icono={PackageCheck} titulo={tab === 'todas' ? 'No hay entregas para revisar' : `Nada en "${GRUPOS[tab]}"`} texto="Cuando un vendedor informe una entrega, aparece acá." />
+      )}
 
-      {ORDEN.map((estado) => {
+      {ORDEN.filter((estado) => tab === 'todas' || tab === estado).map((estado) => {
         const lista = casos.filter((p) => p.entrega!.estado === estado);
         if (!lista.length) return null;
         return (
@@ -74,6 +78,7 @@ export default async function AdminEntregas() {
         );
       })}
 
+      {tab === 'plazos' && (
       <section className="tarjeta p-5">
         <h2 className="text-lg font-extrabold text-tinta">Plazos y condiciones</h2>
         <form action={guardarAjustesEntrega} className="mt-3 space-y-4 text-sm">
@@ -103,6 +108,7 @@ export default async function AdminEntregas() {
           <button className="btn-primario h-11 px-5">Guardar</button>
         </form>
       </section>
+      )}
     </div>
   );
 }

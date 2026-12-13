@@ -6,8 +6,9 @@ import { nombreCategoria } from '@/lib/catalogo';
 import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
 import { BotonAccion } from '../Boton';
-import { accionBeneficioClub, accionTiendaClub, alertaClub, interruptorPuntosClub, resolverSolicitudClub } from '../actions';
+import { accionBeneficioClub, accionTiendaClub, alertaClub, guardarParametrosPm, interruptorPuntosClub, resolverSolicitudClub } from '../actions';
 import { CampanasReferido, type CampanaReferido } from '@/components/club/CampanasReferido';
+import { campos, valoresPm } from '../promociones/campos';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,10 @@ type PuntosResumen = {
 };
 
 /** Admin → Club (0043): solicitudes de tiendas, beneficios para aprobar, Tiendas Club y números */
-export default async function ClubAdmin() {
+const TABS = ['resumen', 'solicitudes', 'beneficios', 'tiendas', 'puntos', 'invitaciones', 'abusos'] as const;
+
+export default async function ClubAdmin({ searchParams }: { searchParams: { tab?: string } }) {
+  const tab = TABS.find((t) => t === searchParams.tab) ?? 'resumen';
   const { supabase } = await requerirAdmin();
   const [{ data: resumen, error }, { data: solicitudes }, { data: beneficios }, { data: tiendas }, { data: puntos }] = await Promise.all([
     supabase.rpc('admin_club_resumen'),
@@ -50,6 +54,9 @@ export default async function ClubAdmin() {
       .order('creado_en', { ascending: false })
       .limit(20),
   ]);
+  // Puntos de Pasamanos (0036, los paga Pasamanos): sus parámetros se editan en Club → Puntos
+  const { data: ajustesPm } = tab === 'puntos' ? await supabase.from('ajustes').select('clave, valor').like('clave', 'pm_%') : { data: null };
+  const { num, encendido } = campos(valoresPm(ajustesPm as { clave: string; valor: number }[] | null));
   if (error) return <Aviso tipo="alerta">Falta correr la migración 0043 en Supabase. ({error.message})</Aviso>;
 
   const r = (resumen ?? {}) as Record<string, number>;
@@ -76,6 +83,8 @@ export default async function ClubAdmin() {
 
   return (
     <div className="space-y-6">
+      {tab === 'resumen' && (
+        <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi titulo="Socios del Club" valor={String(n(r.socios))} nota={`${n(r.socios_mes)} nuevos este mes`} />
         <Kpi titulo="Tiendas Club" valor={String(n(r.tiendas_aprobadas))} nota={`${n(r.tiendas_activas)} con beneficio corriendo · ${n(r.tiendas_vencidas)} con plan vencido`} />
@@ -99,9 +108,11 @@ export default async function ClubAdmin() {
         />
       </div>
       <p className="-mt-3 text-[12px] text-carbon-500">Ahorro total que se llevaron los compradores con todos los descuentos y beneficios: <b className="text-ok">{gs(n(r.ahorro_compradores_gs))}</b></p>
+        </>
+      )}
 
       {/* Puntos Club (0046): cashback que dan las tiendas; Pasamanos guarda el respaldo hasta que se usan */}
-      {pt && (
+      {tab === 'puntos' && pt && (
         <section className="tarjeta space-y-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -163,7 +174,27 @@ export default async function ClubAdmin() {
         </section>
       )}
 
-      {(alertas ?? []).length > 0 && (
+      {tab === 'puntos' && (
+        <form action={guardarParametrosPm} className="tarjeta space-y-4 p-5">
+          <h2 className="text-lg font-extrabold text-tinta">Puntos de Pasamanos</h2>
+          <p className="text-sm text-carbon-500">
+            Aparte de los Puntos Club de las tiendas: el comprador gana puntos cuando recibe su pedido y los usa como descuento en la próxima compra. Los paga
+            Pasamanos: pasan por el motor de rentabilidad, no se suman a otro descuento de Pasamanos y se cortan cuando se agota su presupuesto.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {encendido('pm_pts_activo', 'Puntos', 'Apagado: no se ganan ni se usan')}
+            {num('pm_pts_presupuesto_mensual_gs', 'Presupuesto mensual para canjes', '0 = no se pueden usar puntos', 'Gs.')}
+            {num('pm_pts_por_mil', 'Puntos por cada Gs. 1.000', 'pagados en prendas, sin envío', 'pts')}
+            {num('pm_pts_valor_gs', 'Valor de un punto', 'en guaraníes', 'Gs.')}
+            {num('pm_pts_vence_meses', 'Vencen a los', 'desde que se ganan', 'meses')}
+            {num('pm_pts_tope_pct', 'Máximo a pagar con puntos', '% de la compra', '%')}
+          </div>
+          <button className="btn-primario w-full">Guardar</button>
+        </form>
+      )}
+
+      {tab === 'abusos' && !(alertas ?? []).length && <p className="tarjeta p-5 text-sm text-carbon-500">No hay posibles abusos para revisar.</p>}
+      {tab === 'abusos' && (alertas ?? []).length > 0 && (
         <section className="tarjeta space-y-3 border-2 border-error/30 p-5">
           <h2 className="text-lg font-extrabold text-error">Para revisar: posibles abusos ({(alertas ?? []).length})</h2>
           <ul className="divide-y divide-carbon/5 text-sm">
@@ -192,8 +223,8 @@ export default async function ClubAdmin() {
         </section>
       )}
 
-      {campRef && <CampanasReferido campanas={campRef as CampanaReferido[]} admin />}
-      {(refs ?? []).length > 0 && (
+      {tab === 'invitaciones' && campRef && <CampanasReferido campanas={campRef as CampanaReferido[]} admin />}
+      {tab === 'invitaciones' && (refs ?? []).length > 0 && (
         <section className="tarjeta p-5">
           <h2 className="mb-2 font-extrabold text-tinta">Últimas invitaciones</h2>
           <ul className="divide-y divide-carbon/5 text-sm">
@@ -215,7 +246,7 @@ export default async function ClubAdmin() {
         </section>
       )}
 
-      {ranking.length > 0 && (
+      {tab === 'resumen' && ranking.length > 0 && (
         <section className="tarjeta p-5">
           <h2 className="mb-3 text-lg font-extrabold text-tinta">Tiendas Club que más venden con el Club (30 días)</h2>
           <table className="w-full text-sm">
@@ -247,6 +278,8 @@ export default async function ClubAdmin() {
         </section>
       )}
 
+      {tab === 'solicitudes' && (
+        <>
       <section className="tarjeta p-5">
         <h2 className="mb-3 text-lg font-extrabold text-tinta">Solicitudes pendientes ({pendientes.length})</h2>
         {!pendientes.length && <p className="text-sm text-carbon-500">No hay solicitudes para revisar.</p>}
@@ -281,6 +314,10 @@ export default async function ClubAdmin() {
         </ul>
       </section>
 
+        </>
+      )}
+      {tab === 'beneficios' && (
+        <>
       <section className="tarjeta p-5">
         <h2 className="mb-1 text-lg font-extrabold text-tinta">Beneficios para aprobar ({benPendientes.length})</h2>
         <p className="mb-3 text-[12px] text-carbon-500">Pasan por acá los que superan el 40% (o un monto fijo mayor al 40% de la compra mínima). El resto sale solo.</p>
@@ -307,6 +344,10 @@ export default async function ClubAdmin() {
         </ul>
       </section>
 
+        </>
+      )}
+      {tab === 'tiendas' && (
+        <>
       <section className="tarjeta p-5">
         <h2 className="mb-1 text-lg font-extrabold text-tinta">Tiendas Club ({tiendasClub.length})</h2>
         <p className="mb-3 text-[12px] text-carbon-500">“Destacar” la pone primera en la página del Club y en la portada.</p>
@@ -344,6 +385,10 @@ export default async function ClubAdmin() {
         </ul>
       </section>
 
+        </>
+      )}
+      {tab === 'beneficios' && (
+        <>
       <section className="tarjeta p-5">
         <h2 className="mb-1 text-lg font-extrabold text-tinta">Beneficios corriendo ({corriendo.length})</h2>
         {porVencer.length > 0 && <p className="mb-2 text-[12px] font-bold text-alerta">{porVencer.length} terminan en los próximos 7 días.</p>}
@@ -364,7 +409,9 @@ export default async function ClubAdmin() {
         </ul>
       </section>
 
-      {resueltas.length > 0 && (
+        </>
+      )}
+      {tab === 'solicitudes' && resueltas.length > 0 && (
         <section className="tarjeta p-5">
           <h2 className="mb-3 font-extrabold text-tinta">Solicitudes resueltas</h2>
           <ul className="divide-y divide-carbon/5 text-sm">

@@ -7,10 +7,12 @@ import { Aviso } from '@/components/ui/Aviso';
 import { BotonAccion } from '../Boton';
 import { aprobarFotosPrenda, retirarPrenda } from '../actions';
 
-export default async function PrendasAdmin({ searchParams }: { searchParams: { q?: string; editada?: string } }) {
+export default async function PrendasAdmin({ searchParams }: { searchParams: { q?: string; editada?: string; tab?: string } }) {
   const { supabase } = await requerirAdmin();
   // Buscar por título o marca (incluye pausadas y vencidas, para poder corregirlas)
   const q = (searchParams.q ?? '').trim().replace(/[%,()]/g, ' ').slice(0, 60);
+  // Con una búsqueda se abre directo "Publicadas"
+  const tab = searchParams.tab === 'publicadas' || q ? 'publicadas' : 'revisar';
   let consulta = supabase.from('catalogo').select('*');
   consulta = q
     ? consulta.in('estado', ['activa', 'pausada', 'vencida', 'en_revision']).or(`titulo.ilike.%${q}%,marca.ilike.%${q}%`)
@@ -29,6 +31,7 @@ export default async function PrendasAdmin({ searchParams }: { searchParams: { q
   return (
     <div className="space-y-8">
       {searchParams.editada && <Aviso tipo="ok">Listo, se guardaron los cambios de la publicación.</Aviso>}
+      {tab === 'revisar' && (
       <section>
         <h2 className="mb-1 text-lg font-extrabold text-tinta">A revisar ({aRevisar?.length ?? 0})</h2>
         <p className="mb-3 text-sm text-carbon-500">
@@ -63,7 +66,9 @@ export default async function PrendasAdmin({ searchParams }: { searchParams: { q
           <p className="text-sm text-carbon-500">No hay publicaciones esperando revisión.</p>
         )}
       </section>
+      )}
 
+      {tab === 'publicadas' && (
       <section>
         <h2 className="mb-1 text-lg font-extrabold text-tinta">{q ? `Resultados para "${q}"` : 'Publicadas'}</h2>
         <p className="mb-3 text-sm text-carbon-500">
@@ -71,9 +76,10 @@ export default async function PrendasAdmin({ searchParams }: { searchParams: { q
           interior usada, datos de contacto. Con <b>Editar</b> podés corregir título, fotos, precio, tipo, talle, estado y demás datos de cualquier publicación.
         </p>
         <form className="mb-4 flex gap-2" action="/admin/prendas">
+          <input type="hidden" name="tab" value="publicadas" />
           <input name="q" defaultValue={q} className="campo flex-1" placeholder="Buscar por título o marca" />
           <button className="btn-primario h-12 px-4">Buscar</button>
-          {q && <Link href="/admin/prendas" className="btn-secundario h-12 px-4">Limpiar</Link>}
+          {q && <Link href="/admin/prendas?tab=publicadas" className="btn-secundario h-12 px-4">Limpiar</Link>}
         </form>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(prendas ?? []).map((p) => (
@@ -94,6 +100,7 @@ export default async function PrendasAdmin({ searchParams }: { searchParams: { q
           ))}
         </ul>
       </section>
+      )}
     </div>
   );
 }

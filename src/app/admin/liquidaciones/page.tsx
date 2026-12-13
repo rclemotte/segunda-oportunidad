@@ -7,7 +7,8 @@ import { ESTADOS_LIQ, type VentaLiq } from '@/lib/liquidacion';
 import { BotonAccion } from '../Boton';
 import { liquidar } from '../actions';
 
-export default async function Liquidaciones() {
+export default async function Liquidaciones({ searchParams }: { searchParams: { tab?: string } }) {
+  const tab = searchParams.tab === 'pendientes' || searchParams.tab === 'acreditadas' ? searchParams.tab : 'autorizadas';
   const { supabase } = await requerirAdmin();
   const [{ data: saldos }, { data: historial }, { data: liq }] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').gt('disponible_gs', 0),
@@ -27,6 +28,7 @@ export default async function Liquidaciones() {
 
   return (
     <div className="space-y-6">
+      {tab === 'autorizadas' && (
       <section>
         <h2 className="mb-1 text-lg font-extrabold text-tinta">Autorizadas para transferir</h2>
         <p className="mb-3 text-sm text-carbon-500">
@@ -59,8 +61,10 @@ export default async function Liquidaciones() {
           })}
         </div>
       </section>
+      )}
 
-      {liq && (
+      {tab === 'pendientes' && !liq && <p className="text-sm text-carbon-500">Nada en espera.</p>}
+      {tab === 'pendientes' && liq && (
         <section>
           <h2 className="mb-1 text-lg font-extrabold text-tinta">Todavía no se pueden transferir</h2>
           <div className="mb-3 flex flex-wrap gap-2 text-[12px]">
@@ -85,6 +89,7 @@ export default async function Liquidaciones() {
         </section>
       )}
 
+      {tab === 'acreditadas' && (
       <section>
         <h2 className="mb-3 text-lg font-extrabold text-tinta">Acreditadas</h2>
         <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
@@ -97,6 +102,7 @@ export default async function Liquidaciones() {
           {!historial?.length && <li className="py-3 text-carbon-500">Todavía no hay liquidaciones.</li>}
         </ul>
       </section>
+      )}
     </div>
   );
 }

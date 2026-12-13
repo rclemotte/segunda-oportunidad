@@ -18,7 +18,9 @@ type Pago = {
 
 type V = { perfil_id: string; alias: string; ciudad: string; plan: string; plan_vence_en: string | null; prueba_usada_en: string | null };
 
-export default async function SuscripcionesAdmin({ searchParams }: { searchParams: { ver?: string } }) {
+export default async function SuscripcionesAdmin({ searchParams }: { searchParams: { ver?: string; tab?: string } }) {
+  // Los pagos por validar se ven en Hoy → Pagos por validar → Suscripciones (?tab=pagos)
+  const tab = searchParams.tab === 'pagos' ? 'pagos' : 'planes';
   const { supabase } = await requerirAdmin();
   const [{ data: pagosData }, { data: vendData }] = await Promise.all([
     supabase
@@ -43,6 +45,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
 
   return (
     <div className="space-y-8">
+      {tab === 'pagos' && (
       <section className="space-y-3">
         <h2 className="text-lg font-extrabold text-tinta">Pagos de suscripción por validar</h2>
         {!pagos.length && <p className="text-sm text-carbon-500">No hay pagos pendientes.</p>}
@@ -79,7 +82,9 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
           );
         })}
       </section>
+      )}
 
+      {tab === 'planes' && (
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-tinta">Planes de las tiendas</h2>
@@ -122,6 +127,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
           ))}
         </ul>
       </section>
+      )}
     </div>
   );
 }

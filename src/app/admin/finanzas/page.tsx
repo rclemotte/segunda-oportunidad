@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Download, FileText, ShieldCheck, Wallet } from 'lucide-react';
+import { Download, FileText, Wallet } from 'lucide-react';
 import { requerirSocio } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { CAJA, PERIODOS_FINANZAS, gastosMensuales, hoyAsuncion, nombreCategoria, rangoPeriodo, resumenPorPersona, type Movimiento } from '@/lib/finanzas';
@@ -13,11 +13,12 @@ import { borrarMovimiento, repetirMovimiento } from './actions';
 
 export const metadata = { title: 'Finanzas' };
 
-type Params = { periodo?: string; editar?: string; guardado?: string };
+type Params = { periodo?: string; editar?: string; guardado?: string; tab?: string };
 
 export default async function Finanzas({ searchParams }: { searchParams: Params }) {
   const { supabase, user } = await requerirSocio();
   const { periodo, desde, hasta } = rangoPeriodo(searchParams.periodo);
+  const tab = searchParams.tab === 'gastos' || searchParams.tab === 'socios' ? searchParams.tab : 'movimientos';
   const hoy = hoyAsuncion();
 
   const [{ data: sociosData }, todos] = await Promise.all([
@@ -67,14 +68,15 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
       <Aviso tipo="protegido">Esta sección la ven solo los socios. Cargá cada gasto o ingreso del negocio con quién lo pagó.</Aviso>
       {searchParams.guardado && <Aviso tipo="ok">Movimiento guardado.</Aviso>}
 
+      {tab === 'movimientos' && (
+      <>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {PERIODOS_FINANZAS.map((p) => (
           <Link key={p.valor} href={`/admin/finanzas?periodo=${p.valor}`} className={`chip ${periodo === p.valor ? 'chip-activo' : ''}`}>
             {p.nombre}
           </Link>
         ))}
-        <Link href="/admin/finanzas/reserva" className="chip ml-auto gap-1"><ShieldCheck className="h-4 w-4" /> Reserva de contingencias</Link>
-        <a href={`/admin/finanzas/csv?periodo=${periodo}`} className="chip gap-1"><Download className="h-4 w-4" /> Descargar Excel (CSV)</a>
+        <a href={`/admin/finanzas/csv?periodo=${periodo}`} className="chip ml-auto gap-1"><Download className="h-4 w-4" /> Descargar Excel (CSV)</a>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -83,8 +85,11 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
         <Kpi titulo="Resultado" valor={gs(ingresos - egresos)} nota={ingresos - egresos < 0 ? 'por ahora se invierte más de lo que entra' : 'ingresos menos egresos'} />
         <Kpi titulo="Entró por la app" valor={gs(comisiones + suscripciones)} nota={`comisiones ${gs(comisiones)} · planes ${gs(suscripciones)}`} />
       </div>
+      </>
+      )}
 
-      {mensuales.lista.length > 0 && (
+      {tab === 'gastos' && !mensuales.lista.length && <p className="tarjeta p-5 text-sm text-carbon-500">No hay gastos que se repitan todos los meses. Al cargar un movimiento marcá “todos los meses”.</p>}
+      {tab === 'gastos' && mensuales.lista.length > 0 && (
         <section className="tarjeta p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-extrabold text-tinta">Gastos fijos por mes</h2>
@@ -108,6 +113,7 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
         </section>
       )}
 
+      {tab === 'socios' && (
       <section className="tarjeta p-5">
         <h2 className="mb-3 text-lg font-extrabold text-tinta">Cuánto puso cada socio</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -122,7 +128,9 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
           ))}
         </div>
       </section>
+      )}
 
+      {tab === 'movimientos' && (
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
         <FormMovimiento key={editar?.id ?? 'nuevo'} usuarioId={user.id} socios={socios} hoy={hoy} inicial={editar} cambioSugerido={Number(ultimoCambio)} />
 
@@ -162,6 +170,7 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }
