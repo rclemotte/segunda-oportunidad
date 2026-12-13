@@ -91,7 +91,51 @@ export type Campana = {
   reserva_hasta: string | null;
   enviada_en: string | null;
   creado_en: string;
+  // 0064
+  pagada_en?: string | null;
+  activada_en?: string | null;
+  finalizada_en?: string | null;
+  renovada_de?: string | null;
 };
+
+export type PagoAds = {
+  id: string;
+  campana_id: string;
+  anunciante_id: string;
+  referencia: string;
+  monto_gs: number;
+  estado: 'comprobante_recibido' | 'acreditado' | 'rechazado' | 'anulado';
+  comprobante_path: string | null;
+  comprobante_en: string | null;
+  referencia_banco: string | null;
+  acreditado_en: string | null;
+  recibo_numero: string | null;
+  motivo: string | null;
+};
+
+export type ReembolsoAds = {
+  id: string;
+  referencia: string;
+  campana_id: string;
+  anunciante_id: string;
+  monto_gs: number;
+  motivo: string;
+  estado: 'pendiente' | 'pagado' | 'anulado';
+  operacion: string | null;
+  resuelto_en: string | null;
+  creado_en: string;
+};
+
+export const ESTADOS_PAGO_ADS: Record<PagoAds['estado'], { nombre: string; tono: 'ok' | 'alerta' | 'error' | 'gris' }> = {
+  comprobante_recibido: { nombre: 'Verificando la transferencia', tono: 'alerta' },
+  acreditado: { nombre: 'Pago acreditado', tono: 'ok' },
+  rechazado: { nombre: 'Comprobante rechazado', tono: 'error' },
+  anulado: { nombre: 'Anulado', tono: 'gris' },
+};
+
+export function referenciaAds(numero: number) {
+  return 'AD-' + String(numero).padStart(6, '0');
+}
 
 export type Pieza = {
   id: string;

@@ -1,15 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
+import { FileText, Sparkles } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { nombreCategoria } from '@/lib/catalogo';
-import { CANALES_SEG, ESTADOS_CAMPANA, OBJETIVOS, PERFILES_SEG, urlAnuncio, type Anunciante, type Campana, type Espacio, type Pieza } from '@/lib/ads';
+import { CANALES_SEG, ESTADOS_CAMPANA, ESTADOS_PAGO_ADS, OBJETIVOS, PERFILES_SEG, hoyPy, referenciaAds, sumarDias, urlAnuncio, type Anunciante, type Campana, type Espacio, type PagoAds, type Pieza, type ReembolsoAds } from '@/lib/ads';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { BotonCancelar } from './BotonCancelar';
+import { AccionesCampana } from './Acciones';
+import { SubirComprobanteAds } from './Pago';
 
 export const metadata = { title: 'Campaña · Pasamanos Ads' };
 
@@ -30,8 +32,25 @@ export default async function DetalleCampana({ params }: { params: { id: string 
   const { data: prs } = ids.length ? await supabase.from('prendas').select('id, titulo, precio_gs, fotos, estado').in('id', ids) : { data: [] };
   const loteId = piezas.find((p) => p.lote_id)?.lote_id;
   const { data: lote } = loteId ? await supabase.from('lotes').select('numero, nombre').eq('id', loteId).maybeSingle() : { data: null };
+  const [{ data: pg }, { data: rs }, { data: ren }] = await Promise.all([
+    supabase.from('ads_pagos').select('*').eq('campana_id', campana.id).maybeSingle(),
+    supabase.from('ads_reembolsos').select('*').eq('campana_id', campana.id).order('creado_en'),
+    supabase.from('ads_campanas').select('id, numero, estado').eq('renovada_de', campana.id).not('estado', 'in', '(cancelada,rechazada)').maybeSingle(),
+  ]);
+  const pago = pg as PagoAds | null;
+  const reembolsos = (rs ?? []) as ReembolsoAds[];
+  const renovacion = ren as { id: string; numero: number; estado: string } | null;
+  const hoy = hoyPy();
+  const renovable = ['programada', 'activa', 'pausada', 'finalizada'].includes(campana.estado) && !renovacion;
+  const cuenta = [
+    ['Banco', process.env.TRANSFERENCIA_BANCO],
+    ['Titular', process.env.TRANSFERENCIA_TITULAR],
+    ['Cuenta', process.env.TRANSFERENCIA_CUENTA],
+    ['CI / RUC', process.env.TRANSFERENCIA_DOCUMENTO],
+    ['Alias', process.env.TRANSFERENCIA_ALIAS],
+  ].filter(([, v]) => v);
   const editable = campana.estado === 'borrador' || campana.estado === 'rechazada';
-  const cancelable = ['borrador', 'en_revision', 'pendiente_pago', 'rechazada'].includes(campana.estado);
+  const cancelable = ['borrador', 'en_revision', 'pendiente_pago', 'rechazada'].includes(campana.estado) && pago?.estado !== 'comprobante_recibido';
   const reservaVigente = campana.reserva_hasta && new Date(campana.reserva_hasta) > new Date();
 
   const seg: string[] = [];
@@ -53,13 +72,27 @@ export default async function DetalleCampana({ params }: { params: { id: string 
         {campana.estado === 'borrador' && <Aviso tipo="info">Es un borrador: todavía no reservaste el lugar. Editala y enviala cuando esté lista.</Aviso>}
         {campana.estado === 'en_revision' && <Aviso tipo="info">Estamos revisando tu anuncio. Te avisamos por email cuando esté aprobado para pagarlo.</Aviso>}
         {campana.estado === 'rechazada' && <Aviso tipo="error">Necesita cambios: {campana.motivo}</Aviso>}
-        {campana.estado === 'pendiente_pago' && reservaVigente && (
+        {campana.estado === 'pendiente_pago' && pago?.estado === 'comprobante_recibido' && (
+          <Aviso tipo="info" titulo="Recibimos tu comprobante">Lo confirmamos cuando lo vemos acreditado en el banco. Mientras tanto tu lugar sigue reservado.</Aviso>
+        )}
+        {campana.estado === 'pendiente_pago' && pago?.estado !== 'comprobante_recibido' && reservaVigente && (
           <Aviso tipo="alerta" titulo={`Te guardamos el lugar hasta el ${fechaHora(campana.reserva_hasta)}`}>
-            En breve vas a poder pagar desde esta página por transferencia. La campaña se activa con el pago acreditado.
+            Transferí {gs(campana.total_gs)} con la referencia {referenciaAds(campana.numero)} y subí el comprobante. La campaña se activa con el pago acreditado.
           </Aviso>
         )}
-        {campana.estado === 'pendiente_pago' && !reservaVigente && (
+        {campana.estado === 'pendiente_pago' && pago?.estado !== 'comprobante_recibido' && !reservaVigente && (
           <Aviso tipo="error">Venció la reserva del lugar sin el pago. Cancelala y creá una nueva con otras fechas.</Aviso>
+        )}
+        {campana.estado === 'programada' && <Aviso tipo="ok">Pago acreditado. La campaña empieza el {fecha(campana.desde)} a las 0:00.</Aviso>}
+        {campana.estado === 'activa' && <Aviso tipo="ok">Tu campaña se está mostrando hasta el {fecha(campana.hasta)} inclusive.</Aviso>}
+        {campana.estado === 'pausada' && <Aviso tipo="info">Pausada: no se muestra. Los días pausados no se devuelven ni se agregan al final.</Aviso>}
+        {campana.estado === 'finalizada' && <Aviso tipo="info">La campaña terminó el {fecha(campana.hasta)}.</Aviso>}
+        {campana.estado === 'suspendida' && <Aviso tipo="error">Suspendida por Pasamanos: {campana.motivo}</Aviso>}
+        {campana.estado === 'cancelada' && campana.motivo && <Aviso tipo="info">Cancelada: {campana.motivo}</Aviso>}
+        {renovacion && (
+          <Aviso tipo="info">
+            Ya la renovaste: <Link href={`/anunciar/campanas/${renovacion.id}`} className="font-bold underline">campaña #{renovacion.numero}</Link> ({ESTADOS_CAMPANA[renovacion.estado as keyof typeof ESTADOS_CAMPANA]?.nombre.toLowerCase()}).
+          </Aviso>
         )}
       </div>
 
@@ -124,6 +157,31 @@ export default async function DetalleCampana({ params }: { params: { id: string 
             <div className="flex justify-between border-t border-carbon/10 pt-1 text-base font-extrabold text-tinta"><span>Total</span><span>{gs(campana.total_gs)}</span></div>
             {editable && <p className="text-[12px] text-carbon-500">El precio final se fija al enviar.</p>}
           </div>
+          {campana.estado === 'pendiente_pago' && (reservaVigente || pago?.estado === 'comprobante_recibido') && (
+            <div className="tarjeta space-y-2 p-5 text-sm">
+              <h2 className="text-lg font-extrabold text-tinta">Pagar por transferencia</h2>
+              {cuenta.length ? cuenta.map(([k, v]) => <p key={k}><span className="text-carbon-500">{k}:</span> <b>{v}</b></p>) : <p className="text-carbon-500">Escribinos para recibir los datos de la cuenta.</p>}
+              <p><span className="text-carbon-500">Monto:</span> <b>{gs(campana.total_gs)}</b></p>
+              <p><span className="text-carbon-500">Concepto:</span> <b className="font-mono">{referenciaAds(campana.numero)}</b></p>
+              {pago && <p><Etiqueta tono={ESTADOS_PAGO_ADS[pago.estado].tono}>{ESTADOS_PAGO_ADS[pago.estado].nombre}</Etiqueta></p>}
+              {pago?.estado === 'rechazado' && pago.motivo && <p className="text-[12px] font-semibold text-error">{pago.motivo}</p>}
+              <SubirComprobanteAds campana={campana.id} usuarioId={user.id} hay={!!pago?.comprobante_path} />
+              <p className="text-[12px] text-carbon-500">El pago se confirma cuando lo vemos acreditado en el banco, no solo con el comprobante.</p>
+            </div>
+          )}
+          {pago?.estado === 'acreditado' && (
+            <a href={`/api/recibo-ads/${campana.id}`} target="_blank" className="btn-secundario h-11 w-full">
+              <FileText className="h-4 w-4" /> Recibo {pago.recibo_numero}
+            </a>
+          )}
+          {reembolsos.map((r) => (
+            <div key={r.id} className="tarjeta space-y-1 p-4 text-sm">
+              <p className="font-bold text-violeta">Reembolso {r.referencia}: {gs(r.monto_gs)}</p>
+              <p className="text-carbon-500">{r.motivo}</p>
+              <p>{r.estado === 'pagado' ? `Transferido el ${fecha(r.resuelto_en)} (operación ${r.operacion})` : r.estado === 'pendiente' ? 'Te lo transferimos en los próximos días hábiles.' : 'Anulado'}</p>
+            </div>
+          ))}
+          <AccionesCampana id={campana.id} estado={campana.estado} hoy={hoy} desdeSugerido={campana.hasta >= hoy ? sumarDias(campana.hasta, 1) : hoy} renovable={renovable} />
           {editable && <Link href={`/anunciar/campanas/${campana.id}/editar`} className="btn-primario h-12 w-full">Editar y enviar</Link>}
           {cancelable && <BotonCancelar id={campana.id} />}
         </aside>
