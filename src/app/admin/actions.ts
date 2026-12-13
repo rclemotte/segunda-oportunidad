@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 
 async function rpc(fn: string, args: Record<string, unknown>) {
@@ -229,12 +230,13 @@ export async function guardarParametrosPm(form: FormData) {
       throw new Error(error.message);
     }
   }
-  // Planes que reciben el aporte
-  for (const codigo of ['ninguno', 'emprende', 'pro', 'business']) {
+  // Planes que reciben el aporte (solo si el formulario es el de "Aporte": cada pestaña guarda lo suyo)
+  if (form.get('planes_aporte') === '1') for (const codigo of ['ninguno', 'emprende', 'pro', 'business']) {
     const { error } = await supabase.from('planes').update({ aporte_pasamanos: form.get(`plan_${codigo}`) === 'on' }).eq('codigo', codigo);
     if (error && !/aporte_pasamanos/.test(error.message)) throw new Error(error.message);
   }
   revalidatePath('/admin/promociones');
+  revalidatePath('/admin/club');
 }
 
 /** Interruptor inmediato del aporte de Pasamanos */
@@ -302,6 +304,8 @@ export async function crearCuponAdmin(form: FormData) {
   });
   if (error) throw new Error(/duplicate|unique/.test(error.message) ? 'Ese código ya existe' : error.message);
   revalidatePath('/admin/cupones');
+  // Vuelve a la lista donde quedó el cupón nuevo
+  redirect(tienda ? '/admin/cupones?ver=tiendas' : '/admin/cupones');
 }
 
 export async function alternarCuponAdmin(form: FormData) {

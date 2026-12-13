@@ -56,12 +56,6 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 text-sm">
-        <a href="/admin/vendedores" className={`chip ${searchParams.ver !== 'todos' ? 'chip-activo' : ''}`}>Por aprobar</a>
-        <a href="/admin/vendedores?ver=todos" className={`chip ${searchParams.ver === 'todos' ? 'chip-activo' : ''}`}>Todos</a>
-        <a href="/admin/vendedores?ver=suspendidos" className={`chip ${searchParams.ver === 'suspendidos' ? 'chip-activo' : ''}`}>Suspendidos</a>
-        <a href="/admin/vendedores?ver=fundadoras" className={`chip ${searchParams.ver === 'fundadoras' ? 'chip-activo' : ''}`}>Tiendas Fundadoras</a>
-      </div>
       {!vendedores.length && <Vacio icono={Inbox} titulo={searchParams.ver === 'suspendidos' ? 'No hay vendedores suspendidos' : searchParams.ver === 'fundadoras' ? 'Todavía no hay Tiendas Fundadoras' : 'No hay vendedores por aprobar'} />}
       {vendedores.map((v, i) => {
         const p = v.vendedores_privado;

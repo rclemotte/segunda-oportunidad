@@ -46,10 +46,6 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 text-sm">
-        <a href="/admin/pedidos" className={`chip ${searchParams.ver !== 'todos' ? 'chip-activo' : ''}`}>En curso</a>
-        <a href="/admin/pedidos?ver=todos" className={`chip ${searchParams.ver === 'todos' ? 'chip-activo' : ''}`}>Todos</a>
-      </div>
       {!pedidos.length && <Vacio icono={Inbox} titulo="No hay pedidos en curso" />}
       {pedidos.map((p) => {
         const e = ESTADOS_PEDIDO[p.estado];

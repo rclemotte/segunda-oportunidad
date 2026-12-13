@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { requerirSocio } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
@@ -32,7 +31,6 @@ export default async function Reserva() {
 
   return (
     <div className="space-y-4">
-      <Link href="/admin/finanzas" className="text-sm font-bold text-violeta underline">← Finanzas</Link>
       <div className="tarjeta p-5 text-sm text-carbon-500">
         <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta"><ShieldCheck className="h-5 w-5" /> Reserva de contingencias</h2>
         <p className="mt-1">

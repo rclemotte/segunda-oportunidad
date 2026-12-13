@@ -4,16 +4,9 @@ import { cargarPlanes } from '@/lib/planes';
 import { CODIGOS_PLAN } from '@/lib/catalogo';
 import { Aviso } from '@/components/ui/Aviso';
 import { guardarAporteActivo, guardarOfertasActivas, guardarParametrosPm } from '../actions';
+import { campos, valoresPm } from './campos';
 
 export const dynamic = 'force-dynamic';
-
-const DEFECTO: Record<string, number> = {
-  pm_activo: 1, pm_aporte_2_pct: 5, pm_aporte_3_pct: 10, pm_aporte_4_pct: 15, pm_minimo_gs: 150000, pm_tope_pedido_pct: 7,
-  pm_margen_min_pct: 5, pm_procesamiento_pct: 0, pm_iva_pct: 10, pm_costos_gs: 2500, pm_presupuesto_mensual_gs: 0,
-  pm_presupuesto_semanal_gs: 0, pm_presupuesto_diario_gs: 0, pm_tope_comprador_mes_gs: 0,
-  pm_pts_activo: 0, pm_pts_por_mil: 1, pm_pts_valor_gs: 10, pm_pts_vence_meses: 12, pm_pts_tope_pct: 20, pm_pts_presupuesto_mensual_gs: 0,
-  pm_cupon_carrito_activo: 0, pm_cupon_carrito_pct: 5, pm_cupon_carrito_dias: 3,
-};
 
 const ALERTAS: Record<string, string> = {
   sin_margen: 'Sin margen: la compra no llegaba al margen mínimo y Pasamanos no aportó',
@@ -21,7 +14,10 @@ const ALERTAS: Record<string, string> = {
 };
 
 /** Admin → Promociones (spec §9 y §15): ofertas, aporte de Pasamanos, motor de rentabilidad y presupuesto. */
-export default async function PromocionesAdmin() {
+const TABS = ['presupuesto', 'aporte', 'rentabilidad', 'ofertas', 'automatizacion', 'alertas'] as const;
+
+export default async function PromocionesAdmin({ searchParams }: { searchParams: { tab?: string } }) {
+  const tab = TABS.find((t) => t === searchParams.tab) ?? 'presupuesto';
   const { supabase } = await requerirAdmin();
   const inicioMes = new Date();
   inicioMes.setDate(1);
@@ -34,7 +30,7 @@ export default async function PromocionesAdmin() {
     supabase.from('alertas_promocion').select('id, creado_en, tipo, detalle').order('creado_en', { ascending: false }).limit(10),
     supabase.rpc('pm_presupuesto_disponible'),
   ]);
-  const a: Record<string, number> = { ...DEFECTO, ...Object.fromEntries((ajustes ?? []).map((x: { clave: string; valor: number }) => [x.clave, Number(x.valor)])) };
+  const a = valoresPm(ajustes as { clave: string; valor: number }[] | null);
   const ofertasActivas = (a.ofertas_activas ?? 1) !== 0;
   const lista = (consumos ?? []) as { monto_gs: number; estado: string }[];
   const confirmado = lista.filter((c) => c.estado === 'confirmado').reduce((s, c) => s + Number(c.monto_gs), 0);
@@ -45,35 +41,12 @@ export default async function PromocionesAdmin() {
   const usadoPct = mensual > 0 ? Math.min(100, Math.round(((confirmado + reservado) / mensual) * 100)) : 0;
   const conAporte = (planes as Record<string, { aporte_pasamanos?: boolean }>);
 
-  const encendido = (clave: string, label: string, ayuda: string) => (
-    <label className="block">
-      <span className="etiqueta-campo">{label}</span>
-      <select name={clave} className="campo" defaultValue={String(a[clave] ? 1 : 0)}>
-        <option value="0">Apagado</option>
-        <option value="1">Encendido</option>
-      </select>
-      <span className="mt-1 block text-[11px] text-carbon-500">{ayuda}</span>
-    </label>
-  );
-  const num = (clave: string, label: string, ayuda: string, sufijo: '%' | 'Gs.' | string) => (
-    <label className="block">
-      <span className="etiqueta-campo">{label}</span>
-      <div className="relative">
-        {sufijo === 'Gs.' && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-carbon-500">Gs.</span>}
-        <input
-          name={clave}
-          className={`campo ${sufijo === 'Gs.' ? 'pl-12' : sufijo === '%' ? 'pr-8' : 'pr-16'}`}
-          inputMode="decimal"
-          defaultValue={sufijo === 'Gs.' ? a[clave].toLocaleString('es-PY').replace(/,/g, '.') : String(a[clave])}
-        />
-        {sufijo !== 'Gs.' && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">{sufijo}</span>}
-      </div>
-      <span className="mt-1 block text-[11px] text-carbon-500">{ayuda}</span>
-    </label>
-  );
+  const { num, encendido } = campos(a);
 
   return (
     <div className="space-y-6">
+      {tab === 'presupuesto' && (
+        <>
       <section className="tarjeta space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -106,7 +79,7 @@ export default async function PromocionesAdmin() {
         )}
       </section>
 
-      <form action={guardarParametrosPm} className="space-y-6">
+        <form action={guardarParametrosPm} className="space-y-4">
         <section className="tarjeta space-y-4 p-5">
           <h2 className="text-lg font-extrabold text-tinta">Montos del presupuesto</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -116,7 +89,13 @@ export default async function PromocionesAdmin() {
             {num('pm_tope_comprador_mes_gs', 'Tope por comprador al mes (opcional)', '0 = sin tope por comprador', 'Gs.')}
           </div>
         </section>
+          <button className="btn-primario w-full">Guardar</button>
+        </form>
+        </>
+      )}
 
+      {tab === 'aporte' && (
+        <form action={guardarParametrosPm} className="space-y-4">
         <section className="tarjeta space-y-4 p-5">
           <h2 className="text-lg font-extrabold text-tinta">Cuánto aporta Pasamanos</h2>
           <p className="text-sm text-carbon-500">
@@ -132,6 +111,7 @@ export default async function PromocionesAdmin() {
             {num('pm_minimo_gs', 'Compra mínima en la tienda', 'Precios vigentes de las prendas participantes, sin envío. Si el vendedor pide más, vale el suyo.', 'Gs.')}
             {num('pm_tope_pedido_pct', 'Aporte máximo por pedido', '% del subtotal de la tienda', '%')}
           </div>
+          <input type="hidden" name="planes_aporte" value="1" />
           <div>
             <p className="etiqueta-campo">Planes que reciben el aporte</p>
             <div className="flex flex-wrap gap-3">
@@ -145,7 +125,12 @@ export default async function PromocionesAdmin() {
             <p className="mt-1 text-[11px] text-carbon-500">Los planes pagos ya tienen la comisión rebajada: por defecto solo Ocasional. Las Tiendas Fundadoras siguen la regla de su plan.</p>
           </div>
         </section>
+          <button className="btn-primario w-full">Guardar</button>
+        </form>
+      )}
 
+      {tab === 'rentabilidad' && (
+        <form action={guardarParametrosPm} className="space-y-4">
         <section className="tarjeta space-y-4 p-5">
           <h2 className="text-lg font-extrabold text-tinta">Protección de rentabilidad</h2>
           <p className="text-sm text-carbon-500">
@@ -162,23 +147,12 @@ export default async function PromocionesAdmin() {
             Comisiones de cada plan: {CODIGOS_PLAN.filter((c) => c !== 'business').map((c) => `${planes[c].nombre} ${planes[c].comision_pct}%`).join(' · ')} (se cambian en Planes).
           </p>
         </section>
+          <button className="btn-primario w-full">Guardar</button>
+        </form>
+      )}
 
-        <section className="tarjeta space-y-4 p-5">
-          <h2 className="text-lg font-extrabold text-tinta">Puntos de Pasamanos Club</h2>
-          <p className="text-sm text-carbon-500">
-            El comprador gana puntos cuando recibe su pedido y los usa como descuento en la próxima compra. Los paga Pasamanos: pasan por el motor de
-            rentabilidad, no se suman a otro descuento de Pasamanos y se cortan cuando se agota su presupuesto.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {encendido('pm_pts_activo', 'Puntos', 'Apagado: no se ganan ni se usan')}
-            {num('pm_pts_presupuesto_mensual_gs', 'Presupuesto mensual para canjes', '0 = no se pueden usar puntos', 'Gs.')}
-            {num('pm_pts_por_mil', 'Puntos por cada Gs. 1.000', 'pagados en prendas, sin envío', 'pts')}
-            {num('pm_pts_valor_gs', 'Valor de un punto', 'en guaraníes', 'Gs.')}
-            {num('pm_pts_vence_meses', 'Vencen a los', 'desde que se ganan', 'meses')}
-            {num('pm_pts_tope_pct', 'Máximo a pagar con puntos', '% de la compra', '%')}
-          </div>
-        </section>
-
+      {tab === 'automatizacion' && (
+        <form action={guardarParametrosPm} className="space-y-4">
         <section className="tarjeta space-y-4 p-5">
           <h2 className="text-lg font-extrabold text-tinta">Automatización</h2>
           <p className="text-sm text-carbon-500">
@@ -191,10 +165,11 @@ export default async function PromocionesAdmin() {
             {num('pm_cupon_carrito_dias', 'Vale por', 'desde que se crea', 'días')}
           </div>
         </section>
+          <button className="btn-primario w-full">Guardar</button>
+        </form>
+      )}
 
-        <button className="btn-primario w-full">Guardar parámetros</button>
-      </form>
-
+      {tab === 'ofertas' && (
       <section className="tarjeta space-y-3 p-5">
         <h2 className="text-lg font-extrabold text-tinta">Ofertas de precio</h2>
         <p className="text-sm text-carbon-500">
@@ -208,6 +183,9 @@ export default async function PromocionesAdmin() {
         </form>
       </section>
 
+      )}
+
+      {tab === 'alertas' && (
       <section className="tarjeta space-y-2 p-5">
         <h2 className="text-lg font-extrabold text-tinta">Alertas</h2>
         {!(alertas ?? []).length ? (
@@ -223,6 +201,7 @@ export default async function PromocionesAdmin() {
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 }

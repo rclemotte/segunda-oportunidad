@@ -19,7 +19,7 @@ const PLANES: Record<string, string> = { ninguno: 'Ocasional', emprende: 'Habitu
 /** Admin → Cupones (0036): de Pasamanos, de tiendas o compartidos; generales o personales; campañas por plan */
 export default async function CuponesAdmin({ searchParams }: { searchParams: { ver?: string } }) {
   const { supabase } = await requerirAdmin();
-  const ver = searchParams.ver === 'carrito' ? 'carrito' : searchParams.ver === 'tiendas' ? 'tiendas' : 'pasamanos';
+  const ver = searchParams.ver === 'carrito' ? 'carrito' : searchParams.ver === 'tiendas' ? 'tiendas' : searchParams.ver === 'nuevo' ? 'nuevo' : 'pasamanos';
   let q = supabase
     .from('cupones')
     .select('*, vendedores(alias), perfiles!cupones_comprador_id_fkey(email), cupon_usos(estado, monto_gs, pasamanos_gs)')
@@ -32,18 +32,7 @@ export default async function CuponesAdmin({ searchParams }: { searchParams: { v
 
   return (
     <div className="space-y-6">
-      <nav className="flex flex-wrap gap-2">
-        {[
-          ['pasamanos', 'De Pasamanos'],
-          ['tiendas', 'De tiendas'],
-          ['carrito', 'Carritos abandonados'],
-        ].map(([k, t]) => (
-          <a key={k} href={`/admin/cupones?ver=${k}`} className={`chip ${ver === k ? 'chip-activo' : ''}`}>
-            {t}
-          </a>
-        ))}
-      </nav>
-
+      {ver !== 'nuevo' && (
       <section className="tarjeta overflow-x-auto p-5">
         {!cupones.length ? (
           <p className="text-sm text-carbon-500">No hay cupones acá todavía.</p>
@@ -104,7 +93,9 @@ export default async function CuponesAdmin({ searchParams }: { searchParams: { v
           </table>
         )}
       </section>
+      )}
 
+      {ver === 'nuevo' && (
       <form action={crearCuponAdmin} className="tarjeta space-y-4 p-5">
         <h2 className="text-lg font-extrabold text-tinta">Nuevo cupón</h2>
         <p className="text-sm text-carbon-500">
@@ -147,6 +138,7 @@ export default async function CuponesAdmin({ searchParams }: { searchParams: { v
         </div>
         <button className="btn-primario w-full">Crear cupón</button>
       </form>
+      )}
     </div>
   );
 }

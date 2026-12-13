@@ -42,7 +42,8 @@ const n = (x: unknown) => Number(x) || 0;
 const mil = (x: number) => x.toLocaleString('es-PY').replace(/,/g, '.');
 
 /** Admin → Reportes (spec §16): ¿las promociones suben las ventas y la rentabilidad? */
-export default async function Reportes({ searchParams }: { searchParams: { periodo?: string } }) {
+export default async function Reportes({ searchParams }: { searchParams: { periodo?: string; tab?: string } }) {
+  const tab = (['margen', 'promociones', 'club', 'carritos'] as const).find((t) => t === searchParams.tab) ?? 'ventas';
   const { supabase } = await requerirAdmin();
   const periodo = PERIODOS.find((p) => p.id === searchParams.periodo)?.id ?? '30';
   const ahora = new Date();
@@ -70,12 +71,13 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-2">
         {PERIODOS.map((p) => (
-          <Link key={p.id} href={`/admin/reportes?periodo=${p.id}`} className={`chip ${p.id === periodo ? 'chip-activo' : ''}`}>
+          <Link key={p.id} href={`/admin/reportes?periodo=${p.id}${tab !== 'ventas' ? `&tab=${tab}` : ''}`} className={`chip ${p.id === periodo ? 'chip-activo' : ''}`}>
             {p.nombre}
           </Link>
         ))}
       </nav>
 
+      {tab === 'ventas' && (
       <section className="space-y-3">
         <h2 className="text-lg font-extrabold text-tinta">Ventas</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -89,7 +91,9 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
           />
         </div>
       </section>
+      )}
 
+      {tab === 'promociones' && (
       <section className="tarjeta space-y-3 p-5">
         <h2 className="text-lg font-extrabold text-tinta">¿Las promociones venden más?</h2>
         <div className="overflow-x-auto">
@@ -119,7 +123,9 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
           </table>
         </div>
       </section>
+      )}
 
+      {tab === 'margen' && (
       <section className="space-y-3">
         <h2 className="text-lg font-extrabold text-tinta">Descuentos, comisiones y margen</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -133,7 +139,9 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
           Margen = comisión sin IVA − costo de cobro − aporte de Pasamanos − otros costos por pedido. Solo cuentan los pedidos con el pago aprobado y no cancelados.
         </p>
       </section>
+      )}
 
+      {tab === 'promociones' && (
       <section className="tarjeta space-y-3 p-5">
         <h2 className="text-lg font-extrabold text-tinta">Rentabilidad por promoción</h2>
         <p className="text-[12px] text-carbon-500">Un pedido puede usar varias promociones a la vez: aparece en cada una.</p>
@@ -172,8 +180,10 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
           </div>
         )}
       </section>
+      )}
 
-      {r.club && (
+      {tab === 'club' && !r.club && <p className="tarjeta p-5 text-sm text-carbon-500">Todavía no hay datos del Club en este período.</p>}
+      {tab === 'club' && r.club && (
         <section className="space-y-3">
           <h2 className="text-lg font-extrabold text-tinta">Club, cupones y puntos</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -189,6 +199,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
         </section>
       )}
 
+      {tab === 'carritos' && (
       <section className="space-y-3">
         <h2 className="text-lg font-extrabold text-tinta">Carritos</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -218,6 +229,7 @@ export default async function Reportes({ searchParams }: { searchParams: { perio
           </p>
         </form>
       </section>
+      )}
     </div>
   );
 }
