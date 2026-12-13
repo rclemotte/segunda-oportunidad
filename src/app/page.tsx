@@ -10,6 +10,8 @@ import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { IconoCategoria } from '@/components/IconoCategoria';
 import { Figura } from '@/components/Logo';
 import { Vacio } from '@/components/ui/Vacio';
+import { intercalar, prendasPatrocinadas, servirAnuncios, tiendasPatrocinadas } from '@/lib/anuncios';
+import { BannerAds } from '@/components/ads/BannerAds';
 import { FilaBeneficios } from '@/components/ui/FilaBeneficios';
 
 export const dynamic = 'force-dynamic';
@@ -21,25 +23,36 @@ export default async function Inicio() {
   ]);
   // Talles e intereses del perfil (0025): fila "Para vos"
   const prefs = limpiarPreferencias(sesion.perfil);
-  const [prendas, tiendasCiudad, destacadas, paraVos, tiendasClub, prendasClub] = await Promise.all([
+  // Pasamanos Ads (0065): banner principal, productos patrocinados y tiendas destacadas pagas
+  const ctxAds = { departamento: sesion.perfil?.departamento || undefined };
+  const [prendasOrg, tiendasCiudad, destacadas, paraVos, tiendasClub, prendasClub, banners, patro, tiendasAds] = await Promise.all([
     consultarCatalogo({ limite: 10 }),
     ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 8 }) : Promise.resolve([]),
     consultarTiendas({ soloPremium: true, limite: 8 }),
     consultarParaVos(prefs),
     consultarTiendasClub(),
     consultarCatalogo({ club: true, limite: 10 }),
+    servirAnuncios('banner_principal', { ...ctxAds, limite: 3 }),
+    prendasPatrocinadas('producto', { ...ctxAds, limite: 2 }),
+    tiendasPatrocinadas(ctxAds),
   ]);
+  const prendas = intercalar(prendasOrg, patro.prendas, patro.cada).slice(0, Math.max(10, prendasOrg.length));
   // Pasamanos Club (0043): tiendas con beneficio corriendo, destacadas primero
   const clubConBeneficio = tiendasClub.filter((t) => t.beneficios.length > 0).slice(0, 8);
   const prendasConClub = prendasClub.filter((p) => p.club_tipo);
   const resumenPrefs = [...prefs.talles_ropa.map((t) => `Talle ${t}`), ...prefs.talles_calzado, ...prefs.intereses.slice(0, 3).map(nombreTipo)].join(' · ');
   // Tiendas de tu ciudad (Premium); si no sabemos tu ciudad o no hay, las destacadas de todo el país
-  const tiendas = tiendasCiudad.length ? tiendasCiudad : destacadas;
+  const tiendasBase = tiendasCiudad.length ? tiendasCiudad : destacadas;
+  // Las tiendas patrocinadas van primero, con su etiqueta
+  const tiendas = [...tiendasAds, ...tiendasBase.filter((t) => !tiendasAds.some((a) => a.id === t.id))].slice(0, 8);
   const vitrina = await consultarVitrinaTiendas(tiendas.map((t) => t.id));
   const tituloTiendas = tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas';
 
   return (
     <div className="contenedor space-y-8 pt-4 md:pt-8">
+      {/* Pasamanos Ads: banner principal (rotan hasta 3, o uno exclusivo) */}
+      {banners.items.length > 0 && <BannerAds items={banners.items} />}
+
       {/* Portada: franja promo compacta en degradé lila (estilo 25 Store) */}
       <section className="banner-lila flex items-center gap-4 px-5 py-4 md:px-10 md:py-6">
         <div className="relative z-10 min-w-0 flex-1 pr-20 md:pr-0">

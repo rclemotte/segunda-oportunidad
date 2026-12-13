@@ -1,5 +1,8 @@
 export type Prenda = {
   id: string;
+  /** Pasamanos Ads (0065): sale como anuncio pagado, con la etiqueta "Patrocinado" */
+  patrocinado?: boolean;
+  campana_id?: string;
   vendedor_id: string;
   titulo: string;
   descripcion: string;
@@ -67,6 +70,9 @@ export type Tienda = {
   creado_en: string;
   slug: string;
   descripcion: string;
+  /** Pasamanos Ads (0065): tienda destacada pagada */
+  patrocinada?: boolean;
+  campana_id?: string;
 };
 
 export type ItemCarrito = {

@@ -15,13 +15,15 @@ import { BotonFavorito } from '@/components/BotonFavorito';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { consultarSugerencias } from '@/lib/consultas';
+import { prendasPatrocinadas } from '@/lib/anuncios';
+import { Patrocinado } from '@/components/ads/Patrocinado';
 import { CuentaRegresiva } from '@/components/CuentaRegresiva';
 import { NOMBRE_CAMPANA, precioConCampana } from '@/lib/campanas';
 import { leerEscalones, leerTramos, textoTramos, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { ModuloMultiplica } from './ModuloMultiplica';
 import { BeneficiosBancarios } from './BeneficiosBancarios';
 import type { Beneficio } from '@/lib/financieras';
-import { TarjetaPrenda } from '@/components/TarjetaPrenda';
+import { GrillaPrendas, TarjetaPrenda } from '@/components/TarjetaPrenda';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +50,13 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
   const esMia = user?.id === prenda.vendedor_id;
   // El admin ve un atajo para editar la publicación de cualquier vendedor
   const esAdmin = !!user && !esMia && (await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle()).data?.rol === 'admin';
-  const sugerencias = await consultarSugerencias(prenda);
+  // Pasamanos Ads (0065): productos parecidos de otras tiendas, patrocinados
+  const [sugerencias, patro] = await Promise.all([
+    consultarSugerencias(prenda),
+    esMia
+      ? Promise.resolve({ cada: 6, prendas: [] })
+      : prendasPatrocinadas('ficha', { categoria: prenda.categoria, excluir: [prenda.id], excluir_vendedor: prenda.vendedor_id, limite: 5 }),
+  ]);
   // Acceso anticipado Club (0044): mientras dure, solo la compran los socios
   const anticipada = prenda.estado === 'activa' && !!prenda.club_anticipado_hasta && new Date(prenda.club_anticipado_hasta).getTime() > Date.now();
   const socio = anticipada && !!user && (await supabase.from('perfiles').select('club_socio').eq('id', user.id).maybeSingle()).data?.club_socio === true;
@@ -313,7 +321,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
       </div>
 
       {sugerencias.length > 0 && (
-        <section className="mb-20 mt-10 md:mb-0">
+        <section className={patro.prendas.length ? 'mt-10' : 'mb-20 mt-10 md:mb-0'}>
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-extrabold text-carbon">
               Más de {prenda.vendedor_alias ?? 'este vendedor'}
@@ -331,6 +339,16 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {patro.prendas.length > 0 && (
+        <section className="mb-20 mt-10 md:mb-0">
+          <div className="mb-3 flex items-center gap-2">
+            <h2 className="text-lg font-extrabold text-carbon">También te puede gustar</h2>
+            <Patrocinado />
+          </div>
+          <GrillaPrendas prendas={patro.prendas} />
         </section>
       )}
     </div>

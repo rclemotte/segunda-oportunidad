@@ -8,6 +8,8 @@ import type { ProductoMayorista } from '@/lib/mayoristas';
 import { planDelVendedor } from '@/lib/planes';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { servirAnuncios } from '@/lib/anuncios';
+import { ProveedoresPatrocinados } from '@/components/ads/ProveedoresPatrocinados';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mayoristas · vendé sin stock' };
@@ -44,13 +46,15 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
     );
   }
 
-  const [{ data: vendedor }, { data }] = await Promise.all([
+  const [{ data: vendedor }, { data }, proveedoresAds] = await Promise.all([
     supabase.from('vendedores').select('perfil_id, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
     (() => {
       let q = supabase.from('productos_mayoristas').select('*').eq('activo', true).gt('stock', 0);
       if (searchParams.categoria) q = q.eq('categoria', searchParams.categoria);
       return q.order('creado_en', { ascending: false }).limit(200);
     })(),
+    // Pasamanos Ads (0065): proveedores destacados
+    servirAnuncios('mayorista', { canal: 'mayorista', categoria: searchParams.categoria, limite: 3 }),
   ]);
   const productos = (data ?? []) as ProductoMayorista[];
   const { plan } = await planDelVendedor(supabase, vendedor);
@@ -77,6 +81,8 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
           <Link href="/vender/suscripcion" className="btn-acento h-10 px-4">Ver planes</Link>
         </div>
       )}
+
+      <ProveedoresPatrocinados items={proveedoresAds.items} />
 
       <Link href="/mayoristas/lotes" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-degrade-violeta p-5 text-white">
         <span>

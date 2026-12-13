@@ -8,6 +8,8 @@ import { Sparkles, Star, Store } from 'lucide-react';
 import { textoBeneficio } from '@/lib/club';
 import { BotonFavorito } from './BotonFavorito';
 import { SelloClub } from './SelloClub';
+import { Patrocinado } from './ads/Patrocinado';
+import { VistoAnuncio } from './ads/VistoAnuncio';
 
 export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
   const vendida = prenda.estado !== 'activa';
@@ -48,10 +50,12 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
           )}
           {!vendida && (
             <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-end gap-1">
+              {/* Pasamanos Ads (0065): todo anuncio pagado lleva la etiqueta */}
+              {prenda.patrocinado && <Patrocinado blanca />}
               {/* Origen: Nuevo, Outlet, Liquidación, Segunda mano… */}
               {prenda.origen && <span className="insignia-blanca">{nombreOrigen(prenda.origen)}</span>}
               {/* Solo lo que el vendedor marcó con la estrella (el plan ya no marca todas sus prendas) */}
-              {prenda.destacada && (
+              {prenda.destacada && !prenda.patrocinado && (
                 <span className="insignia-oferta">
                   <Star className="h-3 w-3 fill-current" /> Destacado
                 </span>
@@ -104,16 +108,19 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
  * escritorio). Pasar al menos 10 prendas; las que sobran se esconden con CSS.
  */
 export function GrillaPrendas({ prendas, dosFilas = false, conPorcentaje = false }: { prendas: Prenda[]; dosFilas?: boolean; conPorcentaje?: boolean }) {
+  const campanas = Array.from(new Set(prendas.map((p) => p.campana_id).filter((x): x is string => !!x)));
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
+      {campanas.length > 0 && <VistoAnuncio campanas={campanas} />}
       {prendas.map((p, i) => {
         const oculta = !dosFilas ? '' : i >= 10 ? 'hidden' : i >= 6 ? 'hidden lg:block' : i >= 4 ? 'hidden sm:block' : '';
+        const clave = p.patrocinado ? `ad-${p.id}` : p.id;
         return oculta ? (
-          <div key={p.id} className={oculta}>
+          <div key={clave} className={oculta}>
             <TarjetaPrenda prenda={p} conPorcentaje={conPorcentaje} />
           </div>
         ) : (
-          <TarjetaPrenda key={p.id} prenda={p} conPorcentaje={conPorcentaje} />
+          <TarjetaPrenda key={clave} prenda={p} conPorcentaje={conPorcentaje} />
         );
       })}
     </div>
