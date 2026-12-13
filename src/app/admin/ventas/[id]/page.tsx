@@ -74,7 +74,7 @@ export default async function DetalleVendedor({ params, searchParams }: { params
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-violeta">{fila.alias}</h2>
+          <h2 className="text-xl font-extrabold text-tinta">{fila.alias}</h2>
           <p className="text-sm text-carbon-500">
             {priv?.nombre_completo} · {fila.ciudad} · vende desde {fecha(fila.creado_en)}
             {w && <> · <a href={w} target="_blank" rel="noreferrer" className="font-semibold text-violeta underline">WhatsApp</a></>}
@@ -99,7 +99,7 @@ export default async function DetalleVendedor({ params, searchParams }: { params
 
       <div className="grid gap-4 md:grid-cols-3">
         <section className="tarjeta p-4">
-          <h3 className="mb-3 font-extrabold text-violeta">Últimos 6 meses</h3>
+          <h3 className="mb-3 font-extrabold text-tinta">Últimos 6 meses</h3>
           <ul className="space-y-2 text-sm">
             {meses.map((x) => (
               <li key={x.nombre} className="grid grid-cols-[52px_1fr_auto] items-center gap-2">
@@ -112,7 +112,7 @@ export default async function DetalleVendedor({ params, searchParams }: { params
         </section>
         {[{ t: 'Lo que más vende (categoría)', d: categorias }, { t: 'Marcas que más vende', d: marcas }].map((b) => (
           <section key={b.t} className="tarjeta p-4">
-            <h3 className="mb-3 font-extrabold text-violeta">{b.t}</h3>
+            <h3 className="mb-3 font-extrabold text-tinta">{b.t}</h3>
             {!b.d.length ? <p className="text-sm text-carbon-500">Sin ventas en el período.</p> : (
               <ul className="space-y-1.5 text-sm">
                 {b.d.map(([k, v]) => (
@@ -125,7 +125,7 @@ export default async function DetalleVendedor({ params, searchParams }: { params
       </div>
 
       <section>
-        <h3 className="mb-2 font-extrabold text-violeta">Pedidos</h3>
+        <h3 className="mb-2 font-extrabold text-tinta">Pedidos</h3>
         {!pedidos.length ? <p className="text-sm text-carbon-500">Todavía no tiene pedidos.</p> : (
           <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
             {pedidos.slice(0, 50).map((p) => {

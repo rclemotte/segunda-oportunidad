@@ -28,7 +28,7 @@ export function Vehiculos({
   return (
     <section className="tarjeta space-y-3 p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold text-violeta">Tus vehículos</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Tus vehículos</h2>
         {!editando && vehiculos.filter((v) => v.activo).length < 3 && (
           <button type="button" className="btn-secundario h-9 px-3 text-[13px]" onClick={() => setEditando('nuevo')}><Plus className="h-4 w-4" /> Agregar</button>
         )}

@@ -32,7 +32,7 @@ export function AntesDespues({ s }: { s: EstadisticasClub }) {
   const dias = n(s.dias);
   return (
     <section className="tarjeta p-5">
-      <h2 className="font-extrabold text-violeta">Antes y después del Club</h2>
+      <h2 className="font-extrabold text-tinta">Antes y después del Club</h2>
       <p className="mb-3 text-[12px] text-carbon-500">
         Los {dias} {dias === 1 ? 'día' : 'días'} antes de entrar al Club ({new Date(s.desde).toLocaleDateString('es-PY')}) contra los {dias} {dias === 1 ? 'día' : 'días'} después.
         Ventas con pago aprobado, sin las canceladas.

@@ -38,7 +38,7 @@ export function DetalleLiquidacion({ l }: { l: Liquidacion }) {
   const deOtros = n(l.aporte_pasamanos) + n(l.cupon_pasamanos) + n(l.puntos);
   return (
     <section className="tarjeta mt-4 p-4 text-sm">
-      <h2 className="mb-2 font-extrabold text-violeta">Liquidación de esta venta</h2>
+      <h2 className="mb-2 font-extrabold text-tinta">Liquidación de esta venta</h2>
       <dl className="space-y-1">
         <div className="flex justify-between text-carbon-500">
           <dt>Precio publicado</dt>

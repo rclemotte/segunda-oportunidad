@@ -20,7 +20,7 @@ export function ProductosFinancieros({ productos, origen, vacio }: { productos: 
               )}
               <div className="min-w-0">
                 <p className="text-[12px] font-bold text-carbon-500">{p.entidad} · {TIPOS_ENTIDAD[p.entidad_tipo] ?? ''}</p>
-                <h3 className="font-extrabold leading-tight text-violeta">{p.titulo}</h3>
+                <h3 className="font-extrabold leading-tight text-tinta">{p.titulo}</h3>
               </div>
             </div>
             <p className="text-[12px] font-bold uppercase tracking-wide text-violeta-600">{TIPOS_PRODUCTO[p.tipo]?.nombre ?? p.tipo}</p>

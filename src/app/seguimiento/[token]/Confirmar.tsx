@@ -32,7 +32,7 @@ export function ConfirmarUbicacion({
 
   return (
     <section className="tarjeta space-y-3 p-5">
-      <h2 className="text-lg font-extrabold text-violeta">{confirmada ? 'Tu ubicación' : 'Confirmá dónde y cuándo recibís'}</h2>
+      <h2 className="text-lg font-extrabold text-tinta">{confirmada ? 'Tu ubicación' : 'Confirmá dónde y cuándo recibís'}</h2>
       {moverPin ? (
         <PinUbicacion lat={p.lat} lng={p.lng} onChange={(a, b) => setP({ lat: a, lng: b })} titulo="Mové el pin hasta tu puerta" />
       ) : (

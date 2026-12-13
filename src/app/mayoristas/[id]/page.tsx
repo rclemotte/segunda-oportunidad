@@ -45,7 +45,7 @@ export default async function ProductoMayoristaPagina({ params }: { params: { id
         <div className="space-y-4">
           <div>
             <p className="text-[12px] font-bold uppercase text-carbon-500">{nombreCategoria(p.categoria)}</p>
-            <h1 className="text-2xl font-extrabold text-violeta">{p.titulo}</h1>
+            <h1 className="text-2xl font-extrabold text-tinta">{p.titulo}</h1>
             <p className="mt-1 text-sm text-carbon-500">{p.stock} disponibles{p.talles.length ? ` · talles ${p.talles.join(', ')}` : ''}</p>
           </div>
           <dl className="tarjeta divide-y divide-carbon/5 px-4 text-sm">

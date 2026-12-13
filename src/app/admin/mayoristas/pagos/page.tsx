@@ -47,7 +47,7 @@ export default async function PagosProveedores() {
               <p className="text-2xl font-extrabold text-violeta">{gs(p.a_pagar_gs)}</p>
               {Number(p.a_pagar_gs) > 0 && (
                 <div className="mt-2">
-                  <BotonAccion accion={pagarProveedorLotes} args={[p.id]} texto="Marcar pagado" clase="btn-lima h-10 px-4 text-sm"
+                  <BotonAccion accion={pagarProveedorLotes} args={[p.id]} texto="Marcar pagado" clase="btn-acento h-10 px-4 text-sm"
                     pedirTexto={`Transferiste ${gs(p.a_pagar_gs)} a ${p.nombre}? Referencia de la transferencia:`} />
                 </div>
               )}

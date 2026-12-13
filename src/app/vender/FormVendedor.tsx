@@ -127,7 +127,7 @@ export function FormVendedor({
 
       {paso === 1 && (
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="flex items-center gap-2 font-extrabold text-violeta"><User className="h-5 w-5" /> Tus datos</h2>
+          <h2 className="flex items-center gap-2 font-extrabold text-tinta"><User className="h-5 w-5" /> Tus datos</h2>
           <Campo label="Nombre y apellido (como en la cédula)"><input className="campo" value={d.nombreCompleto} onChange={set('nombreCompleto')} /></Campo>
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Número de cédula"><input className="campo" value={d.ciNumero} onChange={set('ciNumero')} inputMode="numeric" /></Campo>
@@ -188,7 +188,7 @@ export function FormVendedor({
 
       {paso === 2 && (
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="flex items-center gap-2 font-extrabold text-violeta"><Camera className="h-5 w-5" /> Foto de la cédula</h2>
+          <h2 className="flex items-center gap-2 font-extrabold text-tinta"><Camera className="h-5 w-5" /> Foto de la cédula</h2>
           <p className="text-sm text-carbon-500">La revisamos antes de liberar tu primer cobro. {inicial.tieneCi && 'Ya tenemos tu cédula: subí fotos nuevas solo si querés reemplazarlas.'}</p>
           <div className="grid grid-cols-2 gap-3">
             <FotoCi titulo="Frente" archivo={frente} onChange={setFrente} />
@@ -200,7 +200,7 @@ export function FormVendedor({
 
       {paso === 3 && (
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="flex items-center gap-2 font-extrabold text-violeta"><Landmark className="h-5 w-5" /> ¿Dónde te pagamos?</h2>
+          <h2 className="flex items-center gap-2 font-extrabold text-tinta"><Landmark className="h-5 w-5" /> ¿Dónde te pagamos?</h2>
           <Campo label="Banco o billetera">
             <select className="campo" value={d.banco} onChange={set('banco')}>
               <option value="">Elegí…</option>

@@ -40,7 +40,7 @@ export function PanelLotesAdmin({ panel, periodo, estado }: { panel: PanelLotes;
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold text-violeta">Panel de lotes y remates</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Panel de lotes y remates</h2>
         <div className="flex flex-wrap gap-2">
           {PERIODOS.map((p) => (
             <Link key={p.v} href={`?periodo=${p.v}${estado ? `&estado=${estado}` : ''}`} className={`chip ${periodo === p.v ? 'chip-activo' : ''}`}>{p.t}</Link>

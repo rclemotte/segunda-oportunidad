@@ -3,7 +3,7 @@ import { Logo } from './Logo';
 
 export function Pie() {
   return (
-    <footer className="mb-24 bg-violeta text-white md:mb-0">
+    <footer className="mb-24 bg-violeta-700 text-white md:mb-0">
       <div className="contenedor grid gap-8 py-10 md:grid-cols-[1.5fr_1fr_1fr]">
         <div>
           <Logo claro />
@@ -11,7 +11,7 @@ export function Pie() {
             Ropa, calzados y accesorios nuevos, de outlet y de segunda mano en Paraguay. Pagás a la plataforma y el
             vendedor cobra cuando recibís tu compra.
           </p>
-          <p className="mt-3 text-sm font-bold text-lima">Comprar. Vender. Encontrar nuevas oportunidades.</p>
+          <p className="mt-3 text-sm font-bold text-lila">Comprar. Vender. Encontrar nuevas oportunidades.</p>
         </div>
         <div className="text-sm">
           <p className="mb-2 font-bold">Comprar</p>

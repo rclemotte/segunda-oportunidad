@@ -29,7 +29,7 @@ export default async function PlanesAdmin() {
   return (
     <div className="space-y-6">
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Promoción de comisión</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Promoción de comisión</h2>
         <p className="text-sm text-carbon-500">
           Si ponés un tope, ningún vendedor paga más que ese porcentaje (por ejemplo 10% durante los primeros 90 días). 0 = sin tope. Se aplica a las compras
           nuevas; las ya hechas no cambian.
@@ -44,7 +44,7 @@ export default async function PlanesAdmin() {
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Prueba gratis</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Prueba gratis</h2>
         <p className="text-sm text-carbon-500">
           Cada tienda la puede usar una sola vez. Hoy activa el plan <b>{planPrueba?.nombre ?? 'ninguno (marcá uno abajo)'}</b>; se cambia con la casilla “Trae la prueba
           gratis” de cada plan. 0 días = sin prueba.
@@ -65,7 +65,7 @@ export default async function PlanesAdmin() {
             <form key={codigo} action={guardarPlan} className="tarjeta space-y-3 p-5 text-sm">
               <input type="hidden" name="codigo" value={codigo} />
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-violeta">{p.nombre}{!p.visible && <span className="ml-2 text-[12px] font-bold text-carbon-500">(oculto)</span>}</h2>
+                <h2 className="text-lg font-extrabold text-tinta">{p.nombre}{!p.visible && <span className="ml-2 text-[12px] font-bold text-carbon-500">(oculto)</span>}</h2>
                 <span className="text-[12px] text-carbon-500">código: {codigo}</span>
               </div>
               <div className="grid grid-cols-2 gap-3">

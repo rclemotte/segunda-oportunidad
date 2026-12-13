@@ -10,7 +10,7 @@ export default async function NuevoProductoMayorista() {
   return (
     <div className="space-y-4">
       <Link href="/admin/mayoristas" className="text-sm font-bold text-violeta">← Mayoristas</Link>
-      <h2 className="text-xl font-extrabold text-violeta">Nuevo producto mayorista</h2>
+      <h2 className="text-xl font-extrabold text-tinta">Nuevo producto mayorista</h2>
       <FormProducto usuarioId={user.id} proveedores={data ?? []} />
     </div>
   );

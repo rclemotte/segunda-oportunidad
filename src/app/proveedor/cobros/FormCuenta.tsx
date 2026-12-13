@@ -25,7 +25,7 @@ export function FormCuenta({ p }: { p: Proveedor }) {
         router.refresh();
       }}
     >
-      <h2 className="text-lg font-extrabold text-violeta">Cuenta para recibir los pagos</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Cuenta para recibir los pagos</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label><span className="etiqueta-campo">Banco *</span><input className="campo" required maxLength={60} {...c('banco')} /></label>
         <label><span className="etiqueta-campo">Titular *</span><input className="campo" required maxLength={120} {...c('titular')} /></label>

@@ -62,7 +62,7 @@ export function GuiaPublicar({ abierta, diasPublicacion, venceDias }: { abierta:
   return (
     <details open={abierta} className="group tarjeta mb-4 overflow-hidden">
       <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
           <BookOpen className="h-5 w-5" />
         </span>
         <span className="flex-1">
@@ -91,8 +91,8 @@ export function GuiaPublicar({ abierta, diasPublicacion, venceDias }: { abierta:
             </li>
           ))}
         </ol>
-        <div className="flex items-start gap-2.5 rounded-2xl bg-violeta p-3.5 text-[13px] leading-snug text-white">
-          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-lima" />
+        <div className="flex items-start gap-2.5 rounded-2xl bg-degrade-violeta p-3.5 text-[13px] leading-snug text-white">
+          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-lila" />
           <p>
             <b>Después de publicar:</b> sale en el catálogo al instante (si alguna foto necesita revisión, la vemos en el día).{' '}
             {venceDias ? `Cada publicación dura ${diasPublicacion} días y la renovás con un toque desde Mis prendas. ` : ''}

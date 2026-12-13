@@ -62,7 +62,7 @@ export default async function CampanasBancarias() {
               )}
               <div className="flex-1">
                 <p className="text-[12px] font-bold text-carbon-500">{c.entidad}</p>
-                <h2 className="text-lg font-extrabold leading-tight text-violeta">{titularBeneficio(c)}</h2>
+                <h2 className="text-lg font-extrabold leading-tight text-tinta">{titularBeneficio(c)}</h2>
                 <p className="text-sm">{c.nombre}</p>
               </div>
               {adherida ? <Etiqueta tono="ok">Sumada</Etiqueta> : c.adhesion === 'excluida' ? <Etiqueta tono="error">Excluida</Etiqueta> : null}

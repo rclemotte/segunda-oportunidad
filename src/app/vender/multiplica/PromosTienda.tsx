@@ -324,11 +324,11 @@ export function CuponesTienda({ cupones }: { cupones: CuponFila[] }) {
 function Encabezado({ icono: Icono, titulo, texto }: { icono: typeof Ticket; titulo: string; texto: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lima">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
         <Icono className="h-6 w-6" />
       </span>
       <div className="flex-1">
-        <h2 className="text-lg font-extrabold text-violeta">{titulo}</h2>
+        <h2 className="text-lg font-extrabold text-tinta">{titulo}</h2>
         <p className="text-sm text-carbon-500">{texto}</p>
       </div>
     </div>

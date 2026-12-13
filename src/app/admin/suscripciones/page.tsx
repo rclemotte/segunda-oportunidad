@@ -44,7 +44,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Pagos de suscripción por validar</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Pagos de suscripción por validar</h2>
         {!pagos.length && <p className="text-sm text-carbon-500">No hay pagos pendientes.</p>}
         {pagos.map((p, i) => {
           const v = p.vendedores;
@@ -82,7 +82,7 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-violeta">Planes de las tiendas</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Planes de las tiendas</h2>
           <div className="flex gap-2 text-sm">
             <a href="/admin/suscripciones" className={`chip ${searchParams.ver !== 'todos' ? 'chip-activo' : ''}`}>Con plan</a>
             <a href="/admin/suscripciones?ver=todos" className={`chip ${searchParams.ver === 'todos' ? 'chip-activo' : ''}`}>Todas</a>

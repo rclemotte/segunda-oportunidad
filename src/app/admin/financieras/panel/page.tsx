@@ -89,7 +89,7 @@ export default async function PanelFinanciero({ searchParams }: { searchParams: 
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="font-extrabold text-violeta">Separación de fondos del período</h2>
+          <h2 className="font-extrabold text-tinta">Separación de fondos del período</h2>
           {!asignado.length ? (
             <p className="text-sm text-carbon-500">Sin cobros en este período.</p>
           ) : (
@@ -106,7 +106,7 @@ export default async function PanelFinanciero({ searchParams }: { searchParams: 
         </section>
 
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="font-extrabold text-violeta">Hoy: dónde está la plata</h2>
+          <h2 className="font-extrabold text-tinta">Hoy: dónde está la plata</h2>
           <ul className="space-y-2 text-sm">
             <Fila t="Pendiente de acreditación" v={x.hoy.pendiente_acreditacion_gs} />
             <Fila t="Acreditado sin conciliar" v={x.hoy.acreditado_sin_conciliar_gs} />
@@ -127,7 +127,7 @@ export default async function PanelFinanciero({ searchParams }: { searchParams: 
         </section>
 
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="font-extrabold text-violeta">Por medio, origen y entidad</h2>
+          <h2 className="font-extrabold text-tinta">Por medio, origen y entidad</h2>
           <ul className="space-y-1.5 text-sm">
             {Object.entries(x.por_medio).map(([k, v]) => <Fila key={k} t={MEDIOS_PAGO[k] ?? k} v={v} />)}
             {Object.entries(x.por_origen).map(([k, v]) => <Fila key={k} t={k === 'compra' ? 'Catálogo' : 'Lotes y mayoristas'} v={v} />)}
@@ -136,7 +136,7 @@ export default async function PanelFinanciero({ searchParams }: { searchParams: 
         </section>
 
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="font-extrabold text-violeta">Cobros por estado</h2>
+          <h2 className="font-extrabold text-tinta">Cobros por estado</h2>
           <div className="flex flex-wrap gap-2">
             {Object.entries(x.por_estado).map(([k, v]) => (
               <Link key={k} href={`/admin/financieras/cobros?estado=${k}`}>
@@ -149,7 +149,7 @@ export default async function PanelFinanciero({ searchParams }: { searchParams: 
       </div>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="flex items-center gap-2 font-extrabold text-violeta"><CreditCard className="h-5 w-5" /> Pasarela de pago</h2>
+        <h2 className="flex items-center gap-2 font-extrabold text-tinta"><CreditCard className="h-5 w-5" /> Pasarela de pago</h2>
         <ul className="space-y-2 text-sm">
           {pasarelas.map((p) => (
             <li key={p.codigo} className="flex flex-wrap items-center justify-between gap-2">

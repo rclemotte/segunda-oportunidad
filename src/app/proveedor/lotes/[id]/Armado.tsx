@@ -54,7 +54,7 @@ export function Armado({ lote, items, paquetes, reglas }: { lote: Lote; items: L
     <section className="grid gap-4 lg:grid-cols-2">
       {conSurtidos && (
         <div className="tarjeta space-y-3 p-5 text-sm">
-          <h2 className="text-lg font-extrabold text-violeta">Surtidos predefinidos</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Surtidos predefinidos</h2>
           <p className="text-carbon-500">Paquetes armados por vos. El comprador ve lo que garantizás en cada uno antes de pagar.</p>
           {paquetes.map((p) => (
             <div key={p.id} className="flex items-start justify-between gap-2 rounded-2xl bg-fondo p-3">
@@ -100,7 +100,7 @@ export function Armado({ lote, items, paquetes, reglas }: { lote: Lote; items: L
       )}
       {conReglas && (
         <div className="tarjeta space-y-3 p-5 text-sm">
-          <h2 className="text-lg font-extrabold text-violeta">Reglas de composición</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Reglas de composición</h2>
           <p className="text-carbon-500">Cuando el comprador elige prendas, su pedido tiene que respetar estas proporciones. Así nadie se lleva solo lo más atractivo.</p>
           {reglas.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-2 rounded-2xl bg-fondo p-3">

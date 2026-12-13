@@ -42,7 +42,7 @@ export default async function Costos() {
   return (
     <div className="space-y-6">
       <form action={guardarCostos} className="tarjeta space-y-4 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Costo de cobro por medio de pago</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Costo de cobro por medio de pago</h2>
         <p className="text-sm text-carbon-500">
           Hoy solo se cobra por transferencia. Los porcentajes de tarjeta y QR se usan en las simulaciones y se van a aplicar cuando haya pasarela. Cambialos cuando
           tengas el número real de Bancard.
@@ -63,7 +63,7 @@ export default async function Costos() {
       </form>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Ganancia real de cada envío</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Ganancia real de cada envío</h2>
         <p className="text-sm text-carbon-500">
           No es solo &quot;lo que cobramos menos lo que cobra la transportadora&quot;: también se resta el costo de cobro y el IVA incluido en la diferencia. Cargá el costo real
           de cada envío. Si lo dejás vacío, se toma igual al precio.

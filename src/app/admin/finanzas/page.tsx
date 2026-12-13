@@ -87,7 +87,7 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
       {mensuales.lista.length > 0 && (
         <section className="tarjeta p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-extrabold text-violeta">Gastos fijos por mes</h2>
+            <h2 className="text-lg font-extrabold text-tinta">Gastos fijos por mes</h2>
             <p className="text-xl font-extrabold text-violeta">{gs(mensuales.totalMes)}</p>
           </div>
           <ul className="mt-2 divide-y divide-carbon/5 text-sm">
@@ -109,7 +109,7 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
       )}
 
       <section className="tarjeta p-5">
-        <h2 className="mb-3 text-lg font-extrabold text-violeta">Cuánto puso cada socio</h2>
+        <h2 className="mb-3 text-lg font-extrabold text-tinta">Cuánto puso cada socio</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {sociosResumen.map((p) => (
             <div key={p.persona} className="rounded-2xl bg-lavanda/50 p-4">
@@ -127,7 +127,7 @@ export default async function Finanzas({ searchParams }: { searchParams: Params 
         <FormMovimiento key={editar?.id ?? 'nuevo'} usuarioId={user.id} socios={socios} hoy={hoy} inicial={editar} cambioSugerido={Number(ultimoCambio)} />
 
         <section>
-          <h2 className="mb-3 text-lg font-extrabold text-violeta">Movimientos</h2>
+          <h2 className="mb-3 text-lg font-extrabold text-tinta">Movimientos</h2>
           {!movs.length ? (
             <Vacio icono={Wallet} titulo="No hay movimientos en este período" texto="Cargá el primero con el formulario." />
           ) : (

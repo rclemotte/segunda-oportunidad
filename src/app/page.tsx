@@ -10,6 +10,7 @@ import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { IconoCategoria } from '@/components/IconoCategoria';
 import { Figura } from '@/components/Logo';
 import { Vacio } from '@/components/ui/Vacio';
+import { FilaBeneficios } from '@/components/ui/FilaBeneficios';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,33 +40,39 @@ export default async function Inicio() {
 
   return (
     <div className="contenedor space-y-8 pt-4 md:pt-8">
-      {/* Portada */}
-      <section className="relative overflow-hidden rounded-[28px] bg-violeta px-6 py-8 text-white md:px-12 md:py-14">
+      {/* Portada: banner en degradé lila */}
+      <section className="banner-lila px-6 py-8 md:px-12 md:py-14">
         <div className="relative z-10 max-w-lg">
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight md:text-5xl">
-            Moda nueva, outlet y de segunda mano, <span className="text-lima">en un solo lugar.</span>
+          <span className="insignia-blanca mb-3">Nuevo · Outlet · Segunda mano</span>
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-tinta md:text-5xl">
+            Moda nueva, outlet y de segunda mano, <span className="text-violeta">en un solo lugar.</span>
           </h1>
-          <p className="mt-3 text-sm text-white/75 md:text-base">
+          <p className="mt-3 text-sm text-carbon-500 md:text-base">
             Ropa, calzados y accesorios nuevos, de outlet, liquidación y segunda mano en Paraguay, con pago protegido hasta que recibís tu compra.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/buscar" className="btn-lima h-11">
+            <Link href="/buscar" className="btn-primario h-11">
               Explorar ahora <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/vender" className="btn h-11 border border-white/30 text-white hover:bg-white/10">
+            <Link href="/vender" className="btn-secundario h-11">
               Empezar a vender
             </Link>
           </div>
         </div>
-        <Figura className="absolute -bottom-8 -right-8 h-auto w-56 opacity-20 md:right-12 md:top-1/2 md:w-72 md:-translate-y-1/2 md:opacity-90" />
+        <span className="pointer-events-none absolute -bottom-20 -right-20 grid h-64 w-64 place-items-center rounded-full bg-violeta-400/25 md:bottom-auto md:right-16 md:top-1/2 md:h-80 md:w-80 md:-translate-y-1/2 md:bg-violeta-400/35">
+          <Figura className="h-auto w-36 opacity-90 md:w-52" />
+        </span>
       </section>
+
+      {/* Beneficios */}
+      <FilaBeneficios />
 
       {/* Categorías */}
       <section>
         <div className="sin-scroll -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-8 md:px-0">
           {CATEGORIAS.map((c) => (
             <Link key={c.slug} href={`/buscar?categoria=${c.slug}`} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 md:w-auto">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-violeta shadow-tarjeta transition hover:bg-lavanda md:h-16 md:w-16">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl border border-violeta-100 bg-violeta-50 text-violeta transition hover:bg-lila md:h-16 md:w-16">
                 <IconoCategoria slug={c.slug} />
               </span>
               <span className="text-[12px] font-semibold">{c.nombre}</span>
@@ -77,7 +84,7 @@ export default async function Inicio() {
       {/* Nuevo, outlet, segunda mano */}
       <section className="sin-scroll -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         {ORIGENES_PRENDA.map((o) => (
-          <Link key={o.valor} href={`/buscar?origen=${o.valor}`} className="chip shrink-0 bg-white font-bold text-violeta">
+          <Link key={o.valor} href={`/buscar?origen=${o.valor}`} className="chip shrink-0">
             {o.nombre}
           </Link>
         ))}
@@ -88,7 +95,7 @@ export default async function Inicio() {
         <section>
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
-              <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta">
+              <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta">
                 <Sparkles className="h-5 w-5" /> Para vos
               </h2>
               {resumenPrefs && <p className="text-[12px] text-carbon-500">{resumenPrefs}</p>}
@@ -100,7 +107,7 @@ export default async function Inicio() {
       )}
       {sesion.user && !tienePreferencias(prefs) && (
         <Link href="/cuenta/preferencias" className="tarjeta flex items-center gap-3 p-4">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
             <Ruler className="h-5 w-5" />
           </span>
           <span className="flex-1">
@@ -112,10 +119,10 @@ export default async function Inicio() {
       )}
 
       {/* Pasamanos Club */}
-      <section className="overflow-hidden rounded-[28px] bg-lavanda/60 p-5 md:p-7">
+      <section className="banner-lila p-5 md:p-7">
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-violeta">
+            <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta">
               <Sparkles className="h-5 w-5" /> Pasamanos Club
             </h2>
             <p className="text-[13px] text-carbon-500">Gratis: descuentos exclusivos de las Tiendas Club para los socios.</p>
@@ -126,7 +133,7 @@ export default async function Inicio() {
           <div className="sin-scroll -mx-5 mb-4 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
             {clubConBeneficio.map((t) => (
               <Link key={t.vendedor_id} href={`/tienda/${t.slug}`} className="flex shrink-0 items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-tarjeta">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-violeta text-sm font-extrabold uppercase text-lima">{t.alias.trim().charAt(0)}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-violeta text-sm font-extrabold uppercase text-lila">{t.alias.trim().charAt(0)}</span>
                 <span>
                   <span className="block text-[13px] font-bold text-violeta">{t.alias}</span>
                   <span className="block text-[11px] font-bold text-ok">{textoBeneficio(t.beneficios[0])}</span>
@@ -147,14 +154,14 @@ export default async function Inicio() {
       {/* Recién publicados */}
       <section>
         <div className="mb-3 flex items-end justify-between">
-          <h2 className="text-xl font-extrabold text-violeta">Recién publicados</h2>
+          <h2 className="text-xl font-extrabold text-tinta">Recién publicados</h2>
           <Link href="/buscar" className="text-sm font-bold text-violeta">Ver todo →</Link>
         </div>
         {prendas.length ? (
           <>
             {/* Solo dos filas: el resto está en Explorar */}
             <GrillaPrendas prendas={prendas} dosFilas />
-            <Link href="/buscar" className="btn mt-4 h-11 w-full border border-violeta/30 font-bold text-violeta hover:bg-lavanda/50">
+            <Link href="/buscar" className="btn-secundario mt-4 h-11 w-full">
               Ver todos los productos <ArrowRight className="h-4 w-4" />
             </Link>
           </>
@@ -172,7 +179,7 @@ export default async function Inicio() {
         <section>
           <div className="mb-3 flex items-end justify-between">
             <div>
-              <h2 className="text-xl font-extrabold text-violeta">{tituloTiendas}</h2>
+              <h2 className="text-xl font-extrabold text-tinta">{tituloTiendas}</h2>
               <p className="text-[12px] text-carbon-500">Negocios y personas verificadas de todo el país</p>
             </div>
             <Link href="/tiendas" className="shrink-0 text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>

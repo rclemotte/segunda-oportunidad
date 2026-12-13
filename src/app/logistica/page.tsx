@@ -41,7 +41,7 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
   return (
     <div className="contenedor pt-4 md:pt-8">
       <AutoRefresco segundos={60} />
-      <h1 className="text-2xl font-extrabold text-violeta">Logística</h1>
+      <h1 className="text-2xl font-extrabold text-tinta">Logística</h1>
       <p className="mt-1 text-sm text-carbon-500">
         Cada paso tiene {SEMAFORO_MIN.rojo} minutos como máximo. Semáforo: verde hasta {SEMAFORO_MIN.amarillo} min, amarillo hasta {SEMAFORO_MIN.rojo}, rojo pasados los {SEMAFORO_MIN.rojo}.
       </p>

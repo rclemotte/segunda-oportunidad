@@ -24,7 +24,7 @@ export function VentasLote({ paquetes, reglas, ventas }: { paquetes: Paquete[]; 
         <section className="tarjeta grid gap-4 p-5 text-sm md:grid-cols-2">
           {paquetes.length > 0 && (
             <div className="space-y-2">
-              <h3 className="font-extrabold text-violeta">Surtidos predefinidos</h3>
+              <h3 className="font-extrabold text-tinta">Surtidos predefinidos</h3>
               {paquetes.map((p) => (
                 <p key={p.id}>
                   <b>{p.nombre}</b> · {p.unidades} prendas · {p.cantidad - p.reservados - p.vendidos} de {p.cantidad} disponibles
@@ -35,14 +35,14 @@ export function VentasLote({ paquetes, reglas, ventas }: { paquetes: Paquete[]; 
           )}
           {reglas.length > 0 && (
             <div className="space-y-1">
-              <h3 className="font-extrabold text-violeta">Reglas de composición</h3>
+              <h3 className="font-extrabold text-tinta">Reglas de composición</h3>
               <ul className="list-inside list-disc text-carbon-600">{reglas.map((r) => <li key={r.id}>{textoRegla(r)}</li>)}</ul>
             </div>
           )}
         </section>
       )}
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h3 className="text-lg font-extrabold text-violeta">Ventas del lote</h3>
+        <h3 className="text-lg font-extrabold text-tinta">Ventas del lote</h3>
         {!ventas.length && <p className="text-carbon-500">Todavía no hay compras.</p>}
         {ventas.map((v) => {
           const listo = v.estado === 'pagado' && v.confirmado !== false;

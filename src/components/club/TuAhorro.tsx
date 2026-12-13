@@ -30,11 +30,11 @@ export function TuAhorro({ ahorro, compacto = false }: { ahorro: Ahorro | null; 
   if (!ahorro || (compacto && total <= 0)) return null;
   if (compacto) {
     return (
-      <Link href="/cuenta/club#ahorro" className="mb-4 flex items-center gap-3 rounded-3xl bg-violeta px-5 py-4 text-white">
-        <PiggyBank className="h-7 w-7 shrink-0 text-lima" />
+      <Link href="/cuenta/club#ahorro" className="mb-4 flex items-center gap-3 rounded-3xl bg-degrade-violeta px-5 py-4 text-white">
+        <PiggyBank className="h-7 w-7 shrink-0 text-lila" />
         <span className="flex-1">
           <span className="block text-[12px] font-bold uppercase tracking-wide text-white/70">Tu ahorro en Pasamanos</span>
-          <span className="block text-2xl font-extrabold text-lima">{gs(total)}</span>
+          <span className="block text-2xl font-extrabold text-lila">{gs(total)}</span>
           <span className="block text-[12px] text-white/80">
             {gs(Number(ahorro.mes) || 0)} este mes · {ahorro.compras} {ahorro.compras === 1 ? 'compra' : 'compras'}
           </span>
@@ -49,7 +49,7 @@ export function TuAhorro({ ahorro, compacto = false }: { ahorro: Ahorro | null; 
   return (
     <section id="ahorro" className="tarjeta space-y-4 p-5">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
           <PiggyBank className="h-6 w-6" />
         </span>
         <div>

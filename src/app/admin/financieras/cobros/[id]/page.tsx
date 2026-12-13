@@ -35,7 +35,7 @@ export default async function Cobro({ params }: { params: { id: string } }) {
       <section className="tarjeta space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-violeta">Cobro #{p.numero} · {gs(p.monto_gs)}</h2>
+            <h2 className="text-xl font-extrabold text-tinta">Cobro #{p.numero} · {gs(p.monto_gs)}</h2>
             <p className="text-sm text-carbon-500">
               {p.origen === 'compra' ? `Compra #${p.compras?.numero}` : `Pedido de lote #${p.pedidos_lote?.numero}`} · {MEDIOS_PAGO[p.medio] ?? p.medio}
               {p.cuotas > 1 ? ` en ${p.cuotas} cuotas` : ''} · {({ transferencia: 'Transferencia', bancard: 'Bancard', pagopar: 'Pagopar' } as Record<string, string>)[p.pasarela] ?? p.pasarela}
@@ -51,7 +51,7 @@ export default async function Cobro({ params }: { params: { id: string } }) {
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h3 className="font-extrabold text-violeta">De quién es cada guaraní</h3>
+        <h3 className="font-extrabold text-tinta">De quién es cada guaraní</h3>
         <table className="w-full text-sm">
           <tbody>
             {asignaciones.map((a) => (
@@ -79,7 +79,7 @@ export default async function Cobro({ params }: { params: { id: string } }) {
       </section>
 
       <section className="tarjeta space-y-2 p-5">
-        <h3 className="font-extrabold text-violeta">Historial</h3>
+        <h3 className="font-extrabold text-tinta">Historial</h3>
         <ol className="space-y-2 text-sm">
           {eventos.map((x) => (
             <li key={x.id} className="flex flex-wrap gap-x-2">

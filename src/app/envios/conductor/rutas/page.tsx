@@ -42,7 +42,7 @@ export default async function RutasConductor() {
 
       {mias.length > 0 && (
         <section className="mb-6 space-y-3">
-          <h2 className="text-lg font-extrabold text-violeta">Tus rutas</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Tus rutas</h2>
           {mias.map((r) => (
             <article key={r.id} className="tarjeta space-y-3 p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -64,7 +64,7 @@ export default async function RutasConductor() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Disponibles</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Disponibles</h2>
         {!disponibles.length && <p className="tarjeta p-5 text-sm text-carbon-500">Ahora no hay rutas. Te avisamos con una notificación cuando se publique una.</p>}
         <div className="grid gap-3 md:grid-cols-2">
           {disponibles.map((r) => (

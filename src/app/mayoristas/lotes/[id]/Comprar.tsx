@@ -64,7 +64,7 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
   return (
     <div className="space-y-4">
       <section className="tarjeta space-y-4 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">¿Cómo querés comprar?</h2>
+        <h2 className="text-lg font-extrabold text-tinta">¿Cómo querés comprar?</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {lote.modalidades.map((m) => (
             <button key={m} type="button" onClick={() => setModalidad(m)} className={`rounded-2xl border-2 p-3 text-left ${modalidad === m ? 'border-violeta bg-lavanda' : 'border-carbon/10'}`}>
@@ -161,7 +161,7 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
 
       <section className="tarjeta space-y-3 p-5 text-sm">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-violeta">Tu pedido</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Tu pedido</h2>
           {calculando && <Loader2 className="h-4 w-4 animate-spin text-violeta" />}
         </div>
         {errorQ && <Aviso tipo="alerta">{errorQ}</Aviso>}
@@ -196,7 +196,7 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
         <Aviso tipo="alerta"><Lock className="mr-1 inline h-4 w-4" />{lote.puede_comprar}</Aviso>
       ) : (
         <section className="tarjeta space-y-3 p-5 text-sm">
-          <h2 className="text-lg font-extrabold text-violeta">¿A quién se lo enviamos?</h2>
+          <h2 className="text-lg font-extrabold text-tinta">¿A quién se lo enviamos?</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label><span className="etiqueta-campo">Quién recibe</span><input className="campo" maxLength={80} value={ent.nombre} onChange={set('nombre')} /></label>
             <label><span className="etiqueta-campo">Cédula</span><input className="campo" maxLength={20} value={ent.ci} onChange={set('ci')} /></label>
@@ -209,7 +209,7 @@ export function Comprar({ lote, inicial }: { lote: LotePublico; inicial: { nombr
             <label className="sm:col-span-2"><span className="etiqueta-campo">Referencia {envio === 'multienvios_sucursal' ? '(sucursal donde retirás)' : ''}</span><input className="campo" maxLength={200} value={ent.referencia} onChange={set('referencia')} /></label>
           </div>
           {error && <Aviso tipo="error">{error}</Aviso>}
-          <button className="btn-lima h-12 w-full sm:w-auto sm:px-8" disabled={pendiente || !q || !!errorQ || calculando} onClick={comprar}>
+          <button className="btn-acento h-12 w-full sm:w-auto sm:px-8" disabled={pendiente || !q || !!errorQ || calculando} onClick={comprar}>
             {pendiente && <Loader2 className="h-5 w-5 animate-spin" />}{' '}
             {anotarse ? 'Anotarme sin pagar' : q?.envio_a_cotizar ? 'Reservar y pedir cotización del envío' : 'Reservar y pagar por transferencia'}
           </button>

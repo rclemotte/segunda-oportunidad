@@ -55,11 +55,11 @@ export function TextoLegal({ texto }: { texto: string }) {
       const nivel = titulo[1].length;
       bloques.push(
         nivel === 1 ? (
-          <h1 key={k} className="text-2xl font-extrabold text-violeta md:text-3xl">{enLinea(titulo[2])}</h1>
+          <h1 key={k} className="text-2xl font-extrabold text-tinta md:text-3xl">{enLinea(titulo[2])}</h1>
         ) : nivel === 2 ? (
-          <h2 key={k} className="text-lg font-extrabold leading-snug text-violeta">{enLinea(titulo[2])}</h2>
+          <h2 key={k} className="text-lg font-extrabold leading-snug text-tinta">{enLinea(titulo[2])}</h2>
         ) : (
-          <h3 key={k} className="pt-3 font-extrabold text-violeta">{enLinea(titulo[2])}</h3>
+          <h3 key={k} className="pt-3 font-extrabold text-tinta">{enLinea(titulo[2])}</h3>
         ),
       );
     } else if (item) {

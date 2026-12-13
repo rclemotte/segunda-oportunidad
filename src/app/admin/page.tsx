@@ -55,7 +55,7 @@ export default async function PagosPorValidar() {
         <article key={c.id} className="tarjeta grid gap-4 p-5 md:grid-cols-[1fr_220px]">
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-extrabold text-violeta">Compra #{c.numero} · {gs(c.total_gs)}</h2>
+              <h2 className="text-lg font-extrabold text-tinta">Compra #{c.numero} · {gs(c.total_gs)}</h2>
               <span className="flex items-center gap-2 text-[12px] text-carbon-500">{fechaHora(c.creado_en)} <Semaforo desde={c.creado_en} etiqueta="esperando" /></span>
             </div>
             <p className="mt-1 text-sm">

@@ -12,7 +12,7 @@ export function BotonPrueba({ dias, plan, comision, posVenta }: { dias: number; 
   const router = useRouter();
   return (
     <section className="tarjeta space-y-3 p-5">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta">
         <Gift className="h-5 w-5" /> Probá gratis el plan {plan} por {dias} días
       </h2>
       <p className="text-sm text-carbon-500">
@@ -20,7 +20,7 @@ export function BotonPrueba({ dias, plan, comision, posVenta }: { dias: number; 
       </p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button
-        className="btn-lima h-12 w-full"
+        className="btn-acento h-12 w-full"
         disabled={pendiente}
         onClick={() =>
           start(async () => {

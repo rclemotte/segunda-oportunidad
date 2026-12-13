@@ -107,7 +107,7 @@ export function FormEnvio({
   return (
     <form onSubmit={enviar} className="space-y-4">
       <section className="tarjeta grid gap-3 p-5 sm:grid-cols-2">
-        <h2 className="text-lg font-extrabold text-violeta sm:col-span-2">Retiro</h2>
+        <h2 className="text-lg font-extrabold text-tinta sm:col-span-2">Retiro</h2>
         <label><span className="etiqueta-campo">Tu número de pedido (opcional)</span><input className="campo" maxLength={40} placeholder="Ej. 1043 o IG-ana" {...campo('pedido_externo')} /></label>
         <label>
           <span className="etiqueta-campo">Desde dónde sale</span>
@@ -124,7 +124,7 @@ export function FormEnvio({
       </section>
 
       <section className="tarjeta grid gap-3 p-5 sm:grid-cols-2">
-        <h2 className="text-lg font-extrabold text-violeta sm:col-span-2">Destinatario</h2>
+        <h2 className="text-lg font-extrabold text-tinta sm:col-span-2">Destinatario</h2>
         <label><span className="etiqueta-campo">Nombre y apellido *</span><input className="campo" required maxLength={120} {...campo('dest_nombre')} /></label>
         <label><span className="etiqueta-campo">Celular (WhatsApp) *</span><input className="campo" required inputMode="tel" maxLength={30} {...campo('dest_telefono')} /></label>
         <label className="sm:col-span-2"><span className="etiqueta-campo">Dirección</span><input className="campo" maxLength={200} {...campo('dest_direccion')} /></label>
@@ -156,7 +156,7 @@ export function FormEnvio({
       </section>
 
       <section className="tarjeta grid gap-3 p-5 sm:grid-cols-3">
-        <h2 className="text-lg font-extrabold text-violeta sm:col-span-3">Paquete</h2>
+        <h2 className="text-lg font-extrabold text-tinta sm:col-span-3">Paquete</h2>
         <label>
           <span className="etiqueta-campo">Categoría *</span>
           <select className="campo" {...campo('categoria')}>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
@@ -183,7 +183,7 @@ export function FormEnvio({
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Declaración de contenido</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Declaración de contenido</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">{DECLARACION_TEXTO.map((t) => <li key={t}>{t}</li>)}</ul>
         <label className="flex items-start gap-2 text-sm font-semibold">
           <input type="checkbox" className="mt-1" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />

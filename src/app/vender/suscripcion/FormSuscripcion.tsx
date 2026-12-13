@@ -95,11 +95,11 @@ export function FormSuscripcion({
               className={`tarjeta relative p-5 text-left transition ${activo ? 'ring-2 ring-violeta' : pago ? 'hover:bg-lavanda/40' : 'cursor-default opacity-80'} ${p.punto_venta ? 'bg-lavanda/30' : ''}`}
             >
               {conPrueba ? (
-                <span className="absolute -top-2.5 right-4 flex items-center gap-1 rounded-full bg-lima px-2.5 py-0.5 text-[11px] font-bold text-violeta">
+                <span className="absolute -top-2.5 right-4 flex items-center gap-1 rounded-full bg-lila px-2.5 py-0.5 text-[11px] font-bold text-violeta">
                   <Gift className="h-3 w-3" /> {prueba!.dias} días gratis
                 </span>
               ) : (
-                p.punto_venta && pago && <span className="absolute -top-2.5 right-4 rounded-full bg-lima px-2.5 py-0.5 text-[11px] font-bold text-violeta">Todo incluido</span>
+                p.punto_venta && pago && <span className="absolute -top-2.5 right-4 rounded-full bg-lila px-2.5 py-0.5 text-[11px] font-bold text-violeta">Todo incluido</span>
               )}
               <p className="text-lg font-extrabold text-violeta">{p.nombre}</p>
               <p className="font-extrabold text-violeta">
@@ -121,7 +121,7 @@ export function FormSuscripcion({
       </div>
 
       <section className="tarjeta overflow-x-auto p-2 sm:p-4">
-        <h2 className="px-2 pb-2 font-extrabold text-violeta">Compará los planes</h2>
+        <h2 className="px-2 pb-2 font-extrabold text-tinta">Compará los planes</h2>
         <table className="w-full min-w-[480px] text-[13px]">
           <thead>
             <tr className="border-b border-carbon/10 text-left">
@@ -150,7 +150,7 @@ export function FormSuscripcion({
       </section>
 
       <section className="tarjeta space-y-4 p-5">
-        <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+        <h2 className="flex items-center gap-2 font-extrabold text-tinta">
           <Landmark className="h-5 w-5" /> Pagá por transferencia
         </h2>
         <p className="text-sm text-carbon-500">

@@ -54,7 +54,7 @@ export default async function LoteAdmin({ params }: { params: { id: string } }) 
 
       <div className="flex flex-wrap gap-2">
         {(lote.estado === 'en_revision' || lote.estado === 'rechazado' || lote.estado === 'pausado') && (
-          <BotonAccion accion={revisarLote} args={[lote.id, 'aprobado']} texto="Aprobar lote" clase="btn-lima h-11 px-5 text-sm" confirmar="¿Aprobar este lote?" />
+          <BotonAccion accion={revisarLote} args={[lote.id, 'aprobado']} texto="Aprobar lote" clase="btn-acento h-11 px-5 text-sm" confirmar="¿Aprobar este lote?" />
         )}
         {lote.estado === 'en_revision' && (
           <BotonAccion accion={revisarLote} args={[lote.id, 'rechazado']} texto="Pedir correcciones" clase="btn-secundario h-11 px-4 text-sm" pedirTexto="¿Qué tiene que corregir el proveedor?" />

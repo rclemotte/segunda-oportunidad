@@ -49,7 +49,7 @@ export function Pagar({ pedidoId, usuarioId, puedePagar, textoCancelar = 'Cancel
             <Upload className="h-4 w-4" /> {archivo ? archivo.name.slice(0, 28) : 'Adjuntar comprobante'}
             <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
           </label>
-          <button className="btn-lima h-11 px-5 text-sm" disabled={enviando} onClick={enviar}>
+          <button className="btn-acento h-11 px-5 text-sm" disabled={enviando} onClick={enviar}>
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />} Informar pago
           </button>
         </div>

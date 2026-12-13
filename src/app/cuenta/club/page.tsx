@@ -51,13 +51,13 @@ export default async function Club() {
       <TuAhorro ahorro={ahorro as Ahorro | null} />
 
       {p?.activo && d && (
-        <section className="rounded-3xl bg-violeta p-5 text-white">
+        <section className="rounded-3xl bg-degrade-violeta p-5 text-white">
           <p className="flex items-center gap-2 text-[13px] font-semibold text-white/70">
             <Coins className="h-4 w-4" /> Tus puntos Club
           </p>
           <div className="mt-1 flex flex-wrap items-end gap-x-6 gap-y-1">
             <p>
-              <span className="block text-3xl font-extrabold text-lima">{n(Number(d.disponibles) || 0)}</span>
+              <span className="block text-3xl font-extrabold text-lila">{n(Number(d.disponibles) || 0)}</span>
               <span className="text-[12px] text-white/70">disponibles = {gs(Number(d.disponibles) || 0)}</span>
             </p>
             {Number(d.pendientes) > 0 && (
@@ -72,7 +72,7 @@ export default async function Club() {
               {n(Number(d.en_revision))} puntos están en revisión por cancelaciones seguidas. El equipo de Pasamanos los revisa y te avisa.
             </p>
           )}
-          {Number(p.vencen_pronto) > 0 && <p className="mt-2 text-[12px] text-lima">{n(Number(p.vencen_pronto))} vencen en los próximos 30 días.</p>}
+          {Number(p.vencen_pronto) > 0 && <p className="mt-2 text-[12px] text-lila">{n(Number(p.vencen_pronto))} vencen en los próximos 30 días.</p>}
           {d.tiendas.length > 0 && (
             <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-white/10 px-3 text-[13px]">
               {d.tiendas.map((t) => (
@@ -94,7 +94,7 @@ export default async function Club() {
                     </span>
                   </span>
                   {Number(t.disponibles) > 0 || !Number(t.pendientes) ? (
-                    <span className="shrink-0 font-extrabold text-lima">{fmtPts(t.disponibles)}</span>
+                    <span className="shrink-0 font-extrabold text-lila">{fmtPts(t.disponibles)}</span>
                   ) : (
                     <span className="shrink-0 text-right font-extrabold text-white/80">
                       {fmtPts(t.pendientes)}
@@ -119,7 +119,7 @@ export default async function Club() {
 
       {(cupones ?? []).length > 0 && (
         <section className="tarjeta space-y-2 p-5">
-          <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+          <h2 className="flex items-center gap-2 font-extrabold text-tinta">
             <Ticket className="h-4 w-4" /> Tus cupones
           </h2>
           <ul className="space-y-2">
@@ -144,7 +144,7 @@ export default async function Club() {
 
       <section className="tarjeta space-y-2 p-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+          <h2 className="flex items-center gap-2 font-extrabold text-tinta">
             <Store className="h-4 w-4" /> Tiendas Club
           </h2>
           <Link href="/club" className="text-sm font-bold text-violeta">
@@ -169,7 +169,7 @@ export default async function Club() {
 
       {p?.activo && (movs ?? []).length > 0 && (
         <section className="tarjeta space-y-2 p-5">
-          <h2 className="font-extrabold text-violeta">Movimientos de puntos</h2>
+          <h2 className="font-extrabold text-tinta">Movimientos de puntos</h2>
           <ul className="divide-y divide-carbon/5 text-sm">
             {(movs as Movimiento[]).map((m) => {
               const pendiente = m.tipo === 'gana' && !m.anulado && m.vendedor_id && (!m.disponible_en || new Date(m.disponible_en).getTime() > Date.now());
@@ -180,7 +180,7 @@ export default async function Club() {
                     {MOVIMIENTO[m.tipo] ?? m.tipo}
                     {m.vendedor_id && alias.get(m.vendedor_id) ? <span className="font-normal text-carbon-500">· {alias.get(m.vendedor_id)}</span> : null}
                     {pendiente && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-lima px-2 py-0.5 text-[11px] font-bold text-violeta">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-lila px-2 py-0.5 text-[11px] font-bold text-violeta">
                         <Clock className="h-3 w-3" /> Pendiente
                       </span>
                     )}

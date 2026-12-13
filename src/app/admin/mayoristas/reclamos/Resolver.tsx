@@ -67,7 +67,7 @@ export function Resolver({ id, montoProveedor, totalComprador, sugerido, puedeCa
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button className="btn-lima h-10 px-4 text-sm" disabled={p} onClick={() => enviar('resuelta')}>{p && <Loader2 className="h-4 w-4 animate-spin" />} Resolver</button>
+        <button className="btn-acento h-10 px-4 text-sm" disabled={p} onClick={() => enviar('resuelta')}>{p && <Loader2 className="h-4 w-4 animate-spin" />} Resolver</button>
         <button className="btn-secundario h-10 px-4 text-sm" disabled={p} onClick={() => enviar('en_gestion')}>Marcar en gestión</button>
         <button className="btn-secundario h-10 px-4 text-sm text-error" disabled={p} onClick={() => enviar('descartada')}>Descartar</button>
       </div>

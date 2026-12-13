@@ -127,7 +127,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
   return (
     <div className="space-y-5">
       <section className="tarjeta space-y-4 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">1. El lote</h2>
+        <h2 className="text-lg font-extrabold text-tinta">1. El lote</h2>
         <div>
           <p className="etiqueta-campo">Fotografías representativas (hasta 10)</p>
           <div className="flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
       </section>
 
       <section className="tarjeta space-y-4 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">2. Inventario</h2>
+        <h2 className="text-lg font-extrabold text-tinta">2. Inventario</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {([
             ['detallado', 'Detallado por producto y variante', 'Cada marca, modelo, talle y color con su cantidad. Lo cargás en el paso siguiente, a mano o con Excel / CSV.'],
@@ -220,7 +220,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
       </section>
 
       <section className="tarjeta space-y-4 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">3. Precio que pedís</h2>
+        <h2 className="text-lg font-extrabold text-tinta">3. Precio que pedís</h2>
         <p className="text-[13px] text-carbon-500">
           Es lo que recibís vos, neto. Pasamanos suma su servicio, impuestos y costos de cobro al precio que ve el comprador.
         </p>
@@ -275,7 +275,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">4. Condiciones de liquidación</h2>
+        <h2 className="text-lg font-extrabold text-tinta">4. Condiciones de liquidación</h2>
         <Casilla checked={soloCompleto} onChange={setSoloCompleto} ayuda="Se vende entero a un solo comprador. Desactiva las demás opciones.">
           Solamente acepto liquidar el lote completo
         </Casilla>
@@ -301,7 +301,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">5. Envío</h2>
+        <h2 className="text-lg font-extrabold text-tinta">5. Envío</h2>
         <p className="text-[13px] text-carbon-500">
           Vos preparás y embalás los paquetes; la transportadora los retira de tu depósito. Envíos de hasta 5 kg tienen tarifa fija; más pesados se cotizan antes de que el comprador pague.
         </p>
@@ -318,7 +318,7 @@ export function FormLote({ usuarioId, inicial }: { usuarioId: string; inicial?: 
         <p className="text-[13px] text-carbon-500">Con la compra mínima recibís {gs(netoUnidad * Number(minima) + preparacion)} por pedido.</p>
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <button type="button" className="btn-lima h-12 w-full sm:w-auto sm:px-8" onClick={guardar} disabled={guardando}>
+      <button type="button" className="btn-acento h-12 w-full sm:w-auto sm:px-8" onClick={guardar} disabled={guardando}>
         {guardando && <Loader2 className="h-5 w-5 animate-spin" />} {inicial ? 'Guardar cambios' : inventario === 'detallado' ? 'Guardar y cargar inventario' : 'Guardar lote'}
       </button>
     </div>

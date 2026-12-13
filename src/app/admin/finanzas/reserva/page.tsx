@@ -34,7 +34,7 @@ export default async function Reserva() {
     <div className="space-y-4">
       <Link href="/admin/finanzas" className="text-sm font-bold text-violeta underline">← Finanzas</Link>
       <div className="tarjeta p-5 text-sm text-carbon-500">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta"><ShieldCheck className="h-5 w-5" /> Reserva de contingencias</h2>
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta"><ShieldCheck className="h-5 w-5" /> Reserva de contingencias</h2>
         <p className="mt-1">
           Plata apartada para cubrir paquetes perdidos, dañados o compensaciones sin tocar la caja del día a día. Arranca con {gs(r.inicial)} y se le suma el {r.pct}% de las
           ventas entregadas cada mes. Es solo un registro: la transferencia a la cuenta de la reserva la hacen ustedes.
@@ -50,7 +50,7 @@ export default async function Reserva() {
       <div className="h-2 overflow-hidden rounded-full bg-lavanda"><div className="h-full rounded-full bg-violeta" style={{ width: `${avance}%` }} /></div>
 
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h3 className="font-extrabold text-violeta">Para registrar</h3>
+        <h3 className="font-extrabold text-tinta">Para registrar</h3>
         {!r.inicial_registrado && (
           <div className="flex flex-wrap items-center gap-3">
             <p className="flex-1">Fondo inicial de la reserva.</p>
@@ -76,12 +76,12 @@ export default async function Reserva() {
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h3 className="font-extrabold text-violeta">Registrar a mano</h3>
+        <h3 className="font-extrabold text-tinta">Registrar a mano</h3>
         <FormReserva />
       </section>
 
       <section>
-        <h3 className="mb-2 font-extrabold text-violeta">Movimientos</h3>
+        <h3 className="mb-2 font-extrabold text-tinta">Movimientos</h3>
         <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
           {r.movimientos.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">

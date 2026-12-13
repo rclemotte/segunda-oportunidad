@@ -43,9 +43,9 @@ export default async function Emprende() {
     <div className="contenedor max-w-4xl space-y-6 pt-4 md:pt-8">
       <Titulo titulo="Pasamanos Emprende" subtitulo="Abastecé tu negocio con la financiación de bancos y cooperativas" volver="/vender" />
 
-      <section className="relative overflow-hidden rounded-[28px] bg-violeta px-6 py-7 text-white md:px-10">
+      <section className="relative overflow-hidden rounded-[28px] bg-degrade-violeta px-6 py-7 text-white md:px-10">
         <div className="relative z-10 max-w-2xl space-y-2">
-          <p className="flex items-center gap-2 text-sm font-bold text-lima"><Rocket className="h-4 w-4" /> Financiá tu negocio</p>
+          <p className="flex items-center gap-2 text-sm font-bold text-lila"><Rocket className="h-4 w-4" /> Financiá tu negocio</p>
           <h2 className="text-2xl font-extrabold leading-tight md:text-3xl">Comprá mercadería, vendela de a poco y pagala en cuotas.</h2>
           <p className="text-sm text-white/75">
             Las cuotas y los créditos los dan las entidades financieras con sus propias condiciones. Pasamanos te muestra las opciones, te ayuda a
@@ -63,7 +63,7 @@ export default async function Emprende() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Compras que podés financiar</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Compras que podés financiar</h2>
         {!cuotasVisibles && (
           <Aviso tipo="info">
             Por ahora las compras se pagan por transferencia. El pago con tarjeta en cuotas se habilita cuando Pasamanos tenga la pasarela de pago
@@ -91,7 +91,7 @@ export default async function Emprende() {
 
       {promos.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-extrabold text-violeta">Beneficios para comerciantes</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Beneficios para comerciantes</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {promos.map((b) => (
               <article key={b.id} className="tarjeta flex gap-3 p-4">
@@ -116,7 +116,7 @@ export default async function Emprende() {
       <CalculadoraComerciante />
 
       <section className="space-y-3">
-        <h2 className="text-lg font-extrabold text-violeta">Créditos y productos para tu negocio</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Créditos y productos para tu negocio</h2>
         {error ? (
           <Aviso tipo="alerta">Esta sección todavía no está disponible.</Aviso>
         ) : (

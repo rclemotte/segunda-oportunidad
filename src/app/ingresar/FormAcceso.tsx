@@ -62,7 +62,7 @@ export function FormAcceso({
             <button type="button" onClick={() => setPaso(2)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-bold text-violeta">
               <ArrowLeft className="h-4 w-4" /> Volver
             </button>
-            <h1 className="text-2xl font-extrabold text-violeta">Contanos qué te gusta</h1>
+            <h1 className="text-2xl font-extrabold text-tinta">Contanos qué te gusta</h1>
             <p className="mb-5 text-sm text-carbon-500">Así te mostramos primero lo que es de tu talle y te interesa. Es opcional y lo podés cambiar en Mi cuenta.</p>
           </>
         ) : enPaso2 ? (
@@ -70,12 +70,12 @@ export function FormAcceso({
             <button type="button" onClick={() => setPaso(1)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-bold text-violeta">
               <ArrowLeft className="h-4 w-4" /> Volver a mis datos
             </button>
-            <h1 className="text-2xl font-extrabold text-violeta">¿Cómo vas a usar Pasamanos?</h1>
+            <h1 className="text-2xl font-extrabold text-tinta">¿Cómo vas a usar Pasamanos?</h1>
             <p className="mb-5 text-sm text-carbon-500">Con la misma cuenta podés hacer las dos cosas. Si vas a vender, elegí tu plan (lo podés cambiar cuando quieras).</p>
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-extrabold text-violeta">{modo === 'ingresar' ? 'Ingresá' : 'Creá tu cuenta'}</h1>
+            <h1 className="text-2xl font-extrabold text-tinta">{modo === 'ingresar' ? 'Ingresá' : 'Creá tu cuenta'}</h1>
             <p className="mb-5 text-sm text-carbon-500">
               {modo === 'ingresar' ? 'Para comprar, vender y seguir tus pedidos.' : 'Con una sola cuenta podés comprar y vender.'}
             </p>

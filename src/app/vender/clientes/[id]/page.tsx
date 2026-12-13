@@ -63,7 +63,7 @@ export default async function FichaCliente({ params }: { params: { id: string } 
         inicial={{ nombre: c.nombre, telefono: c.telefono, ci_ruc: c.ci_ruc, email: c.email, ciudad: c.ciudad, notas: c.notas }}
       />
 
-      <h2 className="mb-3 mt-6 text-lg font-extrabold text-violeta">Historial de compras</h2>
+      <h2 className="mb-3 mt-6 text-lg font-extrabold text-tinta">Historial de compras</h2>
       {ventas.length ? (
         <ul className="space-y-2">
           {ventas.map((v) => (

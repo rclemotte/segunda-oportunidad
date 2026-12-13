@@ -140,7 +140,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
               {camp.pct > 0 && camp.antes ? (
                 <>
                   <span className="text-sm text-carbon-300 line-through">{gs(camp.antes)}</span>
-                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[12px] font-bold text-lima">
+                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[12px] font-bold text-lila">
                     {camp.tipo ? `${NOMBRE_CAMPANA[camp.tipo]} ` : ''}−{camp.pct}%
                   </span>
                 </>
@@ -153,7 +153,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
           {camp.tipo === 'flash' && camp.hasta && prenda.estado === 'activa' && <CuentaRegresiva hasta={camp.hasta} />}
 
           {anticipada && (
-            <div className="flex items-center gap-3 rounded-2xl bg-lima px-4 py-3 text-violeta">
+            <div className="flex items-center gap-3 rounded-2xl bg-lila px-4 py-3 text-violeta">
               <Sparkles className="h-5 w-5 shrink-0" />
               <span className="text-[13px]">
                 <b>Acceso anticipado Club hasta el {hastaCorto(prenda.club_anticipado_hasta!)}</b>
@@ -164,10 +164,10 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
 
           {/* Pasamanos Club (0043): beneficio exclusivo de la tienda para socios */}
           {prenda.estado === 'activa' && prenda.tienda_club && prenda.club_tipo && Number(prenda.club_valor) > 0 && (
-            <Link href="/club" className="flex items-center gap-3 rounded-2xl bg-violeta px-4 py-3 text-white">
-              <Sparkles className="h-5 w-5 shrink-0 text-lima" />
+            <Link href="/club" className="flex items-center gap-3 rounded-2xl bg-degrade-violeta px-4 py-3 text-white">
+              <Sparkles className="h-5 w-5 shrink-0 text-lila" />
               <span className="text-[13px]">
-                <b className="text-lima">Socios de Pasamanos Club: {textoBeneficio({ tipo: prenda.club_tipo, valor: Number(prenda.club_valor), minimo_gs: prenda.club_minimo_gs })}</b>
+                <b className="text-lila">Socios de Pasamanos Club: {textoBeneficio({ tipo: prenda.club_tipo, valor: Number(prenda.club_valor), minimo_gs: prenda.club_minimo_gs })}</b>
                 <span className="block text-white/75">Lo paga la tienda y se aplica solo en el carrito. Unite gratis.</span>
               </span>
             </Link>
@@ -280,7 +280,7 @@ export default async function PaginaPrenda({ params }: { params: { id: string } 
             <PanelOferta prenda={itemCarrito} ultima={ofertas[0] ?? null} hechas={ofertas.length} logueado={!!user} />
           )}
           {esMia && ofertasActivas && pendientesVendedor > 0 && (
-            <Link href="/vender/ofertas" className="flex items-center justify-between rounded-2xl bg-lima px-4 py-3 text-sm font-bold text-violeta">
+            <Link href="/vender/ofertas" className="flex items-center justify-between rounded-2xl bg-lila px-4 py-3 text-sm font-bold text-violeta">
               {pendientesVendedor === 1 ? 'Tenés 1 oferta por esta prenda' : `Tenés ${pendientesVendedor} ofertas por esta prenda`}
               <span>Responder →</span>
             </Link>

@@ -50,7 +50,7 @@ export default async function AdminEntregas() {
         if (!lista.length) return null;
         return (
           <section key={estado}>
-            <h2 className="mb-2 text-lg font-extrabold text-violeta">{GRUPOS[estado]} ({lista.length})</h2>
+            <h2 className="mb-2 text-lg font-extrabold text-tinta">{GRUPOS[estado]} ({lista.length})</h2>
             <div className="space-y-3">
               {lista.map((p) => {
                 const desde = p.entrega!.escalada_en ?? p.entrega!.respuesta_en ?? p.entrega!.informada_en;
@@ -75,7 +75,7 @@ export default async function AdminEntregas() {
       })}
 
       <section className="tarjeta p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Plazos y condiciones</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Plazos y condiciones</h2>
         <form action={guardarAjustesEntrega} className="mt-3 space-y-4 text-sm">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {AJUSTES_ENTREGA.map((a) => (

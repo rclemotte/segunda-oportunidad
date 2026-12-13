@@ -75,12 +75,12 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
           <article key={v.perfil_id} className="tarjeta grid gap-4 p-5 md:grid-cols-[1fr_320px]">
             <div className="text-sm">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-violeta">{v.alias}</h2>
+                <h2 className="text-lg font-extrabold text-tinta">{v.alias}</h2>
                 <Etiqueta tono={TONO[v.estado_kyc as keyof typeof TONO]}>{v.estado_kyc}</Etiqueta>
               </div>
               <p className="text-carbon-500">{v.ciudad} · desde {fecha(v.creado_en)}</p>
               {v.fundadora_desde && (
-                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-lima px-3 py-1 text-[12px] font-extrabold text-violeta">
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-lila px-3 py-1 text-[12px] font-extrabold text-violeta">
                   <Star className="h-3.5 w-3.5" /> Tienda Fundadora · Profesional gratis hasta el {fecha(v.fundadora_hasta!)}
                 </p>
               )}

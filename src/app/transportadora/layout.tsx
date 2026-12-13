@@ -10,7 +10,7 @@ export default async function LayoutTransportadora({ children }: { children: Rea
   return (
     <div className="contenedor pt-4 md:pt-8">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-extrabold text-violeta">{nombreTransportadora} · Envíos Pasamanos</h1>
+        <h1 className="text-2xl font-extrabold text-tinta">{nombreTransportadora} · Envíos Pasamanos</h1>
         <p className="text-sm text-carbon-500">{interno ? 'Vista de Logística' : SUBROLES[subrol]?.nombre}</p>
       </div>
       <nav className="sin-scroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">

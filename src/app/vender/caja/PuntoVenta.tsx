@@ -116,7 +116,7 @@ export function PuntoVenta({ productos, clientes: clientesIniciales }: { product
       </section>
 
       <section className="tarjeta space-y-4 p-4 lg:sticky lg:top-4 lg:self-start">
-        <h2 className="font-extrabold text-violeta">Venta</h2>
+        <h2 className="font-extrabold text-tinta">Venta</h2>
         {lineas.length ? (
           <ul className="space-y-2">
             {lineas.map((l) => (
@@ -216,7 +216,7 @@ export function PuntoVenta({ productos, clientes: clientesIniciales }: { product
           <p className="text-[12px] text-carbon-500">Las ventas fuera de Pasamanos no pagan comisión.</p>
         </dl>
         {error && <Aviso tipo="error">{error}</Aviso>}
-        <button type="button" className="btn-lima h-12 w-full" onClick={cobrar} disabled={pendiente || !lineas.length}>
+        <button type="button" className="btn-acento h-12 w-full" onClick={cobrar} disabled={pendiente || !lineas.length}>
           {pendiente && <Loader2 className="h-5 w-5 animate-spin" />} Cobrar {gs(total)}
         </button>
       </section>

@@ -88,14 +88,14 @@ export default async function DetalleEnvio({ params, searchParams }: { params: {
         </section>
 
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Escribile al destinatario</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Escribile al destinatario</h2>
           <p className="text-[13px] text-carbon-500">Se abre tu WhatsApp con el mensaje listo. Pasamanos todavía no manda mensajes automáticos.</p>
           <MensajesTienda telefono={e.dest_telefono} mensajes={mensajesTienda(e, comercio.nombre)} link={link} />
         </section>
 
         {(reclamos.length > 0 || reclamable) && (
           <section className="tarjeta space-y-3 p-5 text-sm">
-            <h2 className="text-lg font-extrabold text-violeta">Reclamos</h2>
+            <h2 className="text-lg font-extrabold text-tinta">Reclamos</h2>
             {reclamos.map((s) => (
               <div key={s.id} className="rounded-xl border border-carbon/10 p-3">
                 <div className="flex items-start justify-between gap-2">
@@ -113,7 +113,7 @@ export default async function DetalleEnvio({ params, searchParams }: { params: {
         )}
 
         <section className="tarjeta space-y-2 p-5 text-sm">
-          <h2 className="text-lg font-extrabold text-violeta">Historial</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Historial</h2>
           <ol className="space-y-2 border-l-2 border-lavanda pl-4">
             {eventos.map((x) => (
               <li key={x.id}>

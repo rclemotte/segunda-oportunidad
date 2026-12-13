@@ -105,7 +105,7 @@ export default async function ClubAdmin() {
         <section className="tarjeta space-y-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-violeta">Puntos Club</h2>
+              <h2 className="text-lg font-extrabold text-tinta">Puntos Club</h2>
               <p className="text-[12px] text-carbon-500">1 punto = Gs. 1. Los da cada tienda como cashback y se descuentan de lo que cobra: Pasamanos guarda ese dinero hasta que el socio los usa.</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -195,7 +195,7 @@ export default async function ClubAdmin() {
       {campRef && <CampanasReferido campanas={campRef as CampanaReferido[]} admin />}
       {(refs ?? []).length > 0 && (
         <section className="tarjeta p-5">
-          <h2 className="mb-2 font-extrabold text-violeta">Últimas invitaciones</h2>
+          <h2 className="mb-2 font-extrabold text-tinta">Últimas invitaciones</h2>
           <ul className="divide-y divide-carbon/5 text-sm">
             {(refs as unknown as Referido[]).map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2">
@@ -217,7 +217,7 @@ export default async function ClubAdmin() {
 
       {ranking.length > 0 && (
         <section className="tarjeta p-5">
-          <h2 className="mb-3 text-lg font-extrabold text-violeta">Tiendas Club que más venden con el Club (30 días)</h2>
+          <h2 className="mb-3 text-lg font-extrabold text-tinta">Tiendas Club que más venden con el Club (30 días)</h2>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase text-carbon-500">
@@ -248,7 +248,7 @@ export default async function ClubAdmin() {
       )}
 
       <section className="tarjeta p-5">
-        <h2 className="mb-3 text-lg font-extrabold text-violeta">Solicitudes pendientes ({pendientes.length})</h2>
+        <h2 className="mb-3 text-lg font-extrabold text-tinta">Solicitudes pendientes ({pendientes.length})</h2>
         {!pendientes.length && <p className="text-sm text-carbon-500">No hay solicitudes para revisar.</p>}
         <ul className="divide-y divide-carbon/5">
           {pendientes.map((s) => {
@@ -282,7 +282,7 @@ export default async function ClubAdmin() {
       </section>
 
       <section className="tarjeta p-5">
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">Beneficios para aprobar ({benPendientes.length})</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-tinta">Beneficios para aprobar ({benPendientes.length})</h2>
         <p className="mb-3 text-[12px] text-carbon-500">Pasan por acá los que superan el 40% (o un monto fijo mayor al 40% de la compra mínima). El resto sale solo.</p>
         {!benPendientes.length && <p className="text-sm text-carbon-500">Nada para aprobar.</p>}
         <ul className="divide-y divide-carbon/5">
@@ -308,7 +308,7 @@ export default async function ClubAdmin() {
       </section>
 
       <section className="tarjeta p-5">
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">Tiendas Club ({tiendasClub.length})</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-tinta">Tiendas Club ({tiendasClub.length})</h2>
         <p className="mb-3 text-[12px] text-carbon-500">“Destacar” la pone primera en la página del Club y en la portada.</p>
         {!tiendasClub.length && <p className="text-sm text-carbon-500">Todavía no hay Tiendas Club.</p>}
         <ul className="divide-y divide-carbon/5">
@@ -321,7 +321,7 @@ export default async function ClubAdmin() {
                     <Link href={`/tienda/${t.slug}`} target="_blank" className="hover:underline">
                       {t.alias}
                     </Link>
-                    {t.club_destacada && <span className="ml-2 rounded-full bg-lima px-2 py-0.5 text-[11px] font-bold text-violeta">Destacada</span>}
+                    {t.club_destacada && <span className="ml-2 rounded-full bg-lila px-2 py-0.5 text-[11px] font-bold text-violeta">Destacada</span>}
                   </p>
                   <p className="text-[12px] text-carbon-500">
                     {NOMBRE_ESTADO_CLUB[estado]} · {beneficiosDe(t.perfil_id)} beneficios corriendo
@@ -345,7 +345,7 @@ export default async function ClubAdmin() {
       </section>
 
       <section className="tarjeta p-5">
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">Beneficios corriendo ({corriendo.length})</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-tinta">Beneficios corriendo ({corriendo.length})</h2>
         {porVencer.length > 0 && <p className="mb-2 text-[12px] font-bold text-alerta">{porVencer.length} terminan en los próximos 7 días.</p>}
         {!corriendo.length && <p className="text-sm text-carbon-500">Ninguno por ahora.</p>}
         <ul className="divide-y divide-carbon/5">
@@ -366,7 +366,7 @@ export default async function ClubAdmin() {
 
       {resueltas.length > 0 && (
         <section className="tarjeta p-5">
-          <h2 className="mb-3 font-extrabold text-violeta">Solicitudes resueltas</h2>
+          <h2 className="mb-3 font-extrabold text-tinta">Solicitudes resueltas</h2>
           <ul className="divide-y divide-carbon/5 text-sm">
             {resueltas.map((s) => (
               <li key={s.id} className="py-2">

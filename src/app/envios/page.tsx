@@ -30,16 +30,16 @@ export default async function EnviosInicio() {
       <div className="mb-5"><AvisoPrueba /></div>
       <div className="grid gap-4 md:grid-cols-2">
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta"><Store className="h-5 w-5" /> Para comercios</h2>
+          <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta"><Store className="h-5 w-5" /> Para comercios</h2>
           <ul className="space-y-3 text-sm">
             {comercio.map(({ i: I, t, d }) => (
               <li key={t} className="flex gap-3"><I className="mt-0.5 h-5 w-5 shrink-0 text-violeta" /><span><b className="text-violeta">{t}.</b> {d}</span></li>
             ))}
           </ul>
-          <Link href="/envios/comercio" className="btn-lima h-12 w-full">{com ? 'Ir a mi comercio' : 'Registrar mi comercio'}</Link>
+          <Link href="/envios/comercio" className="btn-acento h-12 w-full">{com ? 'Ir a mi comercio' : 'Registrar mi comercio'}</Link>
         </section>
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta"><Car className="h-5 w-5" /> Para conductores</h2>
+          <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta"><Car className="h-5 w-5" /> Para conductores</h2>
           <ul className="space-y-3 text-sm">
             {conductor.map(({ i: I, t, d }) => (
               <li key={t} className="flex gap-3"><I className="mt-0.5 h-5 w-5 shrink-0 text-violeta" /><span><b className="text-violeta">{t}.</b> {d}</span></li>

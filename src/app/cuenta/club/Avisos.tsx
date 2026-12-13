@@ -32,7 +32,7 @@ export function Avisos({ inicial }: { inicial: PrefAvisos }) {
   );
   return (
     <section className="tarjeta p-5">
-      <h2 className="mb-1 flex items-center gap-2 font-extrabold text-violeta">
+      <h2 className="mb-1 flex items-center gap-2 font-extrabold text-tinta">
         <Bell className="h-4 w-4" /> Tus avisos del Club
       </h2>
       <div className="divide-y divide-carbon/5">

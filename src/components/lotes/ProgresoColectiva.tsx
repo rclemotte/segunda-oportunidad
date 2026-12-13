@@ -34,7 +34,7 @@ export function ProgresoColectiva({ c, compacto = false }: { c: ColectivaInfo; c
   return (
     <section className="tarjeta space-y-3 p-5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-violeta"><Users className="h-5 w-5" /> Compra colectiva</h2>
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-tinta"><Users className="h-5 w-5" /> Compra colectiva</h2>
         <Etiqueta tono={est.tono}>{est.nombre}</Etiqueta>
       </div>
       {barra}

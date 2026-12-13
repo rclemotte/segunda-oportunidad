@@ -95,7 +95,7 @@ export default async function ConductoresAdmin({ searchParams }: { searchParams:
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Etiqueta tono={v.estado === 'aprobado' ? 'ok' : v.estado === 'rechazado' ? 'error' : 'alerta'}>{v.estado === 'aprobado' ? 'Aprobado' : v.estado === 'rechazado' ? 'Para corregir' : 'En revisión'}</Etiqueta>
-                      {v.estado !== 'aprobado' && <BotonAccion accion={revisarVehiculo} args={[v.id, 'aprobado']} texto="Aprobar vehículo" clase="btn-lima h-8 px-3 text-[12px]" />}
+                      {v.estado !== 'aprobado' && <BotonAccion accion={revisarVehiculo} args={[v.id, 'aprobado']} texto="Aprobar vehículo" clase="btn-acento h-8 px-3 text-[12px]" />}
                       {v.estado !== 'rechazado' && <BotonAccion accion={revisarVehiculo} args={[v.id, 'rechazado']} texto="Rechazar" clase="btn-secundario h-8 px-3 text-[12px]" pedirTexto="¿Qué tiene que corregir?" />}
                       <BotonAccion accion={topeVehiculo} args={[v.id, v.estado]} texto="Tope de valor" clase="btn-secundario h-8 px-3 text-[12px]" pedirTexto="Valor máximo de mercadería para este vehículo, en guaraníes (0 = sin tope propio)" />
                     </div>
@@ -115,7 +115,7 @@ export default async function ConductoresAdmin({ searchParams }: { searchParams:
               </form>
               {e && <span className="text-[12px] text-carbon-500">Tope efectivo: {gs(e.tope_paquete_gs)} por paquete · {gs(e.tope_ruta_gs)} por ruta</span>}
               <span className="flex-1" />
-              {c.estado !== 'aprobado' && <BotonAccion accion={revisarConductor} args={[c.id, 'aprobado']} texto="Aprobar conductor" clase="btn-lima h-9 px-4 text-[13px]" confirmar={`¿Aprobar a ${c.nombre} ${c.apellido}?`} />}
+              {c.estado !== 'aprobado' && <BotonAccion accion={revisarConductor} args={[c.id, 'aprobado']} texto="Aprobar conductor" clase="btn-acento h-9 px-4 text-[13px]" confirmar={`¿Aprobar a ${c.nombre} ${c.apellido}?`} />}
               {c.estado === 'pendiente' && <BotonAccion accion={revisarConductor} args={[c.id, 'rechazado']} texto="Pedir correcciones" clase="btn-secundario h-9 px-3 text-[13px]" pedirTexto="¿Qué tiene que corregir?" />}
               {c.estado === 'aprobado' && <BotonAccion accion={revisarConductor} args={[c.id, 'suspendido']} texto="Suspender" clase="btn-secundario h-9 px-3 text-[13px] text-error" pedirTexto="Motivo de la suspensión" />}
             </div>

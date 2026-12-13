@@ -49,7 +49,7 @@ export function Recomendados({
             <Link href={`/prenda/${p.id}`} className="relative block aspect-[3/4] overflow-hidden rounded-xl bg-lavanda">
               <img src={urlFoto(p.fotos?.[0])} alt="" className="h-full w-full object-cover" />
               {ayuda ? (
-                <span className="absolute left-1 top-1 rounded-full bg-lima px-2 py-0.5 text-[10px] font-extrabold text-violeta">Con esta llegás</span>
+                <span className="absolute left-1 top-1 rounded-full bg-lila px-2 py-0.5 text-[10px] font-extrabold text-violeta">Con esta llegás</span>
               ) : talle ? (
                 <span className="absolute left-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-violeta">Tu talle</span>
               ) : null}

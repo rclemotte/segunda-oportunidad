@@ -24,7 +24,7 @@ export default async function PreciosLotes() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <form action={guardarPreciosLotes} className="tarjeta space-y-3 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">Cálculo del precio comercial</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Cálculo del precio comercial</h2>
         <p className="text-carbon-500">
           Precio = lo que pide el proveedor + preparación + contribución de Pasamanos (recargo, con un mínimo por pedido) + IVA del servicio + costos por pedido,
           dividido por (1 − costo de cobro − reserva). Los montos fijos son por pedido y se reparten entre sus unidades.
@@ -44,7 +44,7 @@ export default async function PreciosLotes() {
         <button className="btn-primario h-11 px-5">Guardar</button>
       </form>
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">Ejemplos con los valores guardados</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Ejemplos con los valores guardados</h2>
         {ejemplos.map(([t, c]) => {
           const x = c as Cotizacion | null;
           if (!x) return null;

@@ -58,7 +58,7 @@ export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }
   return (
     <div className="space-y-5">
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">General</h2>
+        <h2 className="text-lg font-extrabold text-tinta">General</h2>
         <label className="flex items-start gap-2 rounded-2xl bg-alerta-bg p-3 text-sm">
           <input type="checkbox" className="mt-1" checked={a.pe_modo_prueba !== 0} onChange={(e) => setA({ ...a, pe_modo_prueba: e.target.checked ? 1 : 0 })} />
           <span><b>Modo prueba</b>: sin mercadería real. Apagarlo recién con el seguro contratado y los contratos revisados por el abogado.</span>
@@ -75,7 +75,7 @@ export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }
       </section>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Zonas del piloto</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Zonas del piloto</h2>
         <div className="flex flex-wrap gap-2">
           {zs.map((z, i) => (
             <button key={z.departamento} type="button" className={`chip ${z.activo ? 'chip-activo' : ''}`} onClick={() => setZs(zs.map((x, j) => (j === i ? { ...x, activo: !x.activo } : x)))}>{z.departamento}</button>
@@ -84,7 +84,7 @@ export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }
       </section>
 
       <section className="tarjeta space-y-3 overflow-x-auto p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Niveles de conductor</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Niveles de conductor</h2>
         <p className="text-[13px] text-carbon-500">Se usa siempre el menor entre el nivel, el tope del vehículo y el tope sin seguro. 0 = no habilitado todavía.</p>
         <table className="w-full text-sm">
           <thead><tr className="text-left text-[12px] text-carbon-500"><th className="py-1">Nivel</th><th>Por paquete (Gs)</th><th>Por ruta (Gs)</th></tr></thead>
@@ -101,7 +101,7 @@ export function FormParametros({ ajustes, niveles, tipos, zonas, departamentos }
       </section>
 
       <section className="tarjeta space-y-3 overflow-x-auto p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Tipos de vehículo (valores de referencia)</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Tipos de vehículo (valores de referencia)</h2>
         <p className="text-[13px] text-carbon-500">
           Costo por km = combustible ÷ rendimiento + desgaste. Con nafta a {gs(a.pe_precio_combustible_gs ?? 0)}: {tp.filter((t) => t.consumo_km_l > 0).slice(0, 3).map((t) => `${t.nombre} ${gs(Math.round((a.pe_precio_combustible_gs ?? 0) / t.consumo_km_l + t.desgaste_km_gs))}/km`).join(' · ')}.
         </p>

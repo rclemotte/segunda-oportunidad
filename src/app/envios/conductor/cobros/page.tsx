@@ -43,7 +43,7 @@ export default async function CobrosConductor() {
         )}
 
         <section className="tarjeta p-5">
-          <h2 className="mb-2 font-extrabold text-violeta">Liquidaciones</h2>
+          <h2 className="mb-2 font-extrabold text-tinta">Liquidaciones</h2>
           {!liqs.length && <p className="text-sm text-carbon-500">Todavía no tenés liquidaciones. Los lunes juntamos las rutas que terminaste hasta el domingo.</p>}
           <ul className="divide-y divide-carbon/5 text-sm">
             {liqs.map((l) => (
@@ -67,7 +67,7 @@ export default async function CobrosConductor() {
         </section>
 
         <section className="tarjeta p-5">
-          <h2 className="mb-2 font-extrabold text-violeta">Rutas terminadas (últimos 60 días)</h2>
+          <h2 className="mb-2 font-extrabold text-tinta">Rutas terminadas (últimos 60 días)</h2>
           {!c.rutas.length && <p className="text-sm text-carbon-500">Todavía no terminaste ninguna ruta.</p>}
           <ul className="divide-y divide-carbon/5 text-sm">
             {c.rutas.map((r) => (

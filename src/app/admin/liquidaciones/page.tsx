@@ -28,7 +28,7 @@ export default async function Liquidaciones() {
   return (
     <div className="space-y-6">
       <section>
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">Autorizadas para transferir</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-tinta">Autorizadas para transferir</h2>
         <p className="mb-3 text-sm text-carbon-500">
           La app autoriza sola cada venta cuando se confirma la entrega y no hay incidencias abiertas. Transferí desde la banca web y tocá &quot;Marcar acreditada&quot; con la referencia. Solo se paga a vendedores aprobados con la cuenta verificada.
         </p>
@@ -62,7 +62,7 @@ export default async function Liquidaciones() {
 
       {liq && (
         <section>
-          <h2 className="mb-1 text-lg font-extrabold text-violeta">Todavía no se pueden transferir</h2>
+          <h2 className="mb-1 text-lg font-extrabold text-tinta">Todavía no se pueden transferir</h2>
           <div className="mb-3 flex flex-wrap gap-2 text-[12px]">
             {['suspendida', 'pendiente_acreditacion', 'reclamo', 'en_revision', 'retenida'].map((e) => (
               <span key={e} className="rounded-full bg-white px-3 py-1 shadow-tarjeta">
@@ -86,7 +86,7 @@ export default async function Liquidaciones() {
       )}
 
       <section>
-        <h2 className="mb-3 text-lg font-extrabold text-violeta">Acreditadas</h2>
+        <h2 className="mb-3 text-lg font-extrabold text-tinta">Acreditadas</h2>
         <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
           {(historial ?? []).map((l) => (
             <li key={l.id} className="flex justify-between py-3">

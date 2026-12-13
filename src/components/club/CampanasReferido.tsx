@@ -52,11 +52,11 @@ export function CampanasReferido({ campanas, admin = false, puedeCrear = true }:
   return (
     <section className="tarjeta space-y-4 p-5">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lima">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
           <UserPlus className="h-6 w-6" />
         </span>
         <div className="flex-1">
-          <h2 className="text-lg font-extrabold text-violeta">{admin ? 'Referidos' : 'Invitá y premiá'}</h2>
+          <h2 className="text-lg font-extrabold text-tinta">{admin ? 'Referidos' : 'Invitá y premiá'}</h2>
           <p className="text-sm text-carbon-500">
             {admin
               ? 'Campañas de invitación. Las de Pasamanos salen del presupuesto que pongas acá y sus puntos valen en cualquier tienda; las de las tiendas las pagan ellas.'

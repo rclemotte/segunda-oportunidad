@@ -42,7 +42,7 @@ export function ComoVender({ comisionPct, nombrePlan }: { comisionPct: number; n
   ];
 
   return (
-    <div className="rounded-2xl border-2 border-lima bg-white p-4">
+    <div className="rounded-2xl border-2 border-lila bg-white p-4">
       <p className="text-[13px] font-extrabold uppercase tracking-wide text-violeta">Así se vende en Pasamanos</p>
       <p className="mb-3 text-[13px] text-carbon-500">Un ejemplo: vendés una campera de jean que ya no usás.</p>
       <ol className="space-y-3">

@@ -29,7 +29,7 @@ export function DocumentosAdmin({ reqs, docs, urls }: { reqs: DocRequerido[]; do
               <Etiqueta tono={ESTADOS_DOC[d.estado].tono}>{ESTADOS_DOC[d.estado].nombre}</Etiqueta>
               {d.estado === 'pendiente' && (
                 <>
-                  <BotonAccion accion={revisarDocumento} args={[d.id, 'aprobado']} texto="Aprobar" clase="btn-lima h-8 px-3 text-[12px]" />
+                  <BotonAccion accion={revisarDocumento} args={[d.id, 'aprobado']} texto="Aprobar" clase="btn-acento h-8 px-3 text-[12px]" />
                   <BotonAccion accion={revisarDocumento} args={[d.id, 'rechazado']} texto="Rechazar" clase="btn-secundario h-8 px-3 text-[12px]" pedirTexto="¿Por qué lo rechazás? (lo ve el usuario)" />
                 </>
               )}

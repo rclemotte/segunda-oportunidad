@@ -42,7 +42,7 @@ export default async function MayoristasAdmin() {
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
         <Link href="/admin/mayoristas/pedidos" className="btn-primario h-10 px-4 text-sm">Pedidos de revendedores{enCurso ? ` (${enCurso})` : ''}</Link>
-        <Link href="/admin/mayoristas/nuevo" className="btn-lima h-10 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo producto</Link>
+        <Link href="/admin/mayoristas/nuevo" className="btn-acento h-10 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo producto</Link>
         <Link href="/mayoristas" className="btn-secundario h-10 px-4 text-sm">Ver como revendedor ↗</Link>
       </div>
 
@@ -106,12 +106,12 @@ export default async function MayoristasAdmin() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Proveedores</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Proveedores</h2>
           <p className="text-[13px] text-carbon-500">Solo los ve el admin. Los revendedores nunca ven proveedor ni costo. {proveedores.length} cargados.</p>
           <Link href="/admin/mayoristas/proveedores" className="btn-secundario h-11 px-4 text-sm">Ver y agregar proveedores</Link>
         </section>
         <section className="tarjeta space-y-3 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Envío</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Envío</h2>
           <p className="text-[13px] text-carbon-500">Lo que se le cobra al cliente final por la entrega, sumado al precio del revendedor. No afecta a los pedidos ya hechos.</p>
           <form action={guardarEnvioMayorista} className="flex flex-wrap items-end gap-3">
             <label>

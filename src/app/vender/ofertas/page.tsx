@@ -46,7 +46,7 @@ export default async function OfertasRecibidas() {
             </Aviso>
           </div>
 
-          <h2 className="mb-3 text-lg font-extrabold text-violeta">Para responder ({pendientes.length})</h2>
+          <h2 className="mb-3 text-lg font-extrabold text-tinta">Para responder ({pendientes.length})</h2>
           {pendientes.length ? (
             <ul className="space-y-3">
               {pendientes.map((o) => (
@@ -68,7 +68,7 @@ export default async function OfertasRecibidas() {
 
           {resto.length > 0 && (
             <>
-              <h2 className="mb-3 mt-8 text-lg font-extrabold text-violeta">Historial</h2>
+              <h2 className="mb-3 mt-8 text-lg font-extrabold text-tinta">Historial</h2>
               <ul className="space-y-3">
                 {resto.map((o) => (
                   <li key={o.id} className="tarjeta p-4">

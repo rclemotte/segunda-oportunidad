@@ -8,7 +8,7 @@ export default async function TransportadorasAdmin() {
   const { data, error } = await supabase.rpc('tr_equipo', { p_transportadora: 'multienvios' });
   return (
     <section className="tarjeta max-w-3xl p-5">
-      <h2 className="text-lg font-extrabold text-violeta">Multienvíos · equipo con acceso al panel</h2>
+      <h2 className="text-lg font-extrabold text-tinta">Multienvíos · equipo con acceso al panel</h2>
       <p className="mb-3 mt-1 text-sm text-carbon-500">
         La persona se registra en pasamanos.com.py con su email y la agregás acá. Entra a <b>pasamanos.com.py/transportadora</b> y ve solo los envíos de Multienvíos:
         datos de retiro y entrega, sin comisiones ni márgenes de Pasamanos. Más adelante se pueden sumar otras transportadoras.

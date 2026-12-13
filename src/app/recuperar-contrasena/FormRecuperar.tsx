@@ -19,7 +19,7 @@ export function FormRecuperar({ linkVencido }: { linkVencido: boolean }) {
     <div className="contenedor flex max-w-md flex-col items-center pt-8 md:pt-14">
       <Logo />
       <div className="tarjeta mt-6 w-full p-6">
-        <h1 className="text-2xl font-extrabold text-violeta">¿Olvidaste tu contraseña?</h1>
+        <h1 className="text-2xl font-extrabold text-tinta">¿Olvidaste tu contraseña?</h1>
         <p className="mb-5 text-sm text-carbon-500">
           Escribí el email de tu cuenta y te mandamos un link para crear una nueva.
         </p>

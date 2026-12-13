@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Bell, Heart, Search, ShoppingBag, User } from 'lucide-react';
+import { Bell, Heart, LayoutGrid, Search, ShoppingBag, User } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { CATEGORIAS } from '@/lib/catalogo';
 import { Logo } from './Logo';
 import { useTienda } from './TiendaProvider';
 import { useState } from 'react';
@@ -24,6 +25,9 @@ export function Encabezado({
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
+  const ruta = usePathname();
+  // Fila de categorías (escritorio) solo en las páginas de compra
+  const conCategorias = !['/admin', '/logistica', '/transportadora', '/vender', '/checkout', '/proveedor'].some((r) => ruta.startsWith(r));
 
   function buscar(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +35,7 @@ export function Encabezado({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-violeta/5 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-violeta-100 bg-white/90 backdrop-blur">
       <div className="contenedor flex h-16 items-center gap-4">
         <Link href="/" aria-label="Inicio">
           <Logo />
@@ -40,7 +44,7 @@ export function Encabezado({
         <nav className="ml-4 hidden items-center gap-6 text-sm font-semibold text-carbon md:flex">
           <Link href="/buscar" className="hover:text-violeta">Comprar</Link>
           <Link href="/club" className="flex items-center gap-1 hover:text-violeta">
-            Club <span className="rounded-full bg-lima px-1.5 text-[10px] font-extrabold text-violeta">✦</span>
+            Club <span className="rounded-md bg-lila px-1.5 text-[10px] font-extrabold text-violeta-700">✦</span>
           </Link>
           <Link href="/vender" className="hover:text-violeta">Vender</Link>
           <Link href="/como-funciona" className="hover:text-violeta">Cómo funciona</Link>
@@ -56,7 +60,7 @@ export function Encabezado({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="¿Qué estás buscando?"
-              className="h-10 w-full rounded-full bg-fondo pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-violeta/20"
+              className="h-10 w-full rounded-xl border border-violeta-100 bg-violeta-50 pl-10 pr-4 text-sm outline-none transition placeholder:text-carbon-500 focus:border-violeta-300 focus:bg-white focus:ring-4 focus:ring-violeta/10"
             />
           </label>
         </form>
@@ -85,13 +89,26 @@ export function Encabezado({
           </Link>
         </div>
       </div>
+      {conCategorias && (
+        <nav className="contenedor hidden h-11 items-center gap-7 text-[13.5px] font-semibold text-carbon md:flex">
+          <Link href="/buscar" className="-ml-3 flex items-center gap-2 rounded-xl bg-violeta-50 px-3 py-1.5 font-bold text-tinta hover:bg-lila">
+            <LayoutGrid className="h-4 w-4 text-violeta" /> Categorías
+          </Link>
+          {CATEGORIAS.map((c) => (
+            <Link key={c.slug} href={`/buscar?categoria=${c.slug}`} className="hover:text-violeta">
+              {c.nombre}
+            </Link>
+          ))}
+          <Link href="/buscar?origen=outlet" className="hover:text-violeta">Outlet</Link>
+        </nav>
+      )}
     </header>
   );
 }
 
 function Punto({ n }: { n: number }) {
   return (
-    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-lima px-1 text-[11px] font-extrabold text-violeta">
+    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-violeta px-1 text-[11px] font-extrabold text-white ring-2 ring-white">
       {n}
     </span>
   );

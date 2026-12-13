@@ -411,7 +411,7 @@ export function FormPrenda({
                 <p className="text-sm">
                   <span className="text-carbon-300 line-through">{gs(precioLista)}</span>{' '}
                   <span className="font-extrabold text-violeta">{gs(precioNum)}</span>{' '}
-                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lima">−{pctNum}%</span>
+                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[11px] font-bold text-lila">−{pctNum}%</span>
                 </p>
               )}
             </div>
@@ -425,7 +425,7 @@ export function FormPrenda({
           </label>
         </div>
         {precioNum > 0 && (
-          <div className="flex items-center justify-between rounded-2xl bg-lima/30 px-4 py-3">
+          <div className="flex items-center justify-between rounded-2xl bg-lila/30 px-4 py-3">
             <span className="flex items-center gap-1.5 text-sm font-semibold text-violeta"><Sparkles className="h-4 w-4" /> {modoAdmin ? 'El vendedor recibe' : 'Vas a recibir'}</span>
             <span className="text-right">
               <span className="block text-lg font-extrabold text-violeta">{gs(recibe)}</span>

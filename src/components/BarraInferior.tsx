@@ -24,7 +24,7 @@ export function BarraInferior() {
           if (central) {
             return (
               <Link key={href} href={href} className="-mt-6 flex flex-col items-center gap-1">
-                <span className="grid h-14 w-14 place-items-center rounded-full bg-lima text-violeta shadow-[0_6px_16px_rgba(71,10,127,0.25)] ring-4 ring-white">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-lima text-violeta-700 shadow-[0_6px_16px_rgba(71,10,127,0.25)] ring-4 ring-white">
                   <Icono className="h-7 w-7" strokeWidth={2.6} />
                 </span>
                 <span className="text-[11px] font-bold text-violeta">{label}</span>

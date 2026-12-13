@@ -31,7 +31,7 @@ export default async function CobrosProveedor() {
       {!proveedor.cuenta_numero && <div className="mb-4"><Aviso tipo="alerta">Cargá tu cuenta bancaria para que podamos pagarte.</Aviso></div>}
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <section className="tarjeta space-y-2 p-5 text-sm">
-          <h2 className="text-lg font-extrabold text-violeta">Detalle por pedido</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Detalle por pedido</h2>
           {envios.length ? envios.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fondo p-3">
               <div>

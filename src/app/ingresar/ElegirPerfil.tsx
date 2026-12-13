@@ -72,7 +72,7 @@ export function ElegirPerfil({
                   <span className="flex w-full items-start justify-between gap-2">
                     <span className="text-lg font-extrabold text-violeta">{p.nombre}</span>
                     {conPrueba && (
-                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-lima px-2 py-0.5 text-[11px] font-extrabold text-violeta">
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-lila px-2 py-0.5 text-[11px] font-extrabold text-violeta">
                         <Gift className="h-3 w-3" /> {diasPrueba} días gratis
                       </span>
                     )}

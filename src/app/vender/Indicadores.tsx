@@ -63,7 +63,7 @@ export function Indicadores({
   return (
     <section className="mt-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold text-violeta">Tus números</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Tus números</h2>
         <div className="flex gap-1.5 text-[12px]">
           {PERIODOS_PANEL.map((x) => (
             <Link key={x.valor} href={`/vender?periodo=${x.valor}#numeros`} scroll={false} className={`chip h-8 px-3 ${x.valor === p.valor ? 'chip-activo' : 'bg-white'}`}>
@@ -142,7 +142,7 @@ function Tarjeta({
   alerta?: boolean;
 }) {
   return (
-    <Link href={href} className={`tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40 ${destacado ? 'ring-2 ring-lima' : ''}`}>
+    <Link href={href} className={`tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40 ${destacado ? 'ring-2 ring-lila' : ''}`}>
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${alerta ? 'bg-alerta-bg text-alerta' : 'bg-lavanda text-violeta'}`}>{icono}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[12px] font-semibold text-carbon-500">{titulo}</span>

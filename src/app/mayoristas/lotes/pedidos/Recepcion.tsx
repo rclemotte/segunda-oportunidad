@@ -79,7 +79,7 @@ export function Recepcion({ pedidoId, entregado, usuarioId, unidades }: { pedido
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button className="btn-lima h-10 px-4 text-sm" disabled={p} onClick={recibido}>{p && <Loader2 className="h-4 w-4 animate-spin" />} Lo recibí bien</button>
+          <button className="btn-acento h-10 px-4 text-sm" disabled={p} onClick={recibido}>{p && <Loader2 className="h-4 w-4 animate-spin" />} Lo recibí bien</button>
           <button className="btn-secundario h-10 px-4 text-sm" onClick={() => setReclamo(true)}>Tengo un problema</button>
         </div>
       )}

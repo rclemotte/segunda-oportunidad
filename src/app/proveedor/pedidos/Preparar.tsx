@@ -56,7 +56,7 @@ export function Preparar({ envioId, usuarioId, pesoEstimado }: { envioId: string
           <Camera className="h-4 w-4" /> {fotos.length ? `${fotos.length} foto(s) del embalaje` : 'Fotos del embalaje (opcional)'}
           <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => setFotos(Array.from(e.target.files ?? []))} />
         </label>
-        <button className="btn-lima h-11 px-5 text-sm" disabled={enviando} onClick={listo}>
+        <button className="btn-acento h-11 px-5 text-sm" disabled={enviando} onClick={listo}>
           {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />} Está listo para retirar
         </button>
       </div>

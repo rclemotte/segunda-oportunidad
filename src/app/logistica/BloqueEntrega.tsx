@@ -110,7 +110,7 @@ export function BloqueEntrega({ pedido: p, firmados, sitio, admin = false }: { p
           <p className="text-[12px] text-carbon-500">Que el viaje figure finalizado no alcanza. Buscá foto de la entrega, firma o captura de quien recibió.</p>
           <input className="campo h-10 w-full" value={nota} onChange={(ev) => setNota(ev.target.value)} placeholder="Nota (opcional)" />
           <div className="flex gap-2">
-            <button className="btn-lima h-10 flex-1 text-sm" disabled={pendiente} onClick={() => correr(() => verificarEvidencia(p.id, true, nota), () => setNota(''))}>
+            <button className="btn-acento h-10 flex-1 text-sm" disabled={pendiente} onClick={() => correr(() => verificarEvidencia(p.id, true, nota), () => setNota(''))}>
               <BadgeCheck className="h-4 w-4" /> Evidencia verificada
             </button>
             <button className="btn-secundario h-10 flex-1 text-sm" disabled={pendiente} onClick={() => correr(() => verificarEvidencia(p.id, false, nota), () => setNota(''))}>
@@ -147,7 +147,7 @@ export function BloqueEntrega({ pedido: p, firmados, sitio, admin = false }: { p
           <p className="font-bold text-violeta">Decisión del admin</p>
           <input className="campo h-10 w-full" value={nota} onChange={(ev) => setNota(ev.target.value)} placeholder="Motivo (obligatorio, queda registrado)" />
           <div className="grid gap-2 sm:grid-cols-4">
-            <button className="btn-lima h-10 text-sm" disabled={pendiente || !nota.trim()} onClick={() => confirm('¿Liberar el saldo al vendedor?') && correr(() => resolverEntrega(p.id, 'liberar', nota), () => setNota(''))}>Liberar saldo</button>
+            <button className="btn-acento h-10 text-sm" disabled={pendiente || !nota.trim()} onClick={() => confirm('¿Liberar el saldo al vendedor?') && correr(() => resolverEntrega(p.id, 'liberar', nota), () => setNota(''))}>Liberar saldo</button>
             <button className="btn-secundario h-10 text-sm" disabled={pendiente || !nota.trim()} onClick={() => correr(() => resolverEntrega(p.id, 'revision', nota), () => setNota(''))}>Acreditar + revisión</button>
             <button className="btn-secundario h-10 text-sm text-error" disabled={pendiente || !nota.trim()} onClick={() => confirm('¿Cancelar el pedido? El saldo del vendedor se anula y hay que devolverle la plata al comprador.') && correr(() => resolverEntrega(p.id, 'cancelar', nota), () => setNota(''))}>Cancelar pedido</button>
             <button className="btn-secundario h-10 text-sm" disabled={pendiente || !nota.trim()} onClick={() => correr(() => resolverEntrega(p.id, 'nota', nota), () => setNota(''))}>Solo anotar</button>

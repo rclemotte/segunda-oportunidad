@@ -77,7 +77,7 @@ export default async function PromocionesAdmin() {
       <section className="tarjeta space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-violeta">Presupuesto del aporte de Pasamanos</h2>
+            <h2 className="text-lg font-extrabold text-tinta">Presupuesto del aporte de Pasamanos</h2>
             <p className="text-sm text-carbon-500">Lo máximo que Pasamanos pone en descuentos. Cuando se agota, el aporte se corta solo y queda solo el descuento del vendedor.</p>
           </div>
           <form action={guardarAporteActivo} className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export default async function PromocionesAdmin() {
 
       <form action={guardarParametrosPm} className="space-y-6">
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Montos del presupuesto</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Montos del presupuesto</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {num('pm_presupuesto_mensual_gs', 'Presupuesto mensual', '0 = Pasamanos no aporta', 'Gs.')}
             {num('pm_presupuesto_semanal_gs', 'Tope semanal (opcional)', '0 = sin tope semanal', 'Gs.')}
@@ -118,7 +118,7 @@ export default async function PromocionesAdmin() {
         </section>
 
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Cuánto aporta Pasamanos</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Cuánto aporta Pasamanos</h2>
           <p className="text-sm text-carbon-500">
             Pasamanos iguala el descuento del vendedor en cada prenda, hasta estos topes. Ejemplo: si el vendedor da 3% en la 2ª, Pasamanos suma otro 3%; si da 20%,
             Pasamanos suma como máximo el tope de la 2ª.
@@ -147,7 +147,7 @@ export default async function PromocionesAdmin() {
         </section>
 
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Protección de rentabilidad</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Protección de rentabilidad</h2>
           <p className="text-sm text-carbon-500">
             Antes de cada aporte se calcula: comisión sin IVA − costo de cobro − costos del pedido − margen mínimo. Si no alcanza, Pasamanos aporta menos o nada
             (y queda una alerta). El descuento del vendedor nunca cambia. La comisión siempre se calcula antes del aporte de Pasamanos: el vendedor cobra lo mismo.
@@ -164,7 +164,7 @@ export default async function PromocionesAdmin() {
         </section>
 
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Puntos de Pasamanos Club</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Puntos de Pasamanos Club</h2>
           <p className="text-sm text-carbon-500">
             El comprador gana puntos cuando recibe su pedido y los usa como descuento en la próxima compra. Los paga Pasamanos: pasan por el motor de
             rentabilidad, no se suman a otro descuento de Pasamanos y se cortan cuando se agota su presupuesto.
@@ -180,7 +180,7 @@ export default async function PromocionesAdmin() {
         </section>
 
         <section className="tarjeta space-y-4 p-5">
-          <h2 className="text-lg font-extrabold text-violeta">Automatización</h2>
+          <h2 className="text-lg font-extrabold text-tinta">Automatización</h2>
           <p className="text-sm text-carbon-500">
             Cupón para carritos abandonados: cuando alguien vuelve a un carrito que dejó, le aparece un cupón personal (uno cada 30 días). También se agrega al
             mensaje de WhatsApp en Admin → Carritos. Lo paga Pasamanos y usa el presupuesto del aporte. La liquidación automática la activa cada tienda.
@@ -196,7 +196,7 @@ export default async function PromocionesAdmin() {
       </form>
 
       <section className="tarjeta space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Ofertas de precio</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Ofertas de precio</h2>
         <p className="text-sm text-carbon-500">
           Con las ofertas apagadas no aparece el botón “Hacer una oferta” y nadie puede negociar precios. Al apagarlas se cancelan las ofertas que esperaban
           respuesta; las ya aceptadas se respetan hasta que vencen{aceptadas ? ` (hoy hay ${aceptadas})` : ''}.
@@ -209,7 +209,7 @@ export default async function PromocionesAdmin() {
       </section>
 
       <section className="tarjeta space-y-2 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Alertas</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Alertas</h2>
         {!(alertas ?? []).length ? (
           <p className="text-sm text-carbon-500">Sin alertas.</p>
         ) : (

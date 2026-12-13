@@ -61,7 +61,7 @@ export function FormPromo({
 
   return (
     <form action={enviar} className="tarjeta max-w-4xl space-y-5 p-5">
-      <h2 className="text-lg font-extrabold text-violeta">{inicial ? `Editar ${inicial.nombre}` : 'Nueva promoción bancaria'}</h2>
+      <h2 className="text-lg font-extrabold text-tinta">{inicial ? `Editar ${inicial.nombre}` : 'Nueva promoción bancaria'}</h2>
       {inicial && <input type="hidden" name="id" value={inicial.id} />}
 
       <div className="grid gap-4 sm:grid-cols-3">

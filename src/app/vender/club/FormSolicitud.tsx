@@ -40,7 +40,7 @@ export function FormSolicitud({ requisitos: r, inicial }: { requisitos: Requisit
   return (
     <section className="tarjeta space-y-4 p-5">
       <div>
-        <h2 className="font-extrabold text-violeta">Pedir la entrada al Club</h2>
+        <h2 className="font-extrabold text-tinta">Pedir la entrada al Club</h2>
         <p className="text-[13px] text-carbon-500">El equipo de Pasamanos revisa cada tienda: precios competitivos, buena atención y entregas al día.</p>
       </div>
       <ul className="space-y-1.5 text-sm">

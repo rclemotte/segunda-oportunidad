@@ -307,7 +307,7 @@ export function FormCheckout({
       {paso === 1 ? (
         <div className="space-y-5">
           <section className="tarjeta space-y-3 p-5">
-            <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+            <h2 className="flex items-center gap-2 font-extrabold text-tinta">
               <MapPin className="h-4 w-4" /> ¿Dónde lo recibís?
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -340,7 +340,7 @@ export function FormCheckout({
           </section>
 
           <section className="tarjeta space-y-3 p-5">
-            <h2 className="font-extrabold text-violeta">¿Cómo te lo enviamos?</h2>
+            <h2 className="font-extrabold text-tinta">¿Cómo te lo enviamos?</h2>
             {hayLocales && (
               <div className="rounded-2xl bg-fondo p-3 text-sm">
                 {coords && !verMapa ? (
@@ -402,7 +402,7 @@ export function FormCheckout({
                     <span className="block font-bold">
                       {t.nombre}
                       {t.aliado === 'multienvios' && (
-                        <span className="ml-1.5 whitespace-nowrap rounded-full bg-lima px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">
+                        <span className="ml-1.5 whitespace-nowrap rounded-full bg-lila px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">
                           Aliado
                         </span>
                       )}
@@ -462,7 +462,7 @@ export function FormCheckout({
           </section>
 
           <section className="tarjeta space-y-3 p-5">
-            <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+            <h2 className="flex items-center gap-2 font-extrabold text-tinta">
               <Phone className="h-4 w-4" /> Tus datos de contacto
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -478,7 +478,7 @@ export function FormCheckout({
 
           {multi && (
             <section className="tarjeta space-y-3 p-5">
-              <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+              <h2 className="flex items-center gap-2 font-extrabold text-tinta">
                 <IdCard className="h-4 w-4" /> ¿Quién {enSucursal ? 'retira' : 'recibe'} el paquete?
               </h2>
               <p className="text-[12px] text-carbon-500">Multienvíos necesita estos datos para despachar y entregar tu compra.</p>
@@ -530,7 +530,7 @@ export function FormCheckout({
 
 
           <section className="tarjeta space-y-3 p-5">
-            <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+            <h2 className="flex items-center gap-2 font-extrabold text-tinta">
               <Ticket className="h-4 w-4" /> Cupón de descuento
             </h2>
             {cupon && (cuponOk || cuponParcial) ? (
@@ -611,7 +611,7 @@ export function FormCheckout({
           <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} ganaPuntos={Number(ben?.gana_puntos ?? 0)} />
 
           <section className="tarjeta space-y-4 p-5">
-            <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+            <h2 className="flex items-center gap-2 font-extrabold text-tinta">
               <Landmark className="h-5 w-5" /> Transferencia bancaria
             </h2>
             <p className="text-sm text-carbon-500">

@@ -45,7 +45,7 @@ export function Sucursales({ sucursales, zonas }: { sucursales: Sucursal[]; zona
   return (
     <section className="tarjeta space-y-3 p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-extrabold text-violeta">Sucursales</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Sucursales</h2>
         {!editando && <button type="button" className="btn-secundario h-9 px-3 text-[13px]" onClick={() => abrir()}><Plus className="h-4 w-4" /> Agregar</button>}
       </div>
       <p className="text-[13px] text-carbon-500">Si tenés más de un local o depósito, cargalos para elegir desde dónde sale cada envío.</p>

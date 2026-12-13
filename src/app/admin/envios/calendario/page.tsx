@@ -19,7 +19,7 @@ export default async function CalendarioAdmin() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <form action={guardarCalendario} className="tarjeta space-y-3 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">Retiros</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Retiros</h2>
         <p className="text-carbon-500">
           Cuando el vendedor marca &quot;Paquete listo&quot; antes de la hora de corte, el retiro queda para ese mismo día operativo; después, para el siguiente.
           Hora de Asunción. Si hoy marcaran un paquete, el retiro sería el <b className="text-violeta">{diaCorto(proximo as string | null)}</b>.
@@ -39,7 +39,7 @@ export default async function CalendarioAdmin() {
       </form>
 
       <section className="tarjeta space-y-3 p-5 text-sm">
-        <h2 className="text-lg font-extrabold text-violeta">Feriados y cierres</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Feriados y cierres</h2>
         <p className="text-carbon-500">Esos días no se programan retiros. Cargamos los feriados nacionales con su fecha de ley: si el Gobierno traslada alguno, corregilo acá.</p>
         <ul className="divide-y divide-violeta/10 rounded-2xl bg-fondo">
           {(feriados ?? []).map((f) => (

@@ -12,35 +12,55 @@
 }
 
 @layer components {
+  /* Tarjeta blanca con borde lila y sombra suave */
   .tarjeta {
-    @apply rounded-tarjeta bg-white shadow-tarjeta;
+    @apply rounded-tarjeta border border-violeta-100 bg-white shadow-tarjeta;
   }
+  /* Botones: violeta lleno, outline violeta, lila suave y peligro */
   .btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primario {
-    @apply btn bg-violeta text-white hover:bg-violeta-600;
+    @apply btn bg-violeta text-white shadow-[0_4px_14px_rgba(116,66,200,0.28)] hover:bg-violeta-600;
   }
-  .btn-lima {
-    @apply btn bg-lima text-violeta hover:bg-lima-600;
+  .btn-acento {
+    @apply btn bg-lila text-violeta-700 hover:bg-lila-600;
   }
   .btn-secundario {
-    @apply btn border border-violeta/15 bg-white text-violeta hover:bg-lavanda;
+    @apply btn border-[1.5px] border-violeta/60 bg-white text-violeta hover:border-violeta hover:bg-violeta-50;
   }
   .btn-peligro {
-    @apply btn bg-error-bg text-error hover:bg-error/10;
+    @apply btn border border-error/15 bg-error-bg text-error hover:bg-error/10;
   }
   .campo {
-    @apply h-12 w-full rounded-2xl border border-carbon/10 bg-white px-4 text-[15px] outline-none transition placeholder:text-carbon-300 focus:border-violeta focus:ring-2 focus:ring-violeta/15;
+    @apply h-12 w-full rounded-xl border border-violeta-200 bg-white px-4 text-[15px] outline-none transition placeholder:text-carbon-300 hover:border-violeta-300 focus:border-violeta focus:ring-4 focus:ring-violeta/10;
   }
   .etiqueta-campo {
     @apply mb-1.5 block text-[13px] font-semibold text-carbon-500;
   }
+  /* Chips / pills de filtro */
   .chip {
-    @apply inline-flex h-9 items-center rounded-full border border-carbon/10 bg-white px-4 text-sm font-semibold text-carbon transition;
+    @apply inline-flex h-9 items-center gap-1.5 rounded-full border border-violeta-200 bg-white px-4 text-sm font-semibold text-carbon transition hover:border-violeta-300 hover:bg-violeta-50;
   }
   .chip-activo {
-    @apply border-violeta bg-violeta text-white;
+    @apply border-violeta-500 bg-violeta-500 text-white hover:border-violeta-500 hover:bg-violeta-500;
+  }
+  /* Insignias tipo badge: -35%, Oferta, Nuevo, Outlet, Ahorrás 20% */
+  .insignia {
+    @apply inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11.5px] font-bold leading-5;
+  }
+  .insignia-oferta {
+    @apply insignia bg-violeta-500 text-white;
+  }
+  .insignia-suave {
+    @apply insignia bg-lila text-violeta-700;
+  }
+  .insignia-blanca {
+    @apply insignia border border-violeta-100 bg-white/95 text-violeta-700 shadow-sm;
+  }
+  /* Banner de promo en degradé lila */
+  .banner-lila {
+    @apply relative overflow-hidden rounded-3xl bg-degrade-lila text-tinta;
   }
   .contenedor {
     @apply mx-auto w-full max-w-6xl px-4 md:px-6;

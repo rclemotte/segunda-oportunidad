@@ -106,7 +106,7 @@ export default async function CuponesAdmin({ searchParams }: { searchParams: { v
       </section>
 
       <form action={crearCuponAdmin} className="tarjeta space-y-4 p-5">
-        <h2 className="text-lg font-extrabold text-violeta">Nuevo cupón</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Nuevo cupón</h2>
         <p className="text-sm text-carbon-500">
           Sin tienda lo paga Pasamanos: pasa por el motor de rentabilidad y usa el presupuesto del aporte (si está en 0, no descuenta). No se suma a otro
           descuento de Pasamanos en la misma compra. Para una campaña con tiendas Habitual o Profesional, marcá los planes.

@@ -30,7 +30,7 @@ export default async function PrendasAdmin({ searchParams }: { searchParams: { q
     <div className="space-y-8">
       {searchParams.editada && <Aviso tipo="ok">Listo, se guardaron los cambios de la publicación.</Aviso>}
       <section>
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">A revisar ({aRevisar?.length ?? 0})</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-tinta">A revisar ({aRevisar?.length ?? 0})</h2>
         <p className="mb-3 text-sm text-carbon-500">
           La revisión automática marcó alguna foto como dudosa (posible desnudo o algo que no parece ropa, calzado ni accesorio). No se ven en el catálogo hasta
           que las apruebes. Mirá todas las fotos antes de aprobar.
@@ -65,7 +65,7 @@ export default async function PrendasAdmin({ searchParams }: { searchParams: { q
       </section>
 
       <section>
-        <h2 className="mb-1 text-lg font-extrabold text-violeta">{q ? `Resultados para "${q}"` : 'Publicadas'}</h2>
+        <h2 className="mb-1 text-lg font-extrabold text-tinta">{q ? `Resultados para "${q}"` : 'Publicadas'}</h2>
         <p className="mb-3 text-sm text-carbon-500">
           Las fotos se revisan solas al subirlas (desnudos y fotos que no son prendas). Retirá las que igual no cumplan las reglas: fotos de internet, réplicas, ropa
           interior usada, datos de contacto. Con <b>Editar</b> podés corregir título, fotos, precio, tipo, talle, estado y demás datos de cualquier publicación.

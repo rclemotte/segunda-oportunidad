@@ -68,22 +68,22 @@ export default async function Mayoristas({ searchParams }: { searchParams: { cat
       {!vendedor && (
         <div className="tarjeta mb-6 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <p>Para revender necesitás tu cuenta de vendedor (te pedimos cédula y la cuenta donde te pagamos las ganancias).</p>
-          <Link href="/vender" className="btn-lima h-10 px-4">Registrarme</Link>
+          <Link href="/vender" className="btn-acento h-10 px-4">Registrarme</Link>
         </div>
       )}
       {vendedor && !plan.revende && (
         <div className="tarjeta mb-6 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <p>Revender productos de Mayoristas es parte del plan Profesional. Estás en el plan {plan.nombre}.</p>
-          <Link href="/vender/suscripcion" className="btn-lima h-10 px-4">Ver planes</Link>
+          <Link href="/vender/suscripcion" className="btn-acento h-10 px-4">Ver planes</Link>
         </div>
       )}
 
-      <Link href="/mayoristas/lotes" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-violeta p-5 text-white">
+      <Link href="/mayoristas/lotes" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-degrade-violeta p-5 text-white">
         <span>
           <span className="block text-lg font-extrabold">Lotes y liquidaciones</span>
           <span className="text-sm text-white/80">Stock por mayor de importadores: lote completo, microlotes, surtidos o eligiendo prendas.</span>
         </span>
-        <span className="btn-lima h-10 px-4 text-sm">Ver lotes</span>
+        <span className="btn-acento h-10 px-4 text-sm">Ver lotes</span>
       </Link>
 
       <div className="sin-scroll -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">

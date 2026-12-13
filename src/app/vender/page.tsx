@@ -130,13 +130,13 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
-      <section className="rounded-[28px] bg-violeta p-5 text-white md:p-7">
+      <section className="rounded-[28px] bg-degrade-violeta p-5 text-white md:p-7">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-white/70">Tu tienda</p>
             <h1 className="flex items-center gap-1.5 text-2xl font-extrabold">
               {datosPlan.muestra_tienda ? <Link href={`/tienda/${vendedor.slug}`}>{vendedor.alias}</Link> : vendedor.alias}
-              {vendedor.estado_kyc === 'aprobado' && <BadgeCheck className="h-5 w-5 text-lima" />}
+              {vendedor.estado_kyc === 'aprobado' && <BadgeCheck className="h-5 w-5 text-lila" />}
             </h1>
           </div>
           <Link href="/vender/datos" className="flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-bold" aria-label="Mis datos">
@@ -144,7 +144,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
           </Link>
         </div>
         <p className="mt-4 text-sm text-white/70">Saldo a cobrar</p>
-        <p className="text-3xl font-extrabold text-lima">{gs(saldo?.disponible_gs ?? 0)}</p>
+        <p className="text-3xl font-extrabold text-lila">{gs(saldo?.disponible_gs ?? 0)}</p>
         <p className="text-[12px] text-white/60">
           Se transfiere a tu cuenta en la próxima liquidación ·{' '}
           <Link href="/vender/cobros" className="font-bold text-white underline">
@@ -246,7 +246,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       {datosPlan.descuento_cantidad && !Number(vendedor.descuento_2_pct) && !Number(vendedor.descuento_3_pct) && !Number(vendedor.descuento_4_pct) && (
         <Link href="/vender/tienda" className="tarjeta mt-4 flex items-center gap-3 border-2 border-dashed border-violeta-400 p-4">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
             <Tag className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1 text-sm">
@@ -260,7 +260,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <Link href="/vender/publicar" className="btn-lima h-14">
+        <Link href="/vender/publicar" className="btn-acento h-14">
           <Plus className="h-5 w-5" /> Publicar prenda
         </Link>
         <Link href="/vender/prendas" className="btn-secundario h-14">
@@ -269,7 +269,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
       </div>
 
       <Link href="/vender/suscripcion" className="tarjeta mt-3 flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lima text-violeta">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
           <Sparkles className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1 text-sm">
@@ -324,7 +324,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         </div>
       )}
 
-      <h2 id="ventas" className="mb-3 mt-6 text-lg font-extrabold text-violeta">Tus ventas</h2>
+      <h2 id="ventas" className="mb-3 mt-6 text-lg font-extrabold text-tinta">Tus ventas</h2>
       {lista.length ? (
         <ul className="space-y-3">
           {lista.map((v) => {

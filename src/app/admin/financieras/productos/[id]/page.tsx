@@ -23,7 +23,7 @@ export default async function EditarProducto({ params }: { params: { id: string 
     <div className="space-y-5">
       <FormProducto entidades={(ents ?? []) as { id: string; nombre: string }[]} inicial={data as ProductoForm} />
       <section className="tarjeta max-w-3xl space-y-2 p-5">
-        <h2 className="font-extrabold text-violeta">Derivaciones (últimas 100)</h2>
+        <h2 className="font-extrabold text-tinta">Derivaciones (últimas 100)</h2>
         <p className="text-[12px] text-carbon-500">
           Cada vez que alguien toca el botón para ir a la entidad. Cuando la entidad te informe qué clientes se concretaron (por el número PM…), marcalos
           como confirmados.

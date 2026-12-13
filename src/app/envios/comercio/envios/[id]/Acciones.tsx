@@ -51,7 +51,7 @@ export function AccionesEnvio({ id, estado, lat, lng, cotizable }: { id: string;
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {cotizable && (
-          <button type="button" className="btn-lima h-10 px-4 text-[13px]" disabled={!!cargando} onClick={() => correr('cot', () => recotizar(id))}>
+          <button type="button" className="btn-acento h-10 px-4 text-[13px]" disabled={!!cargando} onClick={() => correr('cot', () => recotizar(id))}>
             {cargando === 'cot' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Cotizar de nuevo'}
           </button>
         )}

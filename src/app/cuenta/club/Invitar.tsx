@@ -42,7 +42,7 @@ export function Invitar({ r, sitio, codigoGuardado }: { r: MiReferido; sitio: st
 
   return (
     <section className="tarjeta space-y-4 p-5">
-      <h2 className="flex items-center gap-2 font-extrabold text-violeta">
+      <h2 className="flex items-center gap-2 font-extrabold text-tinta">
         <UserPlus className="h-4 w-4" /> Invitá a tus amigas
       </h2>
       {r.campanas.length > 0 ? (

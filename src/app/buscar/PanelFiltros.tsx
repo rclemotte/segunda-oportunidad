@@ -88,7 +88,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
         className={`chip shrink-0 gap-1.5 ${activos ? 'chip-activo' : ''}`}>
         <SlidersHorizontal className="h-4 w-4" />
         Filtros
-        {activos > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-lima px-1 text-[11px] font-extrabold text-violeta">{activos}</span>}
+        {activos > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-lila px-1 text-[11px] font-extrabold text-violeta">{activos}</span>}
       </button>
 
       {abierto && (
@@ -96,7 +96,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
           <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-carbon/40" onClick={() => setAbierto(false)} />
           <div className="relative flex max-h-[88vh] w-full flex-col rounded-t-3xl bg-white md:h-full md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-3xl">
             <div className="flex items-center justify-between border-b border-carbon/5 px-5 py-4">
-              <h2 className="text-lg font-extrabold text-violeta">Filtros</h2>
+              <h2 className="text-lg font-extrabold text-tinta">Filtros</h2>
               <button type="button" onClick={() => setAbierto(false)} className="grid h-9 w-9 place-items-center rounded-full bg-lavanda/60" aria-label="Cerrar">
                 <X className="h-5 w-5" />
               </button>

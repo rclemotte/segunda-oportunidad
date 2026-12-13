@@ -82,7 +82,7 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
 
       {searchParams.nuevo ? (
         <div className="mt-5">
-          <h2 className="mb-2 text-lg font-extrabold text-violeta">Nuevo cliente</h2>
+          <h2 className="mb-2 text-lg font-extrabold text-tinta">Nuevo cliente</h2>
           <FormCliente />
         </div>
       ) : (
@@ -92,7 +92,7 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
             <input name="q" defaultValue={searchParams.q} className="campo h-10 pl-10" placeholder="Buscar por nombre, celular o ciudad" />
           </label>
           <input type="hidden" name="orden" value={orden} />
-          <Link href="/vender/clientes?nuevo=1" className="btn-lima h-10 px-4 text-sm">Nuevo cliente</Link>
+          <Link href="/vender/clientes?nuevo=1" className="btn-acento h-10 px-4 text-sm">Nuevo cliente</Link>
         </form>
       )}
 

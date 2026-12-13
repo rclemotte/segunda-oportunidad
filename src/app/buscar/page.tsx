@@ -96,7 +96,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
     <div className="contenedor pt-4 md:pt-8">
       <BuscadorMovil inicial={sp.q ?? ''} />
 
-      <h1 className="mb-3 text-2xl font-extrabold text-violeta">{titulo}</h1>
+      <h1 className="mb-3 text-2xl font-extrabold text-tinta">{titulo}</h1>
 
       <div className="space-y-2.5">
         <FilaChips>
@@ -206,7 +206,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
       {destacados.length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-violeta">Destacados</h2>
+          <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-tinta">Destacados</h2>
           <div className="sin-scroll -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:px-0">
             {destacados.map((p) => (
               <div key={p.id} className="w-36 shrink-0 md:w-44">
@@ -238,7 +238,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       )}
       {modoParaVos && prendas.length < 12 && resto.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-extrabold text-violeta">Más prendas</h2>
+          <h2 className="mb-3 text-lg font-extrabold text-tinta">Más prendas</h2>
           <GrillaPrendas prendas={resto} />
         </section>
       )}
