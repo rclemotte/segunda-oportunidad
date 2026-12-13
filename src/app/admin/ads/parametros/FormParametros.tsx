@@ -16,6 +16,9 @@ const CAMPOS: { k: string; n: string; ayuda: string }[] = [
   { k: 'ads_frecuencia_dia', n: 'Veces por día por persona', ayuda: 'Tope por campaña. Lo cuenta el navegador de cada persona (sin guardar datos). 0 = sin tope.' },
   { k: 'ads_aviso_renovar_dias', n: 'Avisar renovación (días antes)', ayuda: 'Las renovaciones no son automáticas.' },
   { k: 'ads_rechazo_extiende_horas', n: 'Comprobante rechazado: guardar lugar (horas)', ayuda: 'Tiempo extra para subir uno nuevo.' },
+  { k: 'ads_clic_repetido_horas', n: 'Antifraude: clic repetido (horas)', ayuda: 'Mismo anuncio y navegador: un clic válido cada tantas horas.' },
+  { k: 'ads_clics_max_hora', n: 'Antifraude: clics por hora', ayuda: 'Desde un mismo navegador; los de más son inválidos.' },
+  { k: 'ads_impresion_repetida_min', n: 'Impresión repetida (minutos)', ayuda: 'La misma persona viendo el mismo anuncio cuenta una vez cada tantos minutos.' },
 ];
 
 export function FormParametros({ ajustes }: { ajustes: Record<string, number> }) {

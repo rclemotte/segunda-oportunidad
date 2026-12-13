@@ -1,4 +1,5 @@
-// Tope de veces por persona y día (Pasamanos Ads): lo lleva una cookie del navegador, sin datos personales.
+// Pasamanos Ads: utilidades del navegador y del servidor para medir sin datos personales.
+// Tope de veces por persona y día: lo lleva una cookie del navegador.
 // Formato: "AAAA-MM-DD|<campaña>:<veces>,<campaña>:<veces>". Se usa en el servidor y en el navegador.
 
 export const COOKIE_VISTOS = 'pm_ads';
@@ -29,4 +30,17 @@ export function sumarVistos(valor: string | undefined, hoy: string, campanas: st
     .map(([id, n]) => `${id}:${n}`)
     .join(',');
   return `${hoy}|${lista}`;
+}
+
+/** Enlace medido de un anuncio: registra el clic (con antifraude) y lleva al destino. */
+export function urlClic(pieza: string | undefined, destino: string): string {
+  return pieza ? `/ir/anuncio/${pieza}` : destino;
+}
+
+/** Cookie con un identificador al azar del navegador, solo para el antifraude de Ads (no identifica a nadie). */
+export const COOKIE_VISITANTE = 'pm_vid';
+
+/** Robots y vistas previas de enlaces: no suman impresiones ni clics. */
+export function esRobot(ua: string | null | undefined): boolean {
+  return !ua || /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|preview|headless|lighthouse|curl|wget|python|axios/i.test(ua);
 }

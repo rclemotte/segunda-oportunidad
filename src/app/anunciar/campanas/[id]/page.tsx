@@ -12,6 +12,7 @@ import { Titulo } from '@/components/ui/Titulo';
 import { BotonCancelar } from './BotonCancelar';
 import { AccionesCampana } from './Acciones';
 import { SubirComprobanteAds } from './Pago';
+import { Resultados, type EstadisticasAds } from '@/components/ads/Resultados';
 
 export const metadata = { title: 'Campaña · Pasamanos Ads' };
 
@@ -37,6 +38,10 @@ export default async function DetalleCampana({ params }: { params: { id: string 
     supabase.from('ads_reembolsos').select('*').eq('campana_id', campana.id).order('creado_en'),
     supabase.from('ads_campanas').select('id, numero, estado').eq('renovada_de', campana.id).not('estado', 'in', '(cancelada,rechazada)').maybeSingle(),
   ]);
+  // Resultados (0066): solo cuando la campaña ya salió
+  const conResultados = !!campana.activada_en || ['activa', 'pausada', 'finalizada', 'suspendida'].includes(campana.estado);
+  const { data: est } = conResultados ? await supabase.rpc('ads_estadisticas', { p_campana: campana.id }) : { data: null };
+  const estadisticas = est as EstadisticasAds | null;
   const pago = pg as PagoAds | null;
   const reembolsos = (rs ?? []) as ReembolsoAds[];
   const renovacion = ren as { id: string; numero: number; estado: string } | null;
@@ -139,6 +144,8 @@ export default async function DetalleCampana({ params }: { params: { id: string 
                 </div>
               ))}
           </section>
+
+          {estadisticas && <Resultados e={estadisticas} conProductos={espacio.objetivo === 'prenda'} />}
 
           <section className="tarjeta space-y-1 p-5 text-sm">
             <h2 className="mb-1 text-lg font-extrabold text-tinta">Detalles</h2>

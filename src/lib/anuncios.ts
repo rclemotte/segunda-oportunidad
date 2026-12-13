@@ -1,6 +1,6 @@
 // Pasamanos Ads (0065): qué anuncios mostrar en cada lugar. Solo del lado del servidor.
 // Segmentación contextual: categoría, búsqueda, departamento del comprador, hora, perfil y canal.
-// El tope por persona y día lo lleva una cookie del navegador (VistoAnuncio la suma); no se guarda nada en la base.
+// El tope por persona y día lo lleva una cookie del navegador (Impresion la suma); no se guarda nada en la base.
 import { cookies } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Prenda, Tienda } from '@/lib/tipos';
@@ -72,7 +72,7 @@ export async function prendasPatrocinadas(espacio: 'producto' | 'busqueda' | 'fi
   const porId = new Map(((data ?? []) as Prenda[]).map((p) => [p.id, p]));
   const prendas = s.items
     .filter((i) => i.prenda_id && porId.has(i.prenda_id))
-    .map((i) => ({ ...porId.get(i.prenda_id!)!, patrocinado: true, campana_id: i.campana_id }));
+    .map((i) => ({ ...porId.get(i.prenda_id!)!, patrocinado: true, campana_id: i.campana_id, pieza_id: i.pieza_id }));
   return { cada: s.cada, prendas };
 }
 
@@ -90,7 +90,7 @@ export async function tiendasPatrocinadas(ctx: ContextoAnuncio = {}): Promise<Ti
   const porId = new Map(((data ?? []) as Tienda[]).map((t) => [t.id, t]));
   return s.items
     .filter((i) => i.vendedor_id && porId.has(i.vendedor_id))
-    .map((i) => ({ ...porId.get(i.vendedor_id!)!, patrocinada: true, campana_id: i.campana_id }));
+    .map((i) => ({ ...porId.get(i.vendedor_id!)!, patrocinada: true, campana_id: i.campana_id, pieza_id: i.pieza_id }));
 }
 
 /**
@@ -115,7 +115,3 @@ export function intercalar(organicas: Prenda[], patrocinadas: Prenda[], cada: nu
   return salida;
 }
 
-/** Ids de campañas que se mostraron, para sumarlas al tope diario (VistoAnuncio). */
-export function campanasDe(xs: { campana_id?: string }[]): string[] {
-  return Array.from(new Set(xs.map((x) => x.campana_id).filter((x): x is string => !!x)));
-}
