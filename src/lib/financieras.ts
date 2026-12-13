@@ -152,3 +152,39 @@ export function condicionesCortas(b: Pick<Beneficio, 'compra_minima_gs' | 'tope_
 export function pesoBeneficio(b: Pick<Beneficio, 'descuento_pct' | 'reintegro_pct' | 'monto_fijo_gs' | 'cuotas'>): number {
   return Math.max(Number(b.descuento_pct), Number(b.reintegro_pct)) * 1e7 + Number(b.monto_fijo_gs) + (b.cuotas?.length ? Math.max(...b.cuotas) : 0);
 }
+
+/** Una opción de public.bancos_cotizar() (0054): estimación, no cambia el cobro */
+export type OpcionBanco = {
+  id: string;
+  nombre: string;
+  tipo: string;
+  entidad_id: string;
+  entidad: string;
+  logo_path: string | null;
+  mia: boolean;
+  medios: string[];
+  tarjetas: string[];
+  aplica: boolean;
+  motivo: string | null;
+  descuento_gs: number;
+  paga_gs: number;
+  reintegro_gs: number;
+  costo_final_gs: number;
+  ahorro_gs: number;
+  acreditacion_dias: number | null;
+  cuotas: { n: number; monto_gs: number }[];
+  acumula_club: boolean;
+  hasta: string | null;
+};
+export type CotizacionBancos = { sin_banco_gs: number; cuotas_visibles: boolean; opciones: OpcionBanco[] };
+
+export type OrdenComparador = 'ahorro' | 'cuota' | 'costo';
+export function ordenarOpciones(lista: OpcionBanco[], orden: OrdenComparador): OpcionBanco[] {
+  const cuotaMin = (o: OpcionBanco) => (o.cuotas.length ? Math.min(...o.cuotas.map((c) => Number(c.monto_gs))) : Number(o.paga_gs));
+  const f: Record<OrdenComparador, (a: OpcionBanco, b: OpcionBanco) => number> = {
+    ahorro: (a, b) => Number(b.ahorro_gs) - Number(a.ahorro_gs),
+    cuota: (a, b) => cuotaMin(a) - cuotaMin(b),
+    costo: (a, b) => Number(a.costo_final_gs) - Number(b.costo_final_gs),
+  };
+  return [...lista].sort((a, b) => Number(b.aplica) - Number(a.aplica) || f[orden](a, b));
+}
