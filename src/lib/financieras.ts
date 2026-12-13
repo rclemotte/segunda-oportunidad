@@ -188,3 +188,26 @@ export function ordenarOpciones(lista: OpcionBanco[], orden: OrdenComparador): O
   };
   return [...lista].sort((a, b) => Number(b.aplica) - Number(a.aplica) || f[orden](a, b));
 }
+
+// ── Productos de las entidades y referidos (0056) ─────────────
+export const TIPOS_PRODUCTO: Record<string, { nombre: string; texto: string }> = {
+  cuenta: { nombre: 'Apertura de cuenta', texto: 'Abrí tu cuenta' },
+  tarjeta: { nombre: 'Tarjeta de crédito', texto: 'Pedí tu tarjeta' },
+  asociacion: { nombre: 'Asociación a cooperativa', texto: 'Asociate' },
+  credito_comercial: { nombre: 'Crédito comercial', texto: 'Crédito para tu negocio' },
+  emprendedores: { nombre: 'Financiación para emprendedores', texto: 'Financiá tu emprendimiento' },
+  capital_operativo: { nombre: 'Capital operativo', texto: 'Capital para operar' },
+  importacion: { nombre: 'Financiación de importaciones', texto: 'Financiá tus importaciones' },
+  otro: { nombre: 'Otro producto', texto: 'Conocé más' },
+};
+
+export const PUBLICOS: Record<string, string> = {
+  compradores: 'Compradores',
+  comerciantes: 'Tiendas y revendedores',
+  proveedores: 'Proveedores mayoristas',
+};
+
+export type ProductoFinanciero = {
+  id: string; tipo: string; titulo: string; descripcion: string; requisitos: string; publico: string[]; hasta: string | null;
+  entidad_id: string; entidad: string; entidad_tipo: string; logo_path: string | null;
+};

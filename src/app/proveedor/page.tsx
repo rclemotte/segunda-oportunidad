@@ -67,6 +67,7 @@ export default async function PanelProveedor() {
           <Link href="/proveedor/pedidos" className="btn-secundario h-11 px-4 text-sm"><Truck className="h-4 w-4" /> Pedidos para preparar</Link>
           <Link href="/proveedor/cobros" className="btn-secundario h-11 px-4 text-sm">Cobros</Link>
           <Link href="/proveedor/datos" className="btn-secundario h-11 px-4 text-sm">Mis datos</Link>
+          <Link href="/proveedor/financiacion" className="btn-secundario h-11 px-4 text-sm">Financiación</Link>
           <Link href="/proveedor/lotes/nuevo" className="btn-lima h-11 px-4 text-sm"><Plus className="h-4 w-4" /> Nuevo lote</Link>
         </div>
       </div>

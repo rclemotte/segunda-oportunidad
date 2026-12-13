@@ -36,7 +36,10 @@ export default async function LotesCatalogo() {
     <div className="contenedor max-w-6xl pt-4 md:pt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Titulo titulo="Lotes y liquidaciones" subtitulo="Comprá stock por mayor para tu tienda" volver="/mayoristas" />
-        <Link href="/mayoristas/lotes/pedidos" className="btn-secundario h-10 px-4 text-sm"><PackageCheck className="h-4 w-4" /> Mis pedidos de lotes</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/mayoristas/calculadora" className="btn-secundario h-10 px-4 text-sm">Calculadora de margen</Link>
+          <Link href="/mayoristas/lotes/pedidos" className="btn-secundario h-10 px-4 text-sm"><PackageCheck className="h-4 w-4" /> Mis pedidos de lotes</Link>
+        </div>
       </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {pasos.map(({ i: Icono, t, d }) => (

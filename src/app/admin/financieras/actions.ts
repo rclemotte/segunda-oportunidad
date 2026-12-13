@@ -202,3 +202,94 @@ export async function estadoAdhesion(f: FormData) {
     .eq('vendedor_id', texto(f, 'vendedor'));
   refrescar();
 }
+
+// ── Productos de las entidades y referidos (0056) ──────────
+export async function guardarProducto(f: FormData): Promise<{ id?: string; error?: string }> {
+  const { supabase, user } = await requerirAdmin();
+  const id = texto(f, 'id');
+  const publico = f.getAll('publico').map(String).filter((p) => ['compradores', 'comerciantes', 'proveedores'].includes(p));
+  const fila = {
+    entidad_id: texto(f, 'entidad_id'),
+    tipo: texto(f, 'tipo') || 'otro',
+    titulo: texto(f, 'titulo'),
+    descripcion: texto(f, 'descripcion'),
+    requisitos: texto(f, 'requisitos'),
+    publico,
+    enlace_url: url(f, 'enlace_url'),
+    codigo_referido: texto(f, 'codigo_referido'),
+    param_referido: texto(f, 'param_referido'),
+    param_seguimiento: texto(f, 'param_seguimiento'),
+    autorizado: f.get('autorizado') === 'on',
+    remunerado: f.get('remunerado') === 'on',
+    remuneracion: texto(f, 'remuneracion'),
+    desde: fechaONull(f, 'desde'),
+    hasta: fechaONull(f, 'hasta'),
+    orden: Math.round(num(f, 'orden')),
+  };
+  if (!fila.entidad_id) return { error: 'Elegí la entidad.' };
+  if (fila.titulo.length < 3) return { error: 'Escribí el título del producto.' };
+  if (!publico.length) return { error: 'Elegí para quién es (compradores, tiendas o proveedores).' };
+  if (!/^[A-Za-z0-9_.-]{0,60}$/.test(fila.codigo_referido)) return { error: 'El código de referido solo puede tener letras, números, guion, punto o guion bajo.' };
+  if (!/^[A-Za-z0-9_]{0,30}$/.test(fila.param_referido) || !/^[A-Za-z0-9_]{0,30}$/.test(fila.param_seguimiento))
+    return { error: 'Los nombres de parámetro solo pueden tener letras, números o guion bajo (por ejemplo: ref, subid).' };
+  const r = id
+    ? await supabase.from('productos_financieros').update(fila).eq('id', id).select('id, estado').single()
+    : await supabase.from('productos_financieros').insert({ ...fila, creado_por: user.id }).select('id, estado').single();
+  if (r.error) {
+    if (r.error.message.includes('check1') || r.error.message.includes('productos_financieros_check'))
+      return { error: 'Para dejarlo publicado tiene que tener enlace oficial y la autorización de la entidad tildada.' };
+    return { error: r.error.message };
+  }
+  refrescar();
+  revalidatePath('/vender/emprende');
+  return { id: r.data.id as string };
+}
+
+export async function estadoProducto(f: FormData): Promise<{ error?: string }> {
+  const { supabase } = await requerirAdmin();
+  const estado = texto(f, 'estado');
+  if (!['borrador', 'publicado', 'pausado'].includes(estado)) return { error: 'Estado inválido' };
+  const { error } = await supabase.from('productos_financieros').update({ estado }).eq('id', texto(f, 'id'));
+  refrescar();
+  revalidatePath('/vender/emprende');
+  return error ? { error: error.message.includes('check') ? 'Falta el enlace oficial o la autorización de la entidad.' : error.message } : {};
+}
+
+export async function estadoDerivacion(f: FormData) {
+  const { supabase } = await requerirAdmin();
+  const estado = texto(f, 'estado');
+  if (!['derivado', 'confirmado', 'rechazado'].includes(estado)) return;
+  await supabase.from('derivaciones_financieras').update({ estado, estado_en: new Date().toISOString() }).eq('id', Number(texto(f, 'id')));
+  refrescar();
+}
+
+export async function guardarIngresoReferido(f: FormData): Promise<{ error?: string }> {
+  const { supabase, user } = await requerirAdmin();
+  const periodo = texto(f, 'periodo'); // AAAA-MM
+  if (!/^\d{4}-\d{2}$/.test(periodo)) return { error: 'Elegí el mes.' };
+  const monto = Math.round(num(f, 'monto_gs'));
+  if (!(monto > 0)) return { error: 'Escribí el monto.' };
+  const { error } = await supabase.from('ingresos_referidos').insert({
+    entidad_id: texto(f, 'entidad_id'),
+    producto_id: texto(f, 'producto_id') || null,
+    periodo: `${periodo}-01`,
+    clientes: Math.round(num(f, 'clientes')),
+    monto_gs: monto,
+    factura: texto(f, 'factura'),
+    nota: texto(f, 'nota'),
+    creado_por: user.id,
+  });
+  refrescar();
+  return error ? { error: error.message } : {};
+}
+
+export async function estadoIngresoReferido(f: FormData) {
+  const { supabase } = await requerirAdmin();
+  const estado = texto(f, 'estado');
+  if (!['a_cobrar', 'cobrado', 'anulado'].includes(estado)) return;
+  await supabase
+    .from('ingresos_referidos')
+    .update({ estado, cobrado_en: estado === 'cobrado' ? new Date().toISOString().slice(0, 10) : null })
+    .eq('id', texto(f, 'id'));
+  refrescar();
+}
