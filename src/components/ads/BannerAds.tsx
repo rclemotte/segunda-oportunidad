@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { urlAnuncio } from '@/lib/ads';
 import type { ItemAnuncio } from '@/lib/anuncios';
 import { Patrocinado } from './Patrocinado';
-import { VistoAnuncio } from './VistoAnuncio';
+import { Impresion } from './Impresion';
+import { urlClic } from '@/lib/anunciosVistos';
 
 /** Banner de Pasamanos Ads: si hay varios rotan cada 6 segundos (hasta 3); uno exclusivo va solo. */
 export function BannerAds({ items, alto = 'principal' }: { items: ItemAnuncio[]; alto?: 'principal' | 'categoria' }) {
@@ -19,10 +20,13 @@ export function BannerAds({ items, alto = 'principal' }: { items: ItemAnuncio[];
   const a = items[i % items.length];
   const proporcion = alto === 'principal' ? 'aspect-[3/1]' : 'aspect-[4/1]';
   const imagen = (
-    <picture>
-      {a.imagen_movil && <source media="(max-width: 767px)" srcSet={urlAnuncio(a.imagen_movil)} />}
-      <img src={urlAnuncio(a.imagen)} alt={a.titulo || 'Anuncio'} className="h-full w-full object-cover" />
-    </picture>
+    <>
+      <Impresion key={a.pieza_id} pieza={a.pieza_id} campana={a.campana_id} />
+      <picture>
+        {a.imagen_movil && <source media="(max-width: 767px)" srcSet={urlAnuncio(a.imagen_movil)} />}
+        <img src={urlAnuncio(a.imagen)} alt={a.titulo || 'Anuncio'} className="h-full w-full object-cover" />
+      </picture>
+    </>
   );
   const externo = !!a.enlace && /^https:\/\//i.test(a.enlace);
   // Con imagen para celular, en el celular el banner es más alto; sin ella se respeta la proporción para no cortar el texto
@@ -33,9 +37,9 @@ export function BannerAds({ items, alto = 'principal' }: { items: ItemAnuncio[];
       {!a.enlace ? (
         <div className={clase}>{imagen}</div>
       ) : externo ? (
-        <a href={a.enlace} target="_blank" rel="sponsored noopener noreferrer" className={clase}>{imagen}</a>
+        <a href={urlClic(a.pieza_id, a.enlace)} target="_blank" rel="sponsored noopener noreferrer" className={clase}>{imagen}</a>
       ) : (
-        <Link href={a.enlace} className={clase}>{imagen}</Link>
+        <Link href={urlClic(a.pieza_id, a.enlace)} prefetch={false} className={clase}>{imagen}</Link>
       )}
       <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
         <Patrocinado />
@@ -52,7 +56,6 @@ export function BannerAds({ items, alto = 'principal' }: { items: ItemAnuncio[];
           </span>
         )}
       </div>
-      <VistoAnuncio campanas={Array.from(new Set(items.map((x) => x.campana_id)))} />
     </section>
   );
 }

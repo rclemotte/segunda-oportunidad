@@ -4,11 +4,17 @@ import { BadgeCheck, MapPin, Store } from 'lucide-react';
 import type { Tienda } from '@/lib/tipos';
 import { SelloClub } from './SelloClub';
 import { Patrocinado } from './ads/Patrocinado';
-import { VistoAnuncio } from './ads/VistoAnuncio';
+import { Impresion } from './ads/Impresion';
+import { urlClic } from '@/lib/anunciosVistos';
 
 export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
   return (
-    <Link href={`/tienda/${tienda.slug || tienda.id}`} className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40">
+    <Link
+      href={tienda.patrocinada ? urlClic(tienda.pieza_id, `/tienda/${tienda.slug || tienda.id}`) : `/tienda/${tienda.slug || tienda.id}`}
+      prefetch={tienda.patrocinada ? false : undefined}
+      className="tarjeta flex items-center gap-3 p-4 transition hover:bg-lavanda/40"
+    >
+      {tienda.patrocinada && <Impresion pieza={tienda.pieza_id} campana={tienda.campana_id} />}
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lg font-extrabold uppercase text-lila">
         {tienda.alias.trim().charAt(0) || <Store className="h-5 w-5" />}
       </span>
@@ -29,7 +35,6 @@ export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
 export function GrillaTiendas({ tiendas }: { tiendas: Tienda[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <VistoAnuncio campanas={tiendas.map((t) => t.campana_id).filter((x): x is string => !!x)} />
       {tiendas.map((t) => (
         <TarjetaTienda key={t.id} tienda={t} />
       ))}
@@ -41,18 +46,19 @@ export function GrillaTiendas({ tiendas }: { tiendas: Tienda[] }) {
 export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrina: Record<string, { fotos: string[]; pct2: number }> }) {
   return (
     <div className="sin-scroll -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:px-0">
-      <VistoAnuncio campanas={tiendas.map((t) => t.campana_id).filter((x): x is string => !!x)} />
       {tiendas.map((t, i) => {
         const v = vitrina[t.id] ?? { fotos: [], pct2: 0 };
         const fotos = [...v.fotos, ...Array(3).fill(null)].slice(0, 3) as (string | null)[];
         return (
           <Link
             key={t.id}
-            href={`/tienda/${t.slug || t.id}`}
+            href={t.patrocinada ? urlClic(t.pieza_id, `/tienda/${t.slug || t.id}`) : `/tienda/${t.slug || t.id}`}
+            prefetch={t.patrocinada ? false : undefined}
             className={`tarjeta w-[78%] shrink-0 snap-start overflow-hidden p-0 transition hover:shadow-lg md:w-auto ${i >= 4 ? 'md:hidden' : ''}`}
           >
             <div className="relative grid h-32 grid-cols-3 gap-0.5 bg-lavanda">
               {t.patrocinada && <Patrocinado blanca className="absolute right-2 top-2 z-10" />}
+              {t.patrocinada && <Impresion pieza={t.pieza_id} campana={t.campana_id} />}
               {fotos.map((f, k) =>
                 f ? (
                   <img key={k} src={urlFoto(f)} alt="" loading="lazy" className="h-full w-full object-cover" />

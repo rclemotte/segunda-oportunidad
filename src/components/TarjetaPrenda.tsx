@@ -9,7 +9,8 @@ import { textoBeneficio } from '@/lib/club';
 import { BotonFavorito } from './BotonFavorito';
 import { SelloClub } from './SelloClub';
 import { Patrocinado } from './ads/Patrocinado';
-import { VistoAnuncio } from './ads/VistoAnuncio';
+import { Impresion } from './ads/Impresion';
+import { urlClic } from '@/lib/anunciosVistos';
 
 export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prenda; conPorcentaje?: boolean }) {
   const vendida = prenda.estado !== 'activa';
@@ -29,7 +30,9 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
   const ahorro = !vendida && antes && antes > precio ? Math.round((1 - precio / antes) * 100) : 0;
   return (
     <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-violeta-100 bg-white shadow-tarjeta transition hover:-translate-y-0.5 hover:shadow-flotante">
-      <Link href={`/prenda/${prenda.id}`} className="block">
+      {/* Anuncio pagado: el clic pasa por /ir/anuncio para medirlo (0066) */}
+      {prenda.patrocinado && <Impresion pieza={prenda.pieza_id} campana={prenda.campana_id} />}
+      <Link href={prenda.patrocinado ? urlClic(prenda.pieza_id, `/prenda/${prenda.id}`) : `/prenda/${prenda.id}`} className="block" prefetch={prenda.patrocinado ? false : undefined}>
         <div className="relative aspect-[4/5] overflow-hidden bg-lavanda">
           <img
             src={urlFoto(prenda.fotos[0])}
@@ -108,10 +111,8 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
  * escritorio). Pasar al menos 10 prendas; las que sobran se esconden con CSS.
  */
 export function GrillaPrendas({ prendas, dosFilas = false, conPorcentaje = false }: { prendas: Prenda[]; dosFilas?: boolean; conPorcentaje?: boolean }) {
-  const campanas = Array.from(new Set(prendas.map((p) => p.campana_id).filter((x): x is string => !!x)));
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
-      {campanas.length > 0 && <VistoAnuncio campanas={campanas} />}
       {prendas.map((p, i) => {
         const oculta = !dosFilas ? '' : i >= 10 ? 'hidden' : i >= 6 ? 'hidden lg:block' : i >= 4 ? 'hidden sm:block' : '';
         const clave = p.patrocinado ? `ad-${p.id}` : p.id;

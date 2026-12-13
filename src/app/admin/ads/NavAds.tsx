@@ -7,6 +7,7 @@ const TABS = [
   { href: '/admin/ads', label: 'Resumen', exacta: true },
   { href: '/admin/ads/campanas', label: 'Campañas' },
   { href: '/admin/ads/pagos', label: 'Pagos, recibos y reembolsos' },
+  { href: '/admin/ads/medicion', label: 'Medición' },
   { href: '/admin/ads/anunciantes', label: 'Anunciantes' },
   { href: '/admin/ads/espacios', label: 'Espacios, tarifas y ocupación' },
   { href: '/admin/ads/parametros', label: 'Parámetros' },

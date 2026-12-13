@@ -11,7 +11,8 @@ import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { servirAnuncios } from '@/lib/anuncios';
 import { Patrocinado } from '@/components/ads/Patrocinado';
-import { VistoAnuncio } from '@/components/ads/VistoAnuncio';
+import { Impresion } from '@/components/ads/Impresion';
+import { urlClic } from '@/lib/anunciosVistos';
 import { ProveedoresPatrocinados } from '@/components/ads/ProveedoresPatrocinados';
 
 export const dynamic = 'force-dynamic';
@@ -42,10 +43,9 @@ export default async function LotesCatalogo({ searchParams }: { searchParams: { 
   const todos = (data ?? []) as LoteCatalogo[];
   // ?proveedor=: los lotes de un proveedor destacado (solo mientras su anuncio esté activo)
   const proveedor = searchParams.proveedor ? proveedoresAds.items.find((p) => p.proveedor_id === searchParams.proveedor) : undefined;
-  const patrocinados = new Map(remates.items.filter((r) => r.lote_id).map((r) => [r.lote_id!, r.campana_id]));
+  const patrocinados = new Map(remates.items.filter((r) => r.lote_id).map((r) => [r.lote_id!, r]));
   const base = proveedor ? todos.filter((l) => proveedor.lotes?.includes(l.id)) : todos;
   const lotes = [...base.filter((l) => patrocinados.has(l.id)), ...base.filter((l) => !patrocinados.has(l.id))];
-  const vistos = lotes.filter((l) => patrocinados.has(l.id)).map((l) => patrocinados.get(l.id)!);
 
   return (
     <div className="contenedor max-w-6xl pt-4 md:pt-8">
@@ -74,11 +74,16 @@ export default async function LotesCatalogo({ searchParams }: { searchParams: { 
       ) : (
         <ProveedoresPatrocinados items={proveedoresAds.items.slice(0, 3)} />
       )}
-      <VistoAnuncio campanas={Array.from(new Set(vistos))} />
       {lotes.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {lotes.map((l) => (
-            <Link key={l.id} href={`/mayoristas/lotes/${l.id}`} className="tarjeta group block overflow-hidden">
+            <Link
+              key={l.id}
+              href={patrocinados.has(l.id) ? urlClic(patrocinados.get(l.id)!.pieza_id, `/mayoristas/lotes/${l.id}`) : `/mayoristas/lotes/${l.id}`}
+              prefetch={patrocinados.has(l.id) ? false : undefined}
+              className="tarjeta group block overflow-hidden"
+            >
+              {patrocinados.has(l.id) && <Impresion pieza={patrocinados.get(l.id)!.pieza_id} campana={patrocinados.get(l.id)!.campana_id} />}
               <div className="relative aspect-[4/3] overflow-hidden bg-lavanda">
                 <img src={urlFoto(l.fotos[0])} alt={l.nombre} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
                 <span className="absolute left-3 top-3"><Etiqueta tono="lima">{nombreMercaderia(l.estado_mercaderia)}</Etiqueta></span>
