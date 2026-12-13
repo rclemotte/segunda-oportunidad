@@ -293,3 +293,26 @@ export async function estadoIngresoReferido(f: FormData) {
     .eq('id', texto(f, 'id'));
   refrescar();
 }
+
+// ── Cobros y estados del dinero (0057) ─────────────────────
+export async function transicionPago(f: FormData): Promise<{ error?: string }> {
+  const { supabase } = await requerirAdmin();
+  const monto = Math.round(num(f, 'monto'));
+  const { error } = await supabase.rpc('pago_transicion', {
+    p_pago: texto(f, 'id'),
+    p_estado: texto(f, 'estado'),
+    p_monto: monto > 0 ? monto : null,
+    p_nota: texto(f, 'nota'),
+  });
+  revalidatePath('/admin/financieras', 'layout');
+  revalidatePath('/admin/liquidaciones');
+  return error ? { error: error.message } : {};
+}
+
+export async function pasarelaTarjeta(f: FormData) {
+  const { supabase } = await requerirAdmin();
+  const { PASARELAS } = await import('@/lib/pagos/pasarela');
+  const activar = f.get('valor') === '1' && PASARELAS.bancard.configurada();
+  await supabase.from('ajustes').upsert({ clave: 'fin_pasarela_tarjeta', valor: activar ? 1 : 0 });
+  revalidatePath('/admin/financieras', 'layout');
+}
