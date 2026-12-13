@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { gs } from '@/lib/format';
@@ -64,7 +65,10 @@ export default async function PanelConductor() {
       {conductor && estado && (
         <section className="tarjeta mb-4 space-y-3 p-5">
           {estado.habilitado ? (
-            <p className="flex items-center gap-2 font-bold text-ok"><CheckCircle2 className="h-5 w-5" /> Estás habilitado. Cuando haya rutas en tu zona te van a aparecer para aceptar.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-2 font-bold text-ok"><CheckCircle2 className="h-5 w-5" /> Estás habilitado para tomar rutas.</p>
+              <Link href="/envios/conductor/rutas" className="btn-primario h-10 px-4 text-sm">Ver rutas</Link>
+            </div>
           ) : (
             <>
               <p className="flex items-center gap-2 font-bold text-violeta"><CircleAlert className="h-5 w-5" /> Para empezar a tomar rutas falta:</p>
