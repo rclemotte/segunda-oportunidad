@@ -478,3 +478,108 @@ export function duracion(min: number) {
   const m = Math.round(min % 60);
   return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
 }
+
+// ── Tanda 5 (0062): liquidaciones, reserva y siniestros ──
+
+export type EstadoLiquidacionPe = 'pendiente' | 'pagada' | 'anulada';
+export const ESTADOS_LIQUIDACION_PE: Record<EstadoLiquidacionPe, { nombre: string; tono: Tono }> = {
+  pendiente: { nombre: 'Para pagar', tono: 'alerta' },
+  pagada: { nombre: 'Pagada', tono: 'ok' },
+  anulada: { nombre: 'Anulada', tono: 'gris' },
+};
+
+export type LiquidacionPe = {
+  id: string;
+  codigo: string;
+  conductor_id: string;
+  desde: string;
+  hasta: string;
+  rutas: number;
+  entregas: number;
+  monto_gs: number;
+  ajuste_gs: number;
+  ajuste_motivo: string | null;
+  total_gs: number;
+  estado: EstadoLiquidacionPe;
+  banco: string;
+  cuenta_numero: string;
+  cuenta_titular: string;
+  cuenta_ci: string;
+  referencia_banco: string | null;
+  pagada_en: string | null;
+  motivo_anulacion: string | null;
+  prueba: boolean;
+  creado_en: string;
+};
+
+export type MisCobros = {
+  por_liquidar_gs: number;
+  rutas_por_liquidar: number;
+  pendiente_pago_gs: number;
+  cobrado_gs: number;
+  cuenta: string | null;
+  rutas: { codigo: string; fecha: string; paquetes: number; pago_conductor_gs: number; liquidacion: string | null; estado_liquidacion: EstadoLiquidacionPe | null }[];
+};
+
+export const TIPOS_SINIESTRO: Record<string, string> = {
+  extravio: 'Extravío',
+  dano: 'Daño',
+  robo: 'Robo',
+  accidente: 'Accidente',
+  faltante: 'Falta algo del contenido',
+  otro: 'Otro',
+};
+
+export type EstadoSiniestroPe = 'abierto' | 'en_revision' | 'pagado' | 'rechazado';
+export const ESTADOS_SINIESTRO_PE: Record<EstadoSiniestroPe, { nombre: string; tono: Tono }> = {
+  abierto: { nombre: 'Abierto', tono: 'alerta' },
+  en_revision: { nombre: 'En revisión', tono: 'violeta' },
+  pagado: { nombre: 'Pagado', tono: 'ok' },
+  rechazado: { nombre: 'Rechazado', tono: 'gris' },
+};
+
+export const ORIGEN_PAGO_SINIESTRO: Record<string, string> = {
+  reserva: 'Reserva de contingencia',
+  conductor: 'Descuento al conductor',
+  seguro: 'Seguro',
+  pasamanos: 'Pasamanos',
+};
+
+export type SiniestroPe = {
+  id: string;
+  codigo: string;
+  envio_id: string;
+  ruta_id: string | null;
+  conductor_id: string | null;
+  tipo: string;
+  descripcion: string;
+  monto_reclamado_gs: number;
+  fotos: string[];
+  reportado_por: 'comercio' | 'admin' | 'conductor';
+  estado: EstadoSiniestroPe;
+  resolucion: string | null;
+  monto_pagado_gs: number;
+  pagado_desde: string | null;
+  referencia_pago: string | null;
+  creado_en: string;
+  cerrado_en: string | null;
+};
+
+export type Indicadores = {
+  dias: number;
+  entregados: number;
+  fallidos: number;
+  tasa_entrega: number | null;
+  rutas: number;
+  km_promedio: number;
+  minutos_aceptacion: number;
+  ingreso_gs: number;
+  pago_conductores_gs: number;
+  contribucion_gs: number;
+  contribucion_paquete_gs: number | null;
+  reserva_gs: number;
+  siniestros_abiertos: number;
+  siniestros_pagados_gs: number;
+  liquidaciones_pendientes_gs: number;
+  por_liquidar_gs: number;
+};

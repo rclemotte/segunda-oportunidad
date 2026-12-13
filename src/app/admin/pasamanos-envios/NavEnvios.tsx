@@ -8,6 +8,8 @@ const TABS = [
   { href: '/admin/pasamanos-envios/envios', label: 'Envíos' },
   { href: '/admin/pasamanos-envios/rutas', label: 'Rutas' },
   { href: '/admin/pasamanos-envios/pagos', label: 'Pagos y reembolsos' },
+  { href: '/admin/pasamanos-envios/liquidaciones', label: 'Liquidaciones' },
+  { href: '/admin/pasamanos-envios/siniestros', label: 'Siniestros y reserva' },
   { href: '/admin/pasamanos-envios/conductores', label: 'Conductores' },
   { href: '/admin/pasamanos-envios/parametros', label: 'Parámetros' },
 ];

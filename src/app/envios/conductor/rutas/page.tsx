@@ -33,6 +33,7 @@ export default async function RutasConductor() {
   return (
     <>
       <Titulo titulo="Rutas" subtitulo="El primero que acepta se queda con la ruta" volver="/envios/conductor" />
+      <p className="-mt-2 mb-3 text-right text-sm"><Link href="/envios/conductor/cobros" className="font-bold text-violeta underline">Mis cobros</Link></p>
       <div className="mb-4 space-y-3">
         <AvisoPrueba />
         {error && <Aviso tipo="error">No pudimos cargar las rutas ({error.message}).</Aviso>}
