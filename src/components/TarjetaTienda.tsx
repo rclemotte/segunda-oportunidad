@@ -3,6 +3,8 @@ import { urlFoto } from '@/lib/storage';
 import { BadgeCheck, MapPin, Store } from 'lucide-react';
 import type { Tienda } from '@/lib/tipos';
 import { SelloClub } from './SelloClub';
+import { Patrocinado } from './ads/Patrocinado';
+import { VistoAnuncio } from './ads/VistoAnuncio';
 
 export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
   return (
@@ -19,7 +21,7 @@ export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
           <MapPin className="h-3 w-3" /> {tienda.ciudad} · {tienda.prendas_activas} {tienda.prendas_activas === 1 ? 'prenda' : 'prendas'}
         </p>
       </div>
-      {tienda.club ? <SelloClub chico /> : tienda.premium && <span className="shrink-0 rounded-full bg-lila px-2.5 py-1 text-[11px] font-bold text-violeta">Destacada</span>}
+      {tienda.patrocinada ? <Patrocinado /> : tienda.club ? <SelloClub chico /> : tienda.premium && <span className="shrink-0 rounded-full bg-lila px-2.5 py-1 text-[11px] font-bold text-violeta">Destacada</span>}
     </Link>
   );
 }
@@ -27,6 +29,7 @@ export function TarjetaTienda({ tienda }: { tienda: Tienda }) {
 export function GrillaTiendas({ tiendas }: { tiendas: Tienda[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <VistoAnuncio campanas={tiendas.map((t) => t.campana_id).filter((x): x is string => !!x)} />
       {tiendas.map((t) => (
         <TarjetaTienda key={t.id} tienda={t} />
       ))}
@@ -38,6 +41,7 @@ export function GrillaTiendas({ tiendas }: { tiendas: Tienda[] }) {
 export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrina: Record<string, { fotos: string[]; pct2: number }> }) {
   return (
     <div className="sin-scroll -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:px-0">
+      <VistoAnuncio campanas={tiendas.map((t) => t.campana_id).filter((x): x is string => !!x)} />
       {tiendas.map((t, i) => {
         const v = vitrina[t.id] ?? { fotos: [], pct2: 0 };
         const fotos = [...v.fotos, ...Array(3).fill(null)].slice(0, 3) as (string | null)[];
@@ -47,7 +51,8 @@ export function VitrinaTiendas({ tiendas, vitrina }: { tiendas: Tienda[]; vitrin
             href={`/tienda/${t.slug || t.id}`}
             className={`tarjeta w-[78%] shrink-0 snap-start overflow-hidden p-0 transition hover:shadow-lg md:w-auto ${i >= 4 ? 'md:hidden' : ''}`}
           >
-            <div className="grid h-32 grid-cols-3 gap-0.5 bg-lavanda">
+            <div className="relative grid h-32 grid-cols-3 gap-0.5 bg-lavanda">
+              {t.patrocinada && <Patrocinado blanca className="absolute right-2 top-2 z-10" />}
               {fotos.map((f, k) =>
                 f ? (
                   <img key={k} src={urlFoto(f)} alt="" loading="lazy" className="h-full w-full object-cover" />

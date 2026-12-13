@@ -10,6 +10,8 @@ import { Vacio } from '@/components/ui/Vacio';
 import { BuscadorMovil } from './BuscadorMovil';
 import { PanelFiltros } from './PanelFiltros';
 import { armarUrl, type ParamsBusqueda } from './filtros';
+import { intercalar, prendasPatrocinadas, servirAnuncios } from '@/lib/anuncios';
+import { BannerAds } from '@/components/ads/BannerAds';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Explorar' };
@@ -33,13 +35,16 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
   // Con talles e intereses cargados y sin filtros, Explorar muestra primero lo de su talle y lo que le interesa
   const sinFiltros = !['q', 'vendedor', 'categoria', 'tipo', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'club', 'ciudad'].some((k) => sp[k as keyof ParamsBusqueda]);
-  const prefs = process.env.NEXT_PUBLIC_SUPABASE_URL ? limpiarPreferencias((await obtenerSesion()).perfil) : limpiarPreferencias(null);
+  const perfil = process.env.NEXT_PUBLIC_SUPABASE_URL ? (await obtenerSesion()).perfil : null;
+  const prefs = limpiarPreferencias(perfil);
   const conPerfil = sinFiltros && tienePreferencias(prefs);
   const modoParaVos = conPerfil && sp.todo !== '1';
 
   // Franja de destacados: sin búsqueda de texto ni filtros finos, solo por categoría y tipo
   const conFranja = !['q', 'vendedor', 'marca', 'talle', 'color', 'estado', 'origen', 'sin_detalles', 'min', 'max', 'orden', 'club', 'ciudad'].some((k) => sp[k as keyof ParamsBusqueda]);
-  const [todas, marcas, paraVos, destacados, tiendasClub] = await Promise.all([
+  // Pasamanos Ads (0065): con búsqueda de texto salen los de "Primeros en la búsqueda"; si no, los productos patrocinados
+  const ctxAds = { categoria: categoria && !['premium', 'ofertas'].includes(categoria) ? categoria : undefined, departamento: perfil?.departamento || undefined };
+  const [todas, marcas, paraVos, destacados, tiendasClub, patro, bannerCat] = await Promise.all([
     consultarCatalogo({
       q: sp.q,
       vendedor: sp.vendedor && /^[0-9a-f-]{36}$/i.test(sp.vendedor) ? sp.vendedor : undefined,
@@ -64,12 +69,15 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
     modoParaVos ? consultarParaVos(prefs, 60) : Promise.resolve([]),
     conFranja ? consultarDestacados({ categoria: sp.categoria, tipo }) : Promise.resolve([]),
     club ? consultarTiendasClub() : Promise.resolve([]),
+    club || sp.vendedor ? Promise.resolve({ cada: 6, prendas: [] }) : sp.q ? prendasPatrocinadas('busqueda', { ...ctxAds, busqueda: sp.q, limite: 4 }) : prendasPatrocinadas('producto', { ...ctxAds, limite: 6 }),
+    ctxAds.categoria ? servirAnuncios('banner_categoria', { ...ctxAds, limite: 3 }) : Promise.resolve({ cada: 6, items: [] }),
   ]);
   const ciudadesClub = Array.from(new Set(tiendasClub.map((t) => t.ciudad).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es'));
   // Modo "Para vos": lo suyo primero y, si es poco, el resto debajo
   const ids = new Set(paraVos.map((p) => p.id));
   const resto = modoParaVos ? todas.filter((p) => !ids.has(p.id)) : [];
-  const prendas = modoParaVos ? paraVos : todas;
+  const organicas = modoParaVos ? paraVos : todas;
+  const prendas = intercalar(organicas, patro.prendas, patro.cada);
 
   const titulo = sp.q
     ? `“${sp.q}”`
@@ -204,6 +212,11 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
         </FilaChips>
       </div>
 
+      {bannerCat.items.length > 0 && (
+        <div className="mt-5">
+          <BannerAds items={bannerCat.items} alto="categoria" />
+        </div>
+      )}
       {destacados.length > 0 && (
         <section className="mt-5">
           <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-tinta">Destacados</h2>
@@ -229,14 +242,14 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
         </div>
       )}
       <p className="mb-3 mt-5 text-sm text-carbon-500">
-        {modoParaVos && !prendas.length ? 'Todavía no hay prendas de tu talle e intereses.' : prendas.length === 1 ? '1 prenda' : `${prendas.length} prendas`}
+        {modoParaVos && !organicas.length ? 'Todavía no hay prendas de tu talle e intereses.' : organicas.length === 1 ? '1 prenda' : `${organicas.length} prendas`}
       </p>
       {modoParaVos && !prendas.length && resto.length ? null : prendas.length ? (
         <GrillaPrendas prendas={prendas} />
       ) : (
         <Vacio icono={SearchX} titulo="No encontramos prendas" texto="Probá con otra búsqueda o sacá algún filtro." accion={{ href: '/buscar', label: 'Ver todo' }} />
       )}
-      {modoParaVos && prendas.length < 12 && resto.length > 0 && (
+      {modoParaVos && organicas.length < 12 && resto.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-extrabold text-tinta">Más prendas</h2>
           <GrillaPrendas prendas={resto} />

@@ -9,11 +9,15 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { ProgresoColectiva } from '@/components/lotes/ProgresoColectiva';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { servirAnuncios } from '@/lib/anuncios';
+import { Patrocinado } from '@/components/ads/Patrocinado';
+import { VistoAnuncio } from '@/components/ads/VistoAnuncio';
+import { ProveedoresPatrocinados } from '@/components/ads/ProveedoresPatrocinados';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Lotes y liquidaciones' };
 
-export default async function LotesCatalogo() {
+export default async function LotesCatalogo({ searchParams }: { searchParams: { proveedor?: string } }) {
   const { supabase, user } = await obtenerSesion();
   const pasos = [
     { i: Boxes, t: 'Lotes de importadores', d: 'Mercadería nueva, outlet y de temporada pasada, a precio mayorista.' },
@@ -29,8 +33,19 @@ export default async function LotesCatalogo() {
       </div>
     );
   }
-  const { data } = await supabase.rpc('lotes_disponibles');
-  const lotes = (data ?? []) as LoteCatalogo[];
+  const [{ data }, remates, proveedoresAds] = await Promise.all([
+    supabase.rpc('lotes_disponibles'),
+    // Pasamanos Ads (0065): remates patrocinados primero y proveedores destacados
+    servirAnuncios('remate', { canal: 'mayorista', limite: 6 }),
+    servirAnuncios('mayorista', { canal: 'mayorista', limite: 6 }),
+  ]);
+  const todos = (data ?? []) as LoteCatalogo[];
+  // ?proveedor=: los lotes de un proveedor destacado (solo mientras su anuncio esté activo)
+  const proveedor = searchParams.proveedor ? proveedoresAds.items.find((p) => p.proveedor_id === searchParams.proveedor) : undefined;
+  const patrocinados = new Map(remates.items.filter((r) => r.lote_id).map((r) => [r.lote_id!, r.campana_id]));
+  const base = proveedor ? todos.filter((l) => proveedor.lotes?.includes(l.id)) : todos;
+  const lotes = [...base.filter((l) => patrocinados.has(l.id)), ...base.filter((l) => !patrocinados.has(l.id))];
+  const vistos = lotes.filter((l) => patrocinados.has(l.id)).map((l) => patrocinados.get(l.id)!);
 
   return (
     <div className="contenedor max-w-6xl pt-4 md:pt-8">
@@ -50,6 +65,16 @@ export default async function LotesCatalogo() {
           </div>
         ))}
       </div>
+      {proveedor ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-extrabold text-tinta">Lotes de {proveedor.nombre}</h2>
+          <Patrocinado />
+          <Link href="/mayoristas/lotes" className="ml-auto text-sm font-bold text-violeta underline">Ver todos los lotes</Link>
+        </div>
+      ) : (
+        <ProveedoresPatrocinados items={proveedoresAds.items.slice(0, 3)} />
+      )}
+      <VistoAnuncio campanas={Array.from(new Set(vistos))} />
       {lotes.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {lotes.map((l) => (
@@ -57,6 +82,7 @@ export default async function LotesCatalogo() {
               <div className="relative aspect-[4/3] overflow-hidden bg-lavanda">
                 <img src={urlFoto(l.fotos[0])} alt={l.nombre} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
                 <span className="absolute left-3 top-3"><Etiqueta tono="lima">{nombreMercaderia(l.estado_mercaderia)}</Etiqueta></span>
+                {patrocinados.has(l.id) && <Patrocinado blanca className="absolute right-3 top-3" />}
               </div>
               <div className="space-y-1 p-4 text-sm">
                 <p className="font-bold text-violeta">{l.nombre}</p>

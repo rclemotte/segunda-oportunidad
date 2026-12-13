@@ -5,6 +5,8 @@ import { GrillaTiendas } from '@/components/TarjetaTienda';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { elegirCiudad } from './actions';
+import { tiendasPatrocinadas } from '@/lib/anuncios';
+import { obtenerSesion } from '@/lib/sesion';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Tiendas' };
@@ -12,7 +14,8 @@ export const metadata = { title: 'Tiendas' };
 export default async function Tiendas({ searchParams }: { searchParams: { ciudad?: string } }) {
   // ?ciudad= (vacío) muestra todas; sin parámetro usa la ciudad recordada
   const ciudad = searchParams.ciudad !== undefined ? searchParams.ciudad.trim() : (await ciudadDelComprador()) ?? '';
-  const todas = await consultarTiendas();
+  const perfil = process.env.NEXT_PUBLIC_SUPABASE_URL ? (await obtenerSesion()).perfil : null;
+  const [todas, patrocinadas] = await Promise.all([consultarTiendas(), tiendasPatrocinadas({ departamento: perfil?.departamento || undefined })]);
   const ciudades = [...new Map(todas.map((t) => [t.ciudad.trim().toLowerCase(), t.ciudad.trim()])).values()].sort();
   const deTuCiudad = ciudad ? todas.filter((t) => t.premium && mismaCiudad(t.ciudad, ciudad)) : [];
   const resto = ciudad ? todas.filter((t) => mismaCiudad(t.ciudad, ciudad) && !t.premium) : todas;
@@ -33,6 +36,13 @@ export default async function Tiendas({ searchParams }: { searchParams: { ciudad
         </label>
         <button className="btn-primario h-12 px-5">Ver tiendas</button>
       </form>
+
+      {/* Pasamanos Ads (0065): tiendas destacadas pagas, con su etiqueta */}
+      {patrocinadas.length > 0 && (
+        <section className="mb-8">
+          <GrillaTiendas tiendas={patrocinadas} />
+        </section>
+      )}
 
       {ciudad && (
         <section className="mb-8">
