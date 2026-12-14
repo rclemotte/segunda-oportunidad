@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
-import { validarRuc } from '@/lib/ruc';
+import { validarRucOCedula } from '@/lib/ruc';
 import { CLUB_CONDICIONES_VERSION, type TipoBeneficio } from '@/lib/club';
 
 type R = { error?: string };
@@ -18,9 +18,9 @@ export async function solicitarClub(d: { ruc: string; razonSocial: string; mensa
   const supabase = crearClienteServidor();
   const { data: user } = await supabase.auth.getUser();
   if (!user.user) return { error: 'Tu sesión expiró.' };
-  const r = validarRuc(d.ruc);
+  const r = validarRucOCedula(d.ruc);
   if (!r.ok) return { error: r.error };
-  d = { ...d, ruc: r.ruc };
+  d = { ...d, ruc: r.valor };
   const { error } = await supabase.rpc('club_solicitar', {
     p_ruc: d.ruc,
     p_razon_social: d.razonSocial,
@@ -35,7 +35,7 @@ export async function solicitarClub(d: { ruc: string; razonSocial: string; mensa
     titulo: 'Nueva solicitud para Pasamanos Club',
     lineas: [
       ['Tienda', v?.alias ?? ''],
-      ['RUC', d.ruc],
+      [/-/.test(d.ruc) ? 'RUC' : 'Cédula', r.aviso ? `${d.ruc} (el dígito verificador no coincide)` : d.ruc],
       ['Razón social', d.razonSocial],
       ...(d.mensaje.trim() ? [d.mensaje.trim()] : []),
     ],

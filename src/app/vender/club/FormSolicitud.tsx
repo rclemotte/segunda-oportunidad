@@ -7,7 +7,7 @@ import { CheckCircle2, Circle, Loader2, Send } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { solicitarClub } from './actions';
 import { CampoRuc } from '@/components/ui/CampoRuc';
-import { validarRuc } from '@/lib/ruc';
+import { validarRucOCedula } from '@/lib/ruc';
 
 export type Requisitos = {
   plan_profesional?: boolean;
@@ -38,7 +38,7 @@ export function FormSolicitud({ requisitos: r, inicial }: { requisitos: Requisit
     { ok: (r.reclamos_abiertos ?? 0) === 0, texto: (r.reclamos_abiertos ?? 0) === 0 ? 'Sin reclamos abiertos' : `${r.reclamos_abiertos} reclamos abiertos`, obligatorio: false },
   ];
   const listo = items.filter((i) => i.obligatorio).every((i) => i.ok);
-  const rucOk = validarRuc(ruc).ok;
+  const rucOk = validarRucOCedula(ruc).ok;
 
   return (
     <section className="tarjeta space-y-4 p-5">
@@ -55,7 +55,7 @@ export function FormSolicitud({ requisitos: r, inicial }: { requisitos: Requisit
           </li>
         ))}
       </ul>
-      <div className="grid gap-3 sm:grid-cols-[220px_1fr]">
+      <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
         <CampoRuc valor={ruc} onChange={setRuc} />
         <label>
           <span className="etiqueta-campo">Razón social o nombre comercial</span>
