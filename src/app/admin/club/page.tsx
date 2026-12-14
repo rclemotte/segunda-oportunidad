@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { rucDudoso } from '@/lib/ruc';
 import { requerirAdmin } from '@/lib/sesion';
 import { gs, fecha } from '@/lib/format';
 import { NOMBRE_ESTADO_CLUB, estadoBeneficio, textoBeneficio, type BeneficioClub, type EstadoClub } from '@/lib/club';
@@ -296,7 +297,7 @@ export default async function ClubAdmin({ searchParams }: { searchParams: { tab?
                     <span className="font-normal text-carbon-500">· {fecha(s.creado_en)}</span>
                   </p>
                   <p>
-                    RUC <b>{s.ruc || 'sin cargar'}</b> · {s.razon_social || 'sin razón social'} · {s.acepta_condiciones ? 'aceptó las condiciones' : 'todavía no aceptó las condiciones'}
+                    {s.ruc && !s.ruc.includes('-') ? 'Cédula' : 'RUC'} <b>{s.ruc || 'sin cargar'}</b>{rucDudoso(s.ruc) && <span className="font-bold text-alerta"> (dígito verificador no coincide)</span>} · {s.razon_social || 'sin razón social'} · {s.acepta_condiciones ? 'aceptó las condiciones' : 'todavía no aceptó las condiciones'}
                   </p>
                   <p className="text-[12px] text-carbon-500">
                     {q.plan_profesional ? (q.fundadora ? 'Profesional (Fundadora)' : 'Profesional') : 'Sin Profesional'} · {q.identidad ? 'identidad verificada' : 'identidad sin verificar'} ·{' '}

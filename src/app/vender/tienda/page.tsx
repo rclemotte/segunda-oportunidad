@@ -7,6 +7,7 @@ import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormTienda } from './FormTienda';
+import { FotosTienda } from './FotosTienda';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi tienda online' };
@@ -36,6 +37,9 @@ export default async function MiTienda() {
             página propia con este link. <Link href="/vender/suscripcion" className="font-bold underline">Ver planes</Link>
           </Aviso>
         )}
+      </div>
+      <div className="mb-4">
+        <FotosTienda usuarioId={user.id} alias={v.alias} perfil={v.foto_perfil ?? null} portada={v.foto_portada ?? null} />
       </div>
       <FormTienda base={base} slug={v.slug ?? ''} descripcion={v.descripcion_tienda ?? ''} />
       <Link href="/vender/multiplica" className="tarjeta mt-6 flex items-center justify-between gap-3 p-4 font-bold text-violeta">

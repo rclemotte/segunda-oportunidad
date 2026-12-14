@@ -8,18 +8,16 @@ const BASE: Beneficio[] = [
   { icono: Percent, titulo: 'Descuentos por combo', texto: 'Ahorrá llevando varias prendas' },
 ];
 
-/** Fila de beneficios con íconos (estilo 25 Store). En celular: 3 columnas compactas. */
+/** Franja fina de beneficios: en el celular una sola línea, ícono chico al lado del texto. */
 export function FilaBeneficios({ items = BASE }: { items?: Beneficio[] }) {
   return (
-    <div className="grid grid-cols-3 divide-x divide-violeta-200/70 rounded-2xl border border-violeta-100 bg-violeta-50 py-3 md:py-4">
+    <div className="grid grid-cols-3 divide-x divide-violeta-200/70 rounded-xl bg-violeta-50 py-1.5 md:rounded-2xl md:py-2.5">
       {items.map(({ icono: Icono, titulo, texto }) => (
-        <div key={titulo} className="flex flex-col items-center gap-1.5 px-2 text-center md:flex-row md:justify-center md:gap-3 md:px-5 md:text-left">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-violeta shadow-sm md:h-11 md:w-11">
-            <Icono className="h-[18px] w-[18px] md:h-5 md:w-5" />
-          </span>
-          <span>
-            <span className="block text-[12px] font-bold leading-tight text-tinta md:text-[14px]">{titulo}</span>
-            <span className="hidden text-[12px] text-carbon-500 md:block">{texto}</span>
+        <div key={titulo} className="flex items-center justify-center gap-1 px-1 md:gap-2.5 md:px-4">
+          <Icono className="h-3.5 w-3.5 shrink-0 text-violeta md:h-[18px] md:w-[18px]" />
+          <span className="min-w-0">
+            <span className="block text-[10.5px] font-bold leading-tight text-tinta md:text-[13px]">{titulo}</span>
+            <span className="hidden truncate text-[12px] text-carbon-500 lg:block">{texto}</span>
           </span>
         </div>
       ))}

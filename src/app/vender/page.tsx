@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgeCheck, Boxes, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Landmark, Layers, Megaphone, Plus, Rocket, Settings, ShieldAlert, Sparkles, Store, Tag, TrendingUp, Wallet } from 'lucide-react';
+import { BadgeCheck, Boxes, Camera, Package, Calculator, Users, ChevronRight, Clock, Grid2x2, Landmark, Layers, Megaphone, Plus, Rocket, Settings, ShieldAlert, Sparkles, Store, Tag, TrendingUp, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
@@ -7,6 +7,7 @@ import { CODIGOS_PLAN, ESTADOS_EN_CURSO, ESTADOS_PEDIDO, nombreEnvio, type Codig
 import { cargarPlanes, planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
+import { AvatarTienda } from '@/components/AvatarTienda';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
@@ -132,14 +133,24 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
       <section className="rounded-[28px] bg-degrade-violeta p-5 text-white md:p-7">
         <div className="flex items-start justify-between">
-          <div>
+          <div className="flex min-w-0 items-center gap-3">
+            {datosPlan.muestra_tienda && (
+              <Link href="/vender/tienda#fotos" className="relative shrink-0" aria-label="Cambiar foto de perfil y portada">
+                <AvatarTienda alias={vendedor.alias} foto={vendedor.foto_perfil} className="h-12 w-12 rounded-full border-2 border-white/80 bg-lila text-lg text-violeta" />
+                <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full border-2 border-white bg-violeta text-white">
+                  <Camera className="h-3 w-3" />
+                </span>
+              </Link>
+            )}
+          <div className="min-w-0">
             <p className="text-sm text-white/70">Tu tienda</p>
             <h1 className="flex items-center gap-1.5 text-2xl font-extrabold">
               {datosPlan.muestra_tienda ? <Link href={`/tienda/${vendedor.slug}`}>{vendedor.alias}</Link> : vendedor.alias}
               {vendedor.estado_kyc === 'aprobado' && <BadgeCheck className="h-5 w-5 text-lila" />}
             </h1>
           </div>
-          <Link href="/vender/datos" className="flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-bold" aria-label="Mis datos">
+          </div>
+          <Link href="/vender/datos" className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-3 text-sm font-bold" aria-label="Mis datos">
             <Settings className="h-4 w-4" /> Mis datos
           </Link>
         </div>
@@ -244,6 +255,19 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         />
       )}
 
+      {datosPlan.muestra_tienda && !vendedor.foto_perfil && !vendedor.foto_portada && (
+        <Link href="/vender/tienda#fotos" className="tarjeta mt-4 flex items-center gap-3 border-2 border-dashed border-violeta-400 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
+            <Camera className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block font-bold text-violeta">Poné tu logo y la portada de tu tienda</span>
+            <span className="block text-carbon-500">Tu foto de perfil y tu portada salen en tu página, en las tarjetas de tiendas y en la portada de Pasamanos.</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-violeta" />
+        </Link>
+      )}
+
       {datosPlan.descuento_cantidad && !Number(vendedor.descuento_2_pct) && !Number(vendedor.descuento_3_pct) && !Number(vendedor.descuento_4_pct) && (
         <Link href="/vender/tienda" className="tarjeta mt-4 flex items-center gap-3 border-2 border-dashed border-violeta-400 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
@@ -310,7 +334,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         <Atajo href="/vender/caja" icono={<Calculator className="h-5 w-5" />} titulo="Punto de venta y caja" texto={datosPlan.punto_venta ? 'Ventas del local, Instagram o WhatsApp sin comisión' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/clientes" icono={<Users className="h-5 w-5" />} titulo="Clientes" texto={datosPlan.punto_venta ? 'Fichas, notas e historial de compras' : `Incluido en el plan ${planes.pro.nombre}`} />
         <Atajo href="/vender/inventario" icono={<Boxes className="h-5 w-5" />} titulo="Inventario" texto={datosPlan.inventario ? 'Stock, SKU, costo y margen' : `Desde el plan ${planes.emprende.nombre}`} />
-        <Atajo href="/vender/tienda" icono={<Store className="h-5 w-5" />} titulo="Mi tienda online" texto={datosPlan.muestra_tienda ? `pasamanos.com.py/tienda/${vendedor.slug}` : `Tu página propia, desde el plan ${planes.emprende.nombre}`} />
+        <Atajo href="/vender/tienda" icono={<Store className="h-5 w-5" />} titulo="Mi tienda online" texto={datosPlan.muestra_tienda ? `Foto de perfil, portada y link: pasamanos.com.py/tienda/${vendedor.slug}` : `Tu página propia, desde el plan ${planes.emprende.nombre}`} />
         <Atajo href="/mayoristas" icono={<Package className="h-5 w-5" />} titulo="Mayoristas: vendé sin stock" texto={datosPlan.revende ? 'Revendé productos de Pasamanos: nosotros entregamos y cobramos' : `Revendé sin stock con el plan ${planes.pro.nombre}`} />
         {datosPlan.tendencias && (
           <Atajo href="/vender/tendencias" icono={<TrendingUp className="h-5 w-5" />} titulo="Tendencias del mercado" texto="Qué se vende y a qué precio publican las otras tiendas" />

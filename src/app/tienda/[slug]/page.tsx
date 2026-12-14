@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpDown, BadgeCheck, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, BadgeCheck, Camera, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
 import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
 import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
@@ -13,6 +13,7 @@ import { fecha } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Compartir } from './Compartir';
 import { Vacio } from '@/components/ui/Vacio';
+import { AvatarTienda } from '@/components/AvatarTienda';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,13 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
   const ver: Vista = searchParams.ver === 'productos' || searchParams.ver === 'ofertas' ? searchParams.ver : 'inicio';
   const orden = searchParams.orden === 'menor' || searchParams.orden === 'mayor' ? searchParams.orden : undefined;
   const todas = await consultarCatalogo({ vendedor: tienda.id, limite: 200, orden });
-  const { data: desc } = await crearClienteServidor().rpc('descuentos_cantidad', { p_vendedores: [tienda.id] });
+  const supabase = crearClienteServidor();
+  const [{ data: desc }, { data: yo }] = await Promise.all([
+    supabase.rpc('descuentos_cantidad', { p_vendedores: [tienda.id] }),
+    supabase.auth.getUser(),
+  ]);
+  // El vendedor, en su propia tienda, ve el atajo para cambiar la portada y la foto
+  const esMiTienda = yo.user?.id === tienda.id;
   const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
   const conDescuento = tieneDescuento(escalones);
   // Pasamanos Club (0043): beneficios que corren ahora en esta tienda
@@ -82,19 +89,29 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
       {/* Portada: fotos de sus productos + logo */}
       <section className="tarjeta overflow-hidden p-0">
         <div className="relative h-32 overflow-hidden bg-violeta md:h-44">
-          {portada.length > 0 && (
+          {tienda.foto_portada ? (
+            <img src={urlFoto(tienda.foto_portada)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : portada.length > 0 && (
             <div className="absolute inset-0 grid grid-cols-4 grid-rows-1">
               {portada.map((f, i) => (
                 <img key={i} src={urlFoto(f)} alt="" className={`col-span-2 h-full min-h-0 w-full object-cover md:col-span-1 ${i >= 2 ? 'hidden md:block' : ''}`} />
               ))}
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-violeta/80 via-violeta/30 to-violeta/10" />
+          {/* La portada propia se ve tal cual; la armada con productos lleva el velo violeta */}
+          {!tienda.foto_portada && <div className="absolute inset-0 bg-gradient-to-t from-violeta/80 via-violeta/30 to-violeta/10" />}
+          {esMiTienda && (
+            <Link href="/vender/tienda#fotos" className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-[12px] font-bold text-violeta shadow-sm">
+              <Camera className="h-3.5 w-3.5" /> Editar portada y foto
+            </Link>
+          )}
         </div>
         <div className="relative px-4 pb-5 md:px-6">
-          <span className="absolute -top-10 left-4 grid h-20 w-20 place-items-center rounded-full border-4 border-white bg-lila text-3xl font-extrabold uppercase text-violeta shadow-tarjeta md:left-6 md:h-24 md:w-24">
-            {tienda.alias.trim().charAt(0)}
-          </span>
+          <AvatarTienda
+            alias={tienda.alias}
+            foto={tienda.foto_perfil}
+            className="absolute -top-10 left-4 h-20 w-20 rounded-full border-4 border-white bg-lila text-3xl text-violeta shadow-tarjeta md:left-6 md:h-24 md:w-24"
+          />
           <div className="pl-24 pt-2 md:pl-28">
             <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta md:text-2xl">
               <span className="truncate">{tienda.alias}</span>

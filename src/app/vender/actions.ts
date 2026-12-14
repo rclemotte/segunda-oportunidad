@@ -138,6 +138,33 @@ export async function guardarTienda(slug: string, descripcion: string): Promise<
   return { slug: data.slug };
 }
 
+/** Foto de perfil y portada de la tienda (0068). `null` = quitarla. Solo rutas de su carpeta en el bucket `prendas`. */
+export async function guardarFotosTienda(fotos: { perfil?: string | null; portada?: string | null }): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const cambios: { foto_perfil?: string | null; foto_portada?: string | null } = {};
+  const valida = (r: string | null) => r === null || new RegExp(`^${user.id}/tienda/[\\w.-]+$`).test(r);
+  if (fotos.perfil !== undefined) {
+    if (!valida(fotos.perfil)) return { error: 'Foto no válida.' };
+    cambios.foto_perfil = fotos.perfil;
+  }
+  if (fotos.portada !== undefined) {
+    if (!valida(fotos.portada)) return { error: 'Foto no válida.' };
+    cambios.foto_portada = fotos.portada;
+  }
+  const { data, error } = await supabase.from('vendedores').update(cambios).eq('perfil_id', user.id).select('slug').single();
+  if (error) {
+    return { error: /foto_perfil|foto_portada|fotos_tienda/.test(error.message) ? 'Falta actualizar la base (migración 0068). Avisá al administrador.' : error.message };
+  }
+  revalidatePath('/vender/tienda');
+  if (data?.slug) revalidatePath(`/tienda/${data.slug}`);
+  revalidatePath('/');
+  return {};
+}
+
 /** Descuento progresivo de la tienda (0031): % para la 2ª prenda, la 3ª y la 4ª y siguientes (prenda por prenda). */
 export async function guardarDescuentoCantidad(pct2: number, pct3: number, pct4 = 0): Promise<{ error?: string }> {
   const supabase = crearClienteServidor();
