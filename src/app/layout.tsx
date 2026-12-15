@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
+import { Analytics } from '@vercel/analytics/next';
 import '@fontsource/manrope/400.css';
 import '@fontsource/manrope/500.css';
 import '@fontsource/manrope/600.css';
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <BarraInferior />
           <AvisoInstalarApp />
         </TiendaProvider>
+        <Analytics />
       </body>
     </html>
   );
