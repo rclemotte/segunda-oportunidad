@@ -3,7 +3,7 @@
 import { ChatPedido, type Mensaje } from '@/components/pedidos/ChatPedido';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Clock, MapPin, MessageCircle, Store, Truck, User } from 'lucide-react';
+import { Check, Clock, MapPin, MessageCircle, Store, User } from 'lucide-react';
 import { ESTADOS_PEDIDO, PASOS_LOGISTICA, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
 import { fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
@@ -15,6 +15,8 @@ import { Semaforo } from '@/components/Semaforo';
 import { aprobarEntrega, envioGenerado, etapaGuia, guardarNota, horarioComprador, horarioVendedor } from './actions';
 import type { PedidoLogistica } from './tipos';
 import { BloqueEntrega } from './BloqueEntrega';
+import { SolicitudMultienvios } from './SolicitudMultienvios';
+import { solicitudEntrega, solicitudRetiro } from './solicitud';
 
 export function TarjetaLogistica({
   pedido: p,
@@ -77,45 +79,9 @@ export function TarjetaLogistica({
   const wVendedor = linkWhatsapp(p.vendedor_whatsapp, msjVendedor);
   const wComprador = linkWhatsapp(p.comprador_telefono, msjComprador);
 
-  // Pedidos a Multienvíos por WhatsApp (todavía no tienen API)
-  const destino = enSucursal ? `sucursal ${d.sucursal ?? ''} (${d.ciudad ?? ''})` : [d.ciudad, d.departamento].filter(Boolean).join(', ');
-  const wRetiro = multi
-    ? linkWhatsapp(
-        MULTIENVIOS.whatsappRetiros,
-        [
-          'Hola! Somos Pasamanos (pasamanos.com.py). Queremos pedir un retiro a domicilio.',
-          `Nombre: ${p.vendedor_nombre ?? p.vendedor_alias}`,
-          `WhatsApp: ${p.vendedor_whatsapp ?? ''}`,
-          `Ciudad / zona: ${[p.vendedor_ciudad, p.vendedor_departamento].filter(Boolean).join(', ')}`,
-          `Dirección: ${p.vendedor_direccion ?? ''}`,
-          p.vendedor_referencia ? `Referencia: ${p.vendedor_referencia}` : '',
-          mapaVendedor ? `Ubicación: ${mapaVendedor}` : '',
-          `Horario: ${p.horario_vendedor ?? ''}`,
-          `Destino: ${destino}`,
-          `Destinatario: ${recibeNombre}${d.recibe_ci ? ` (CI ${d.recibe_ci})` : ''} · ${recibeTel}`,
-          `Notas: ${p.items.length} ${p.items.length === 1 ? 'prenda' : 'prendas'}, compra #${p.compra_numero}`,
-        ].filter(Boolean).join('\n'),
-      )
-    : null;
-  const wEntrega =
-    multi && !enSucursal
-      ? linkWhatsapp(
-          MULTIENVIOS.whatsappEntregas,
-          [
-            'Hola! Somos Pasamanos (pasamanos.com.py). Queremos pedir una entrega a domicilio.',
-            `Guía: ${p.guia ?? ''}`,
-            `Recibe: ${recibeNombre}${d.recibe_ci ? ` (CI ${d.recibe_ci})` : ''}`,
-            `WhatsApp: ${recibeTel}`,
-            `Ciudad / zona: ${[d.ciudad, d.departamento].filter(Boolean).join(', ')}`,
-            `Dirección: ${[d.calle, d.barrio].filter(Boolean).join(', ')}`,
-            d.referencia ? `Referencia: ${d.referencia}` : '',
-            mapa ? `Ubicación: ${mapa}` : '',
-            p.horario_comprador ? `Horario: ${p.horario_comprador}` : '',
-          ]
-            .filter(Boolean)
-            .join('\n'),
-        )
-      : null;
+  // Solicitudes a Multienvíos con los campos de su formulario (todavía no tienen API)
+  const camposRetiro = multi ? solicitudRetiro(p) : null;
+  const camposEntrega = multi && !enSucursal ? solicitudEntrega(p) : null;
 
   function correr(fn: () => Promise<{ error?: string }>) {
     setError('');
@@ -258,13 +224,14 @@ export function TarjetaLogistica({
               <p className="text-sm font-bold text-violeta">
                 3. Generá el pedido en {envioMsj}: retiro {p.horario_vendedor}, {enSucursal ? `destino sucursal ${d.sucursal ?? ''}` : `entrega ${p.horario_comprador}`}
               </p>
-              {wRetiro && (
-                <div className="flex flex-wrap items-center gap-2 text-[12px] text-carbon-500">
-                  <a href={wRetiro} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-3 text-sm">
-                    <Truck className="h-4 w-4" /> Pedir retiro a Multienvíos
-                  </a>
-                  <span>{p.vendedor_direccion ? '' : 'Completá la dirección del vendedor. '}Lo pedido hasta las {MULTIENVIOS.horaCorteRetiro} se retira en el día.</span>
-                </div>
+              {camposRetiro && (
+                <SolicitudMultienvios
+                  titulo="Queremos pedir un retiro a domicilio"
+                  campos={camposRetiro}
+                  whatsapp={MULTIENVIOS.whatsappRetiros}
+                  corte={`Lo pedido hasta las ${MULTIENVIOS.horaCorteRetiro} se retira en el día.`}
+                  boton="Pedir retiro por WhatsApp"
+                />
               )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
@@ -308,13 +275,14 @@ export function TarjetaLogistica({
                   </button>
                 ))}
               </div>
-              {wEntrega && p.guia_estado === 'en_sucursal_destino' && (
-                <div className="flex flex-wrap items-center gap-2 text-[12px] text-carbon-500">
-                  <a href={wEntrega} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-3 text-sm">
-                    <Truck className="h-4 w-4" /> Pedir entrega a domicilio
-                  </a>
-                  <span>Lo pedido antes de las {MULTIENVIOS.horaCorteEntrega} entra al reparto del día.</span>
-                </div>
+              {camposEntrega && p.guia_estado === 'en_sucursal_destino' && (
+                <SolicitudMultienvios
+                  titulo="Queremos pedir una entrega a domicilio"
+                  campos={camposEntrega}
+                  whatsapp={MULTIENVIOS.whatsappEntregas}
+                  corte={`Lo pedido antes de las ${MULTIENVIOS.horaCorteEntrega} entra al reparto del día.`}
+                  boton="Pedir entrega por WhatsApp"
+                />
               )}
               {enSucursal && p.guia_estado === 'en_sucursal_destino' && (
                 <p className="text-[12px] text-carbon-500">Avisale al comprador que ya puede retirarlo (botón WhatsApp al comprador).</p>

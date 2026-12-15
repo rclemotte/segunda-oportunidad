@@ -46,7 +46,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
     .eq('tipo', 'ida')
     .maybeSingle();
   const { data: privado } = envio?.estado === 'preparando'
-    ? await supabase.from('vendedores_privado').select('direccion_retiro, horarios_retiro').eq('perfil_id', user.id).maybeSingle()
+    ? await supabase.from('vendedores_privado').select('direccion_retiro, horarios_retiro, ubicacion_retiro, lat_retiro').eq('perfil_id', user.id).maybeSingle()
     : { data: null };
   const { data: ajustePeso } = await supabase.from('ajustes').select('valor').eq('clave', 'log_peso_max_kg').maybeSingle();
   const qr = envio && envio.estado !== 'preparando'
@@ -104,10 +104,10 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
                 Armá el paquete con las prendas, cerralo bien y marcá <b>Paquete listo</b>. Recién ahí le pedimos el retiro a Multienvíos: las solicitudes hasta las 12:00
                 se retiran en el día operativo; después, al siguiente.
               </p>
-              {privado && (!privado.direccion_retiro || !privado.horarios_retiro) ? (
+              {privado && (!privado.direccion_retiro || !privado.horarios_retiro || (privado.lat_retiro == null && !privado.ubicacion_retiro)) ? (
                 <div className="mt-3">
                   <Aviso tipo="alerta">
-                    Antes completá tu dirección y tus horarios de retiro en <Link href="/vender/datos" className="font-bold underline">Mis datos</Link>.
+                    Antes completá tu dirección, tus horarios y el punto en el mapa para el retiro en <Link href="/vender/datos" className="font-bold underline">Mis datos</Link>.
                   </Aviso>
                 </div>
               ) : (
