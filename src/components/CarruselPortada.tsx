@@ -12,6 +12,7 @@ import { Impresion } from '@/components/ads/Impresion';
 
 type Propio = {
   id: string;
+  antetitulo?: string;
   titulo: ReactNode;
   texto: string;
   boton: { texto: string; href: string };
@@ -20,67 +21,71 @@ type Propio = {
   fondo: string;
 };
 
-// Slides propios de Pasamanos. El primero lleva el h1 de la página.
-const PROPIOS: Propio[] = [
-  {
-    id: 'inicio',
-    titulo: (
-      <>
-        Moda nueva, outlet y de segunda mano, <span className="text-lila">en un solo lugar.</span>
-      </>
-    ),
-    texto: 'Pagá protegido: el vendedor cobra cuando recibís tu compra.',
-    boton: { texto: 'Explorar', href: '/buscar' },
-    segundo: { texto: 'Vender', href: '/vender' },
-    fondo: 'bg-[linear-gradient(115deg,#A677F9_0%,#7442C8_50%,#5E2DAF_100%)]',
-  },
-  {
-    id: 'vender',
-    titulo: (
-      <>
-        ¿Tenés ropa que no usás? <span className="text-lila">Vendela hoy.</span>
-      </>
-    ),
-    texto: 'Publicás en 2 minutos desde el celular y cobrás por transferencia.',
-    boton: { texto: 'Empezar a vender', href: '/vender' },
-    icono: <Store className="h-14 w-14 md:h-24 md:w-24" />,
-    fondo: 'bg-[linear-gradient(115deg,#8F5FD6_0%,#5E2DAF_55%,#470A7F_100%)]',
-  },
-  {
-    id: 'club',
-    titulo: (
-      <>
-        Pasamanos Club: <span className="text-lila">descuentos exclusivos, gratis.</span>
-      </>
-    ),
-    texto: 'Sumate y accedé a los beneficios de las Tiendas Club.',
-    boton: { texto: 'Conocé el Club', href: '/club' },
-    icono: <Sparkles className="h-14 w-14 md:h-24 md:w-24" />,
-    fondo: 'bg-[linear-gradient(115deg,#C8ABF7_0%,#8F5FD6_45%,#5E2DAF_100%)]',
-  },
-  {
-    id: 'combo',
-    titulo: (
-      <>
-        Llevá más, <span className="text-lila">pagá menos.</span>
-      </>
-    ),
-    texto: 'Descuentos por combo en la 2ª y 3ª prenda de la misma tienda, con un solo envío.',
-    boton: { texto: 'Ver productos', href: '/buscar' },
-    icono: <Percent className="h-14 w-14 md:h-24 md:w-24" />,
-    fondo: 'bg-[linear-gradient(115deg,#7442C8_0%,#5E2DAF_50%,#251A3D_100%)]',
-  },
-];
+// Slides propios de Pasamanos. El primero dice qué es Pasamanos y lleva el h1 de la página.
+// Lima solo en el botón principal de cada slide (llamada a la acción).
+function propios(logueado: boolean): Propio[] {
+  return [
+    {
+      id: 'inicio',
+      antetitulo: 'Marketplace de moda · Paraguay',
+      titulo: (
+        <>
+          Comprá y vendé ropa <span className="text-lila">nueva, outlet y de segunda mano.</span>
+        </>
+      ),
+      texto: 'Registrarte es gratis. Publicás en 2 minutos y cobrás cuando el comprador recibe.',
+      boton: logueado ? { texto: 'Explorar', href: '/buscar' } : { texto: 'Registrate gratis', href: '/registro' },
+      segundo: logueado ? { texto: 'Vender', href: '/vender' } : { texto: 'Ver productos', href: '/buscar' },
+      fondo: 'bg-[linear-gradient(115deg,#A677F9_0%,#7442C8_50%,#5E2DAF_100%)]',
+    },
+    {
+      id: 'vender',
+      titulo: (
+        <>
+          ¿Tenés ropa que no usás? <span className="text-lila">Vendela hoy.</span>
+        </>
+      ),
+      texto: 'Publicás en 2 minutos desde el celular y cobrás por transferencia.',
+      boton: { texto: 'Empezar a vender', href: logueado ? '/vender' : '/registro' },
+      icono: <Store className="h-14 w-14 md:h-24 md:w-24" />,
+      fondo: 'bg-[linear-gradient(115deg,#8F5FD6_0%,#5E2DAF_55%,#470A7F_100%)]',
+    },
+    {
+      id: 'combo',
+      titulo: (
+        <>
+          Llevá más, <span className="text-lila">pagá menos.</span>
+        </>
+      ),
+      texto: 'Descuentos por combo en la 2ª y 3ª prenda de la misma tienda, con un solo envío.',
+      boton: { texto: 'Ver productos', href: '/buscar' },
+      icono: <Percent className="h-14 w-14 md:h-24 md:w-24" />,
+      fondo: 'bg-[linear-gradient(115deg,#7442C8_0%,#5E2DAF_50%,#251A3D_100%)]',
+    },
+    {
+      id: 'club',
+      titulo: (
+        <>
+          Pasamanos Club: <span className="text-lila">descuentos exclusivos, gratis.</span>
+        </>
+      ),
+      texto: 'Sumate y accedé a los beneficios de las Tiendas Club.',
+      boton: { texto: 'Conocé el Club', href: '/club' },
+      icono: <Sparkles className="h-14 w-14 md:h-24 md:w-24" />,
+      fondo: 'bg-[linear-gradient(115deg,#C8ABF7_0%,#8F5FD6_45%,#5E2DAF_100%)]',
+    },
+  ];
+}
 
 type Slide = { tipo: 'propio'; p: Propio } | { tipo: 'anuncio'; a: ItemAnuncio };
 
 /** Intercala los banners pagos (Pasamanos Ads, hasta 3) entre los slides propios. Uno exclusivo va primero y solo. */
-function armar(anuncios: ItemAnuncio[]): Slide[] {
-  const propios: Slide[] = PROPIOS.map((p) => ({ tipo: 'propio', p }));
+function armar(anuncios: ItemAnuncio[], logueado: boolean): Slide[] {
+  const lista: Slide[] = propios(logueado).map((p) => ({ tipo: 'propio', p }));
   const exclusivo = anuncios.find((a) => a.exclusivo);
-  if (exclusivo) return [{ tipo: 'anuncio', a: exclusivo }, ...propios];
+  if (exclusivo) return [{ tipo: 'anuncio', a: exclusivo }, ...lista];
   const out: Slide[] = [];
-  propios.forEach((s, i) => {
+  lista.forEach((s, i) => {
     out.push(s);
     if (anuncios[i]) out.push({ tipo: 'anuncio', a: anuncios[i] });
   });
@@ -90,8 +95,8 @@ function armar(anuncios: ItemAnuncio[]): Slide[] {
 const INTERVALO = 5000;
 
 /** Carrusel principal de la portada: slides lila de Pasamanos + banners patrocinados. Se desliza con el dedo y avanza solo. */
-export function CarruselPortada({ anuncios }: { anuncios: ItemAnuncio[] }) {
-  const slides = armar(anuncios);
+export function CarruselPortada({ anuncios, logueado = false }: { anuncios: ItemAnuncio[]; logueado?: boolean }) {
+  const slides = armar(anuncios, logueado);
   const pista = useRef<HTMLDivElement>(null);
   const [actual, setActual] = useState(0);
   const pausa = useRef(false);
@@ -141,7 +146,7 @@ export function CarruselPortada({ anuncios }: { anuncios: ItemAnuncio[] }) {
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} de ${slides.length}`}
-            className="relative aspect-[2/1] w-full shrink-0 snap-start overflow-hidden md:aspect-[3/1]"
+            className="relative aspect-[16/10] w-full shrink-0 snap-start overflow-hidden md:aspect-[3/1]"
           >
             {s.tipo === 'propio' ? <SlidePropio p={s.p} primero={i === 0 || (i === 1 && slides[0].tipo === 'anuncio')} /> : <SlideAnuncio a={s.a} />}
           </div>
@@ -176,14 +181,15 @@ function SlidePropio({ p, primero }: { p: Propio; primero: boolean }) {
         {p.icono ?? <Figura className="h-auto w-16 md:w-28" />}
       </span>
       <div className="relative z-10 max-w-[68%] md:max-w-xl">
-        <Titulo className="text-[20px] font-extrabold leading-[1.15] tracking-tight md:text-[40px]">{p.titulo}</Titulo>
+        {p.antetitulo && <p className="mb-0.5 whitespace-nowrap text-[10.5px] font-bold uppercase text-white/80 md:mb-2 md:text-[13px] md:tracking-wide">{p.antetitulo}</p>}
+        <Titulo className="text-[19px] font-extrabold leading-[1.15] tracking-tight md:text-[40px]">{p.titulo}</Titulo>
         <p className="mt-1 hidden text-[15px] text-white/85 md:block">{p.texto}</p>
         <div className="mt-3 flex flex-wrap gap-2 md:mt-6 md:gap-3">
-          <Link href={p.boton.href} className="btn h-9 bg-white px-4 text-[13px] text-violeta-700 shadow-sm hover:bg-lila md:h-11 md:px-5 md:text-sm">
+          <Link href={p.boton.href} className="btn h-10 bg-lima px-4 text-[14px] font-extrabold text-violeta-700 shadow-[0_4px_14px_rgba(37,26,61,0.25)] hover:bg-lima-600 md:h-12 md:px-6 md:text-base">
             {p.boton.texto} <ArrowRight className="h-3.5 w-3.5 md:h-4 md:w-4" />
           </Link>
           {p.segundo && (
-            <Link href={p.segundo.href} className="btn h-9 border border-white/60 px-4 text-[13px] text-white hover:bg-white/10 md:h-11 md:px-5 md:text-sm">
+            <Link href={p.segundo.href} className="btn hidden h-10 border border-white/60 px-4 text-[13px] text-white hover:bg-white/10 md:inline-flex md:h-12 md:px-5 md:text-sm">
               {p.segundo.texto}
             </Link>
           )}
@@ -200,8 +206,8 @@ function SlideAnuncio({ a }: { a: ItemAnuncio }) {
       <Impresion pieza={a.pieza_id} campana={a.campana_id} />
       <picture>
         {a.imagen_movil && <source media="(max-width: 767px)" srcSet={urlAnuncio(a.imagen_movil)} />}
-        {/* Sin imagen para celular, en el celular se ve entera (sin cortar el texto) sobre fondo lila */}
-        <img src={urlAnuncio(a.imagen)} alt={a.titulo || 'Anuncio'} className={`h-full w-full ${a.imagen_movil ? 'object-cover' : 'object-contain md:object-cover'}`} />
+        {/* En el celular la imagen se ve entera (sin cortar el texto) sobre fondo lila */}
+        <img src={urlAnuncio(a.imagen)} alt={a.titulo || 'Anuncio'} className="h-full w-full object-contain md:object-cover" />
       </picture>
     </>
   );

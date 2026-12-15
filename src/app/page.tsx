@@ -11,6 +11,7 @@ import { IconoCategoria } from '@/components/IconoCategoria';
 import { Vacio } from '@/components/ui/Vacio';
 import { intercalar, prendasPatrocinadas, servirAnuncios, tiendasPatrocinadas } from '@/lib/anuncios';
 import { CarruselPortada } from '@/components/CarruselPortada';
+import { FranjaRegistro } from '@/components/FranjaRegistro';
 import { FilaBeneficios } from '@/components/ui/FilaBeneficios';
 
 export const dynamic = 'force-dynamic';
@@ -51,7 +52,7 @@ export default async function Inicio() {
     <div className="contenedor space-y-8 pt-4 md:pt-8">
       {/* Carrusel lila: slides de Pasamanos + banner principal de Pasamanos Ads (hasta 3, con "Patrocinado") */}
       <div className="space-y-2.5">
-        <CarruselPortada anuncios={banners.items} />
+        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} />
         {/* Beneficios: franja fina */}
         <FilaBeneficios />
       </div>
@@ -195,6 +196,8 @@ export default async function Inicio() {
           </div>
         ))}
       </section>
+      {/* Visitantes sin cuenta: invitación fija a registrarse */}
+      {!sesion.user && <FranjaRegistro />}
     </div>
   );
 }
