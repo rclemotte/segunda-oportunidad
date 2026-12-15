@@ -72,7 +72,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
   // Dirección de retiro (0038). select('*'): si la columna todavía no existe, no se muestra el aviso.
   const { data: privadoRetiro } = (await supabase.from('vendedores_privado').select('*').eq('perfil_id', user.id).maybeSingle()) as {
-    data: { direccion_retiro?: string | null; horarios_retiro?: string | null } | null;
+    data: { direccion_retiro?: string | null; horarios_retiro?: string | null; ubicacion_retiro?: string | null; lat_retiro?: number | null } | null;
   };
   const privadoRetiroCol = privadoRetiro && 'direccion_retiro' in privadoRetiro ? privadoRetiro : null;
   const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }, infoPlan] = await Promise.all([
@@ -192,7 +192,10 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
             </Aviso>
           </Link>
         )}
-        {privadoRetiroCol && (!privadoRetiroCol.direccion_retiro || ('horarios_retiro' in privadoRetiroCol && !privadoRetiroCol.horarios_retiro)) && (
+        {privadoRetiroCol &&
+          (!privadoRetiroCol.direccion_retiro ||
+            ('horarios_retiro' in privadoRetiroCol && !privadoRetiroCol.horarios_retiro) ||
+            ('lat_retiro' in privadoRetiroCol && privadoRetiroCol.lat_retiro == null && !privadoRetiroCol.ubicacion_retiro)) && (
           <Aviso tipo="alerta">
             <Link href="/vender/datos" className="underline">Completá la dirección, los horarios y el punto en el mapa</Link> para que el envío pase a buscar tus ventas.
           </Aviso>

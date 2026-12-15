@@ -16,6 +16,7 @@ export type DatosCompra = {
     recibe_ci?: string;
     recibe_telefono?: string;
     ubicacion?: string;
+    observaciones?: string;
   };
   comprobantePath: string;
   /** Cupón (0036) y si usa sus puntos */

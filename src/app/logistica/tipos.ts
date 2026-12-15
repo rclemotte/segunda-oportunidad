@@ -27,6 +27,13 @@ export type PedidoLogistica = {
   vendedor_direccion?: string | null;
   vendedor_referencia?: string | null;
   vendedor_ubicacion?: string | null;
+  // 0070: el resto de los datos de retiro (para la solicitud a Multienvíos)
+  vendedor_barrio?: string | null;
+  vendedor_numero?: string | null;
+  vendedor_horarios?: string | null;
+  vendedor_instrucciones?: string | null;
+  vendedor_lat?: number | null;
+  vendedor_lng?: number | null;
   compra_id?: string;
   vendedor_id?: string;
   // 0037: confirmación de entrega
@@ -49,4 +56,5 @@ type CampoDireccion =
   | 'recibe_nombre'
   | 'recibe_ci'
   | 'recibe_telefono'
-  | 'ubicacion';
+  | 'ubicacion'
+  | 'observaciones';

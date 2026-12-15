@@ -75,6 +75,8 @@ export function FormCheckout({
   // Datos que pide Multienvíos para admitir y entregar el paquete
   const [reciboYo, setReciboYo] = useState(true);
   const [recibe, setRecibe] = useState({ nombre: '', ci: '', telefono: '' });
+  // Observaciones para el repartidor de Multienvíos (las pide su formulario de entrega)
+  const [observaciones, setObservaciones] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [ubicando, setUbicando] = useState(false);
   const [errUbicacion, setErrUbicacion] = useState('');
@@ -273,7 +275,7 @@ export function FormCheckout({
                 recibe_nombre: destinatario.nombre.trim(),
                 recibe_ci: destinatario.ci.replace(/\D/g, ''),
                 recibe_telefono: destinatario.telefono.trim(),
-                ...(!enSucursal ? { ubicacion: ubicacion.trim() } : {}),
+                ...(!enSucursal ? { ubicacion: ubicacion.trim(), observaciones: observaciones.trim().slice(0, 200) } : {}),
               }
             : {}),
           // Pin del comprador: lo usan las entregas locales (40 km) y el repartidor
@@ -523,6 +525,17 @@ export function FormCheckout({
                   {errUbicacion && <p className="text-[12px] text-error">{errUbicacion}</p>}
                   <p className="text-[12px] text-carbon-500">Si estás en otro lugar, abrí Google Maps, marcá tu casa y tocá Compartir → Copiar enlace.</p>
                 </div>
+              )}
+              {!enSucursal && (
+                <Campo label="Observaciones para el repartidor (opcional)">
+                  <input
+                    className="campo"
+                    value={observaciones}
+                    onChange={(e) => setObservaciones(e.target.value)}
+                    maxLength={200}
+                    placeholder="Ej. si no estoy, recibe el encargado del local"
+                  />
+                </Campo>
               )}
               <p className="text-[12px] text-carbon-500">Estos datos solo los ve el equipo de Pasamanos que coordina tu envío.</p>
             </section>
