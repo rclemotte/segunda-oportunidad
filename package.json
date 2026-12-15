@@ -15,6 +15,7 @@
     "@supabase/supabase-js": "2.49.4",
     "@tensorflow-models/mobilenet": "2.1.1",
     "@tensorflow/tfjs": "4.22.0",
+    "@vercel/analytics": "2.0.1",
     "buffer": "6.0.3",
     "leaflet": "1.9.4",
     "lucide-react": "0.468.0",
