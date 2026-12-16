@@ -90,6 +90,16 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>
+        <Link href="/cuenta/tiendas" className="tarjeta flex items-center gap-3 p-4">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lavanda text-violeta">
+            <Store className="h-5 w-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold text-violeta">Tiendas que sigo</span>
+            <span className="block text-[12px] text-carbon-500">Te avisamos cuando suben productos o historias nuevas</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-carbon-300" />
+        </Link>
         <Link href="/cuenta/ofertas" className="tarjeta flex items-center gap-3 p-4">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-lavanda text-violeta">
             <BadgePercent className="h-5 w-5" />
