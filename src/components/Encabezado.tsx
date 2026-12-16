@@ -55,7 +55,7 @@ export function Encabezado({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar prendas, marcas, tiendas…"
+              placeholder="¿Qué estás buscando hoy?"
               className="h-11 w-full rounded-xl border border-violeta-100 bg-violeta-50 pl-10 pr-4 text-sm outline-none transition placeholder:text-carbon-500 focus:border-violeta-300 focus:bg-white focus:ring-4 focus:ring-violeta/10"
             />
           </label>
@@ -94,8 +94,8 @@ export function Encabezado({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar en Pasamanos…"
-              className="h-10 w-full rounded-xl border border-violeta-100 bg-violeta-50 pl-10 pr-4 text-sm outline-none placeholder:text-carbon-500 focus:border-violeta-300 focus:bg-white focus:ring-4 focus:ring-violeta/10"
+              placeholder="¿Qué estás buscando hoy?"
+              className="h-11 w-full rounded-full border border-violeta-100 bg-violeta-50 pl-10 pr-4 text-sm outline-none placeholder:text-carbon-500 focus:border-violeta-300 focus:bg-white focus:ring-4 focus:ring-violeta/10"
             />
           </label>
         </form>
@@ -134,7 +134,7 @@ function Links() {
 
 function Punto({ n }: { n: number }) {
   return (
-    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-violeta px-1 text-[11px] font-extrabold text-white ring-2 ring-white">
+    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-lima px-1 text-[11px] font-extrabold text-tinta ring-2 ring-white">
       {n}
     </span>
   );

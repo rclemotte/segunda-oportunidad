@@ -1,201 +1,159 @@
 import Link from 'next/link';
-import { ArrowRight, Ruler, ShieldCheck, Shirt, Sparkles, Truck, Wallet } from 'lucide-react';
-import { CATEGORIAS, ORIGENES_PRENDA, limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalogo';
-import { consultarCatalogo, consultarParaVos, consultarTiendas, consultarTiendasClub, consultarVitrinaTiendas } from '@/lib/consultas';
-import { textoBeneficio } from '@/lib/club';
+import { ArrowRight, Ruler, Store, Target, Zap } from 'lucide-react';
+import { limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalogo';
+import {
+  consultarCatalogo,
+  consultarDestacados,
+  consultarFotosCategorias,
+  consultarParaVos,
+  consultarTiendas,
+} from '@/lib/consultas';
+import { precioConCampana } from '@/lib/campanas';
 import { obtenerSesion } from '@/lib/sesion';
 import { ciudadDelComprador } from '@/lib/ciudad';
-import { VitrinaTiendas } from '@/components/TarjetaTienda';
+import { crearClienteServidor } from '@/lib/supabase/server';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
-import { IconoCategoria } from '@/components/IconoCategoria';
-import { Vacio } from '@/components/ui/Vacio';
 import { intercalar, prendasPatrocinadas, servirAnuncios, tiendasPatrocinadas } from '@/lib/anuncios';
 import { CarruselPortada } from '@/components/CarruselPortada';
 import { FranjaRegistro } from '@/components/FranjaRegistro';
 import { FilaBeneficios } from '@/components/ui/FilaBeneficios';
+import { CategoriasVisuales } from '@/components/inicio/CategoriasVisuales';
+import { ProductosRecientes } from '@/components/inicio/ProductosRecientes';
+import { TiendasHistorias } from '@/components/inicio/TiendasHistorias';
+import { consultarHistorias } from '@/lib/consultasHistorias';
+import { BannerClub, BannerOutlet } from '@/components/inicio/Banners';
+import { Confianza } from '@/components/inicio/Confianza';
+import { TituloSeccion } from '@/components/inicio/Seccion';
+import type { Prenda } from '@/lib/tipos';
 
 export const dynamic = 'force-dynamic';
 
+/** Cada cuántos segundos avanza el carrusel (Admin → Ads → Parámetros). */
+async function segundosCarrusel() {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return 5;
+  const { data } = await crearClienteServidor().from('ajustes').select('valor').eq('clave', 'portada_segundos').maybeSingle();
+  return data ? Number(data.valor) : 5;
+}
+
+/**
+ * Portada (rediseño 2.0 de Ángel, 5 pantallas de referencia):
+ * carrusel único de anuncios → beneficios → categorías con fotos → filtros rápidos → recién publicados →
+ * más recientes → ofertas flash (solo si hay) → Club → sugerencias para vos → tiendas en formato historias →
+ * outlet → beneficios y confianza. Todo con datos reales; lo que no tiene datos no se muestra.
+ */
 export default async function Inicio() {
   const [ciudad, sesion] = await Promise.all([
     ciudadDelComprador(),
     process.env.NEXT_PUBLIC_SUPABASE_URL ? obtenerSesion() : Promise.resolve({ user: null, perfil: null }),
   ]);
-  // Talles e intereses del perfil (0025): fila "Para vos"
+  // Talles e intereses del perfil (0025): "Sugerencias para vos"
   const prefs = limpiarPreferencias(sesion.perfil);
+  const conPrefs = tienePreferencias(prefs);
   // Pasamanos Ads (0065): banner principal, productos patrocinados y tiendas destacadas pagas
   const ctxAds = { departamento: sesion.perfil?.departamento || undefined };
-  const [prendasOrg, tiendasCiudad, destacadas, paraVos, tiendasClub, prendasClub, banners, patro, tiendasAds] = await Promise.all([
-    consultarCatalogo({ limite: 10 }),
-    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 8 }) : Promise.resolve([]),
-    consultarTiendas({ soloPremium: true, limite: 8 }),
-    consultarParaVos(prefs),
-    consultarTiendasClub(),
-    consultarCatalogo({ club: true, limite: 10 }),
+  const [recientes, outlet, fotosCat, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias] = await Promise.all([
+    consultarCatalogo({ limite: 80 }),
+    consultarCatalogo({ origen: 'outlet', limite: 10 }),
+    consultarFotosCategorias(),
+    ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 12 }) : Promise.resolve([]),
+    consultarTiendas({ soloPremium: true, limite: 12 }),
+    conPrefs ? consultarParaVos(prefs, 10) : Promise.resolve([] as Prenda[]),
+    consultarDestacados({}, 10),
     servirAnuncios('banner_principal', { ...ctxAds, limite: 3 }),
     prendasPatrocinadas('producto', { ...ctxAds, limite: 2 }),
     tiendasPatrocinadas(ctxAds),
+    segundosCarrusel(),
+    consultarHistorias(),
   ]);
-  const prendas = intercalar(prendasOrg, patro.prendas, patro.cada).slice(0, Math.max(10, prendasOrg.length));
-  // Pasamanos Club (0043): tiendas con beneficio corriendo, destacadas primero
-  const clubConBeneficio = tiendasClub.filter((t) => t.beneficios.length > 0).slice(0, 8);
-  const prendasConClub = prendasClub.filter((p) => p.club_tipo);
+  const conAnuncios = intercalar(recientes, patro.prendas, patro.cada);
+
+  // Ofertas flash: solo si hay alguna corriendo ahora (si no, la sección no aparece)
+  const flash = recientes.filter((p) => precioConCampana(p).tipo === 'flash').slice(0, 10);
+
+  // Sugerencias: según talles e intereses; sin historial, destacadas y lo más nuevo
+  const vistos = new Set(recientes.slice(0, 20).map((p) => p.id));
+  const sugerencias = (paraVos.length >= 4 ? paraVos : [...paraVos, ...populares, ...recientes.filter((p) => !vistos.has(p.id))])
+    .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
+    .slice(0, 10);
   const resumenPrefs = [...prefs.talles_ropa.map((t) => `Talle ${t}`), ...prefs.talles_calzado, ...prefs.intereses.slice(0, 3).map(nombreTipo)].join(' · ');
-  // Tiendas de tu ciudad (Premium); si no sabemos tu ciudad o no hay, las destacadas de todo el país
+
+  // Tiendas: las patrocinadas primero; después las de tu ciudad o, si no hay, las de todo el país
   const tiendasBase = tiendasCiudad.length ? tiendasCiudad : destacadas;
-  // Las tiendas patrocinadas van primero, con su etiqueta
-  const tiendas = [...tiendasAds, ...tiendasBase.filter((t) => !tiendasAds.some((a) => a.id === t.id))].slice(0, 8);
-  const vitrina = await consultarVitrinaTiendas(tiendas.map((t) => t.id));
-  const tituloTiendas = tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas';
+  const tiendas = [...tiendasAds, ...tiendasBase.filter((t) => !tiendasAds.some((a) => a.id === t.id))].slice(0, 12);
 
   return (
-    <div className="contenedor space-y-8 pt-4 md:pt-8">
-      {/* Carrusel lila: slides de Pasamanos + banner principal de Pasamanos Ads (hasta 3, con "Patrocinado") */}
-      <div className="space-y-2.5">
-        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} />
-        {/* Beneficios: franja fina */}
+    <div className="contenedor space-y-7 pt-3 md:space-y-9 md:pt-8">
+      {/* 3 · Carrusel único de anuncios (slides de Pasamanos + Pasamanos Ads con "Patrocinado") */}
+      <div className="space-y-3">
+        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} segundos={segundos} />
+        {/* 4 · Beneficios */}
         <FilaBeneficios />
       </div>
 
-      {/* Categorías */}
-      <section>
-        <div className="sin-scroll -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-8 md:px-0">
-          {CATEGORIAS.map((c) => (
-            <Link key={c.slug} href={`/buscar?categoria=${c.slug}`} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 md:w-auto">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl border border-violeta-100 bg-violeta-50 text-violeta transition hover:bg-lila md:h-16 md:w-16">
-                <IconoCategoria slug={c.slug} />
-              </span>
-              <span className="text-[12px] font-semibold">{c.nombre}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* 5 · Categorías con fotos reales */}
+      <CategoriasVisuales fotos={fotosCat} />
 
-      {/* Nuevo, outlet, segunda mano */}
-      <section className="sin-scroll -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-        {ORIGENES_PRENDA.map((o) => (
-          <Link key={o.valor} href={`/buscar?origen=${o.valor}`} className="chip shrink-0">
-            {o.nombre}
-          </Link>
-        ))}
-      </section>
+      {/* 6, 7 y 8 · Filtros rápidos, Recién publicados y Más recientes */}
+      <ProductosRecientes prendas={recientes} conAnuncios={conAnuncios} />
 
-      {/* Para vos: según sus talles e intereses */}
-      {paraVos.length > 0 && (
+      {/* Ofertas flash de las tiendas: se oculta si no hay ninguna activa */}
+      {flash.length > 0 && (
         <section>
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta">
-                <Sparkles className="h-5 w-5" /> Para vos
-              </h2>
-              {resumenPrefs && <p className="text-[12px] text-carbon-500">{resumenPrefs}</p>}
-            </div>
-            <Link href="/cuenta/preferencias" className="shrink-0 text-sm font-bold text-violeta">Cambiar →</Link>
-          </div>
-          <GrillaPrendas prendas={paraVos} dosFilas />
+          <TituloSeccion icono={Zap} titulo="Ofertas flash" sub="Por tiempo limitado" href="/buscar?categoria=ofertas" />
+          <GrillaPrendas prendas={flash} dosFilas />
         </section>
       )}
-      {sesion.user && !tienePreferencias(prefs) && (
+
+      {/* 9 · Pasamanos Club */}
+      <BannerClub />
+
+      {/* 10 · Sugerencias para vos */}
+      {sugerencias.length > 0 && (
+        <section>
+          <TituloSeccion
+            icono={Target}
+            titulo="Sugerencias para vos"
+            sub={conPrefs ? resumenPrefs : undefined}
+            href={conPrefs ? '/buscar' : '/buscar?todo=1'}
+          />
+          <GrillaPrendas prendas={sugerencias} dosFilas />
+        </section>
+      )}
+      {sesion.user && !conPrefs && (
         <Link href="/cuenta/preferencias" className="tarjeta flex items-center gap-3 p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta">
             <Ruler className="h-5 w-5" />
           </span>
           <span className="flex-1">
             <span className="block font-bold text-violeta">Contanos tu talle</span>
-            <span className="block text-[12px] text-carbon-500">Y te mostramos primero lo que te queda y te gusta.</span>
+            <span className="block text-[12px] text-carbon-500">Y te sugerimos primero lo que te queda y te gusta.</span>
           </span>
           <ArrowRight className="h-5 w-5 text-violeta" />
         </Link>
       )}
 
-      {/* Pasamanos Club */}
-      <section className="banner-lila p-5 md:p-7">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta">
-              <Sparkles className="h-5 w-5" /> Pasamanos Club
-            </h2>
-            <p className="text-[13px] text-carbon-500">Gratis: descuentos exclusivos de las Tiendas Club para los socios.</p>
-          </div>
-          <Link href="/club" className="shrink-0 text-sm font-bold text-violeta">Ver el Club →</Link>
-        </div>
-        {clubConBeneficio.length > 0 && (
-          <div className="sin-scroll -mx-5 mb-4 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
-            {clubConBeneficio.map((t) => (
-              <Link key={t.vendedor_id} href={`/tienda/${t.slug}`} className="flex shrink-0 items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-tarjeta">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-violeta text-sm font-extrabold uppercase text-lila">{t.alias.trim().charAt(0)}</span>
-                <span>
-                  <span className="block text-[13px] font-bold text-violeta">{t.alias}</span>
-                  <span className="block text-[11px] font-bold text-ok">{textoBeneficio(t.beneficios[0])}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-        {prendasConClub.length > 0 ? (
-          <GrillaPrendas prendas={prendasConClub} dosFilas />
-        ) : (
-          <Link href="/club" className="btn-primario h-11 w-full md:w-auto">
-            Conocé el Club <ArrowRight className="h-4 w-4" />
-          </Link>
-        )}
-      </section>
-
-      {/* Recién publicados */}
-      <section>
-        <div className="mb-3 flex items-end justify-between">
-          <h2 className="text-xl font-extrabold text-tinta">Recién publicados</h2>
-          <Link href="/buscar" className="text-sm font-bold text-violeta">Ver todo →</Link>
-        </div>
-        {prendas.length ? (
-          <>
-            {/* Solo dos filas: el resto está en Explorar */}
-            <GrillaPrendas prendas={prendas} dosFilas />
-            <Link href="/buscar" className="btn-secundario mt-4 h-11 w-full">
-              Ver todos los productos <ArrowRight className="h-4 w-4" />
-            </Link>
-          </>
-        ) : (
-          <Vacio
-            icono={Shirt}
-            titulo="Todavía no hay prendas publicadas"
-            texto="Sé la primera persona en publicar: ropa nueva, de outlet o que ya no usás."
-            accion={{ href: '/vender/publicar', label: 'Publicar una prenda' }}
-          />
-        )}
-      </section>
-
-      {tiendas.length > 0 && (
+      {/* 11 · Historias de tiendas (24 h, 0072) y tiendas destacadas en el mismo formato */}
+      {(tiendas.length > 0 || historias.length > 0) && (
         <section>
-          <div className="mb-3 flex items-end justify-between">
-            <div>
-              <h2 className="text-xl font-extrabold text-tinta">{tituloTiendas}</h2>
-              <p className="text-[12px] text-carbon-500">Negocios y personas verificadas de todo el país</p>
-            </div>
-            <Link href="/tiendas" className="shrink-0 text-sm font-bold text-violeta">{ciudad ? 'Ver todas →' : 'Elegí tu ciudad →'}</Link>
-          </div>
-          <VitrinaTiendas tiendas={tiendas} vitrina={vitrina} />
+          <TituloSeccion
+            icono={Store}
+            titulo={historias.length ? 'Historias de nuestras tiendas' : tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas'}
+            href="/tiendas"
+            accion="Ver todas"
+          />
+          <TiendasHistorias tiendas={tiendas} grupos={historias} />
         </section>
       )}
 
-      {/* Confianza */}
-      <section className="grid gap-3 md:grid-cols-3">
-        {[
-          { i: ShieldCheck, t: 'Compra protegida', d: 'Le pagás a Pasamanos. El vendedor cobra cuando recibís la prenda.' },
-          { i: Truck, t: 'Te lo llevamos', d: 'Moto Bolt o Uber Envíos si estás en el mismo departamento, o Multienvíos a todo el país: a tu casa o a una de sus 75 sucursales.' },
-          { i: Wallet, t: 'Vendé lo que no usás', d: 'Publicás en dos minutos desde el celular y cobrás por transferencia.' },
-        ].map(({ i: I, t, d }) => (
-          <div key={t} className="tarjeta flex gap-3 p-5">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
-              <I className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="font-bold text-violeta">{t}</p>
-              <p className="text-sm text-carbon-500">{d}</p>
-            </div>
-          </div>
-        ))}
+      {/* 12 · Outlet Pasamanos: banner + productos de outlet con su descuento real */}
+      <section className="space-y-4">
+        <BannerOutlet />
+        {outlet.length > 0 && <GrillaPrendas prendas={outlet} dosFilas conPorcentaje />}
       </section>
+
+      {/* 13 · Beneficios y confianza */}
+      <Confianza logueado={!!sesion.user} />
+
       {/* Visitantes sin cuenta: invitación fija a registrarse */}
       {!sesion.user && <FranjaRegistro />}
     </div>

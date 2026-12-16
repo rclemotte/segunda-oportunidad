@@ -143,3 +143,13 @@ export async function autorizarFinanciero(anunciante: string, p: Record<string, 
   refrescar();
   return { error: error?.message };
 }
+
+/** Cada cuántos segundos avanza solo el carrusel de la portada (0 = no avanza). */
+export async function guardarSegundosPortada(segundos: number) {
+  const { supabase } = await requerirAdmin();
+  const s = Math.round(Number(segundos));
+  if (!(s >= 0 && s <= 30)) return { error: 'Tiene que ser entre 0 y 30 segundos' };
+  const { error } = await supabase.from('ajustes').upsert({ clave: 'portada_segundos', valor: s });
+  revalidatePath('/');
+  return { error: error?.message };
+}

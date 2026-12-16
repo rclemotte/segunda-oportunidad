@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ShoppingBag, Tag } from 'lucide-react';
+import { Check, ShoppingBag, Tag, Zap } from 'lucide-react';
 import { siguienteEscalon, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { useTienda } from '@/components/TiendaProvider';
 import type { ItemCarrito } from '@/lib/tipos';
@@ -41,23 +41,37 @@ export function BotonComprar({
         {estado === 'reservada' ? 'Reservada por otra persona' : estado === 'vendida' ? 'Ya se vendió' : 'No disponible por ahora'}
       </button>
     );
-  } else if (yaEsta) {
-    contenido = (
-      <Link href="/carrito" className="btn-primario w-full">
-        <Check className="h-5 w-5" /> En tu carrito · Ir a pagar
-      </Link>
-    );
   } else {
+    // Rediseño 2.0: dos botones, agregar y seguir mirando, o comprar ahora (agrega y va al carrito)
     contenido = (
-      <button
-        className="btn-primario w-full"
-        onClick={() => {
-          agregar(prenda);
-          router.refresh();
-        }}
-      >
-        <ShoppingBag className="h-5 w-5" /> Agregar al carrito
-      </button>
+      <div className="flex gap-2">
+        {yaEsta ? (
+          <Link href="/carrito" className="btn-secundario h-12 flex-1 bg-white px-2 text-[14px]">
+            <Check className="h-5 w-5" /> En tu carrito
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="btn-secundario h-12 flex-1 bg-white px-2 text-[14px]"
+            onClick={() => {
+              agregar(prenda);
+              router.refresh();
+            }}
+          >
+            <ShoppingBag className="h-5 w-5" /> Agregar al carrito
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-primario h-12 flex-1 px-2 text-[14px]"
+          onClick={() => {
+            if (!yaEsta) agregar(prenda);
+            router.push('/carrito');
+          }}
+        >
+          <Zap className="h-5 w-5" /> Comprar ahora
+        </button>
+      </div>
     );
   }
 
@@ -94,9 +108,11 @@ export function BotonComprar({
         {aviso}
         {contenido}
       </div>
-      <div className="fixed inset-x-0 bottom-[92px] z-30 px-4 md:hidden">
-        {aviso}
-        {contenido}
+      {/* Celular: barra fija justo arriba del menú, sin taparlo */}
+      <div className="fixed inset-x-0 bottom-0 z-30 md:hidden">
+        <div className="px-4">{aviso}</div>
+        {/* El fondo blanco sigue por detrás del menú (que queda encima), así no se ve la página entre los dos */}
+        <div className="border-t border-violeta-100 bg-white px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-6px_20px_rgba(41,35,51,0.08)]">{contenido}</div>
       </div>
     </>
   );

@@ -21,7 +21,7 @@
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primario {
-    @apply btn bg-violeta text-white shadow-[0_4px_14px_rgba(116,66,200,0.28)] hover:bg-violeta-600;
+    @apply btn bg-violeta text-white shadow-[0_4px_14px_rgba(117,67,181,0.28)] hover:bg-violeta-600;
   }
   .btn-acento {
     @apply btn bg-lila text-violeta-700 hover:bg-lila-600;
@@ -43,7 +43,7 @@
     @apply inline-flex h-9 items-center gap-1.5 rounded-full border border-violeta-200 bg-white px-4 text-sm font-semibold text-carbon transition hover:border-violeta-300 hover:bg-violeta-50;
   }
   .chip-activo {
-    @apply border-violeta-500 bg-violeta-500 text-white hover:border-violeta-500 hover:bg-violeta-500;
+    @apply border-violeta bg-violeta text-white hover:border-violeta hover:bg-violeta;
   }
   /* Insignias tipo badge: -35%, Oferta, Nuevo, Outlet, Ahorrás 20% */
   .insignia {
