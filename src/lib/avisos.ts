@@ -35,14 +35,14 @@ export function htmlAviso(a: Aviso): string {
     )
     .join('');
   const boton = a.boton
-    ? `<a href="${esc(sitio() + a.boton.ruta)}" style="display:inline-block;margin-top:20px;background:#470A7F;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 22px;border-radius:14px">${esc(a.boton.texto)}</a>`
+    ? `<a href="${esc(sitio() + a.boton.ruta)}" style="display:inline-block;margin-top:20px;background:#6F1DBE;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 22px;border-radius:14px">${esc(a.boton.texto)}</a>`
     : '';
-  return `<!doctype html><html lang="es"><body style="margin:0;background:#F7F5F8;font-family:Manrope,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F5F8;padding:24px 12px"><tr><td align="center">
+  return `<!doctype html><html lang="es"><body style="margin:0;background:#FBF9FE;font-family:Manrope,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FBF9FE;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:24px;padding:28px">
 <tr><td><img src="${LOGO}" alt="Pasamanos" height="32" style="display:block;height:32px"></td></tr>
-<tr><td style="padding-top:18px"><span style="display:inline-block;background:#9DBB36;color:#470A7F;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px">AVISO PARA ADMINISTRACIÓN</span></td></tr>
-<tr><td style="padding-top:12px;color:#470A7F;font-size:22px;font-weight:800;line-height:1.25">${esc(a.titulo)}</td></tr>
+<tr><td style="padding-top:18px"><span style="display:inline-block;background:#C6F30F;color:#33076A;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px">AVISO PARA ADMINISTRACIÓN</span></td></tr>
+<tr><td style="padding-top:12px;color:#33076A;font-size:22px;font-weight:800;line-height:1.25">${esc(a.titulo)}</td></tr>
 <tr><td style="padding-top:12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${filas}</table>${boton}</td></tr>
 <tr><td style="padding-top:24px;color:#9a9a9a;font-size:11px">Te llega porque sos administrador de Pasamanos.</td></tr>
 </table></td></tr></table></body></html>`;

@@ -11,7 +11,7 @@ import { urlClic } from '@/lib/anunciosVistos';
 import { historiasVistas, type GrupoHistorias } from '@/lib/historias';
 import { VisorHistorias } from '@/components/historias/VisorHistorias';
 
-const ARO_NUEVO = 'bg-[conic-gradient(from_200deg,#7543B5,#A18AC1,#9DBB36,#7543B5)]';
+const ARO_NUEVO = 'bg-[conic-gradient(from_200deg,#6F1DBE,#A56BE0,#C6F30F,#6F1DBE)]';
 const ARO_VISTO = 'bg-carbon-300';
 const ARO_TIENDA = 'bg-lila-600';
 

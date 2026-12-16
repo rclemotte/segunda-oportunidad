@@ -13,7 +13,7 @@ const ITEMS = [
 ];
 
 /**
- * Menú inferior del celular (rediseño 2.0 de Ángel): fondo púrpura de marca, íconos y textos blancos,
+ * Menú inferior del celular (rediseño 2.0 de Ángel): fondo en degradado púrpura profundo, íconos y textos blancos,
  * bordes redondeados arriba, fijo abajo y el botón Vender lima más grande en el centro.
  * El `main` del layout deja lugar abajo (pb-28) para que nunca tape contenido.
  */
@@ -23,13 +23,13 @@ export function BarraInferior() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Menú principal">
-      <div className="mx-auto flex max-w-lg items-end justify-between rounded-t-[26px] bg-violeta px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_24px_rgba(74,40,120,0.22)]">
+      <div className="mx-auto flex max-w-lg items-end justify-between rounded-t-[26px] bg-degrade-barra px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_24px_rgba(51,7,106,0.28)]">
         {ITEMS.map(({ href, label, icono: Icono, central }) => {
           const activo = href === '/' ? ruta === '/' : ruta.startsWith(href);
           if (central) {
             return (
               <Link key={href} href={href} className="-mt-9 flex w-16 flex-col items-center gap-1">
-                <span className="grid h-[62px] w-[62px] place-items-center rounded-full bg-lima text-tinta shadow-[0_8px_20px_rgba(41,35,51,0.35)] ring-[5px] ring-violeta">
+                <span className="grid h-[62px] w-[62px] place-items-center rounded-full bg-lima text-violeta-800 shadow-[0_8px_20px_rgba(198,243,15,0.35)] ring-[5px] ring-[#4A1679]">
                   <Icono className="h-8 w-8" strokeWidth={2.8} />
                 </span>
                 <span className="text-[11px] font-bold text-white">{label}</span>

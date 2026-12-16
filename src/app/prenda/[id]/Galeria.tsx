@@ -27,7 +27,7 @@ export function Galeria({ fotos, titulo, acciones }: { fotos: string[]; titulo: 
             const el = e.currentTarget;
             setActual(Math.round(el.scrollLeft / el.clientWidth));
           }}
-          className="sin-scroll flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto rounded-[24px] bg-lavanda"
+          className="sin-scroll flex aspect-[7/5] snap-x md:aspect-[4/5] snap-mandatory overflow-x-auto rounded-[24px] bg-lavanda"
         >
           {fotos.map((f, i) => (
             <button key={f} type="button" onClick={() => setZoom(i)} className="h-full w-full shrink-0 snap-center cursor-zoom-in" aria-label={`Ampliar foto ${i + 1}`}>
@@ -35,10 +35,21 @@ export function Galeria({ fotos, titulo, acciones }: { fotos: string[]; titulo: 
             </button>
           ))}
         </div>
-        {acciones && <div className="absolute right-3 top-3 flex flex-col gap-2">{acciones}</div>}
-        <span className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-tinta/70 px-2.5 py-1 text-[12px] font-bold text-white">
-          <Expand className="h-3.5 w-3.5" /> {fotos.length > 1 ? `${actual + 1}/${fotos.length}` : 'Ampliar'}
-        </span>
+        {/* En el celular compartir y favorito van arriba, en la fila de volver (como en la referencia de Ángel) */}
+        {acciones && <div className="absolute right-3 top-3 hidden flex-col gap-2 md:flex">{acciones}</div>}
+        {fotos.length > 1 && (
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-tinta/60 px-2.5 py-1 text-[12px] font-bold text-white">
+            {actual + 1}/{fotos.length}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setZoom(actual)}
+          aria-label="Ver en pantalla completa"
+          className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-xl bg-white/90 text-tinta shadow-tarjeta"
+        >
+          <Expand className="h-[18px] w-[18px]" />
+        </button>
       </div>
       {fotos.length > 1 && (
         <div className="sin-scroll mt-3 flex gap-2 overflow-x-auto">
@@ -47,7 +58,7 @@ export function Galeria({ fotos, titulo, acciones }: { fotos: string[]; titulo: 
               key={f}
               type="button"
               onClick={() => irA(i)}
-              className={`h-[72px] w-[58px] shrink-0 overflow-hidden rounded-xl border-2 md:h-20 md:w-16 ${i === actual ? 'border-violeta' : 'border-transparent opacity-70'}`}
+              className={`aspect-square w-[19%] shrink-0 overflow-hidden rounded-xl border-2 md:w-20 ${i === actual ? 'border-violeta' : 'border-transparent'}`}
               aria-label={`Ver foto ${i + 1}`}
             >
               <img src={urlFoto(f)} alt="" className="h-full w-full object-cover" />

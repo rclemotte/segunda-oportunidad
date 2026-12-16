@@ -21,7 +21,7 @@
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primario {
-    @apply btn bg-violeta text-white shadow-[0_4px_14px_rgba(117,67,181,0.28)] hover:bg-violeta-600;
+    @apply btn bg-violeta text-white shadow-[0_4px_14px_rgba(111,29,190,0.30)] hover:bg-violeta-600;
   }
   .btn-acento {
     @apply btn bg-lila text-violeta-700 hover:bg-lila-600;

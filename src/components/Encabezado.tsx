@@ -87,7 +87,8 @@ export function Encabezado({
           </Link>
         </div>
       </div>
-      {conCategorias && ruta !== '/buscar' && (
+      {/* En la ficha del producto el celular no muestra el buscador (como en la referencia de Ángel): la foto queda más arriba */}
+      {conCategorias && ruta !== '/buscar' && !ruta.startsWith('/prenda/') && (
         <form onSubmit={buscar} className="contenedor pb-3 md:hidden">
           <label className="relative block">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-carbon-500" />

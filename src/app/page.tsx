@@ -70,6 +70,16 @@ export default async function Inicio() {
   // Ofertas flash: solo si hay alguna corriendo ahora (si no, la sección no aparece)
   const flash = recientes.filter((p) => precioConCampana(p).tipo === 'flash').slice(0, 10);
 
+  // Mayor descuento real del catálogo que se ve en la portada, para el banner "Hasta −X% OFF" (si es menor a 10%, no se muestra)
+  const descuentoMax = Math.max(
+    0,
+    ...[...recientes, ...outlet].map((p) => {
+      const c = precioConCampana(p);
+      const antes = c.antes ?? p.precio_original_gs ?? 0;
+      return antes > c.precio ? Math.floor((1 - c.precio / antes) * 100) : 0;
+    }),
+  );
+
   // Sugerencias: según talles e intereses; sin historial, destacadas y lo más nuevo
   const vistos = new Set(recientes.slice(0, 20).map((p) => p.id));
   const sugerencias = (paraVos.length >= 4 ? paraVos : [...paraVos, ...populares, ...recientes.filter((p) => !vistos.has(p.id))])
@@ -85,7 +95,7 @@ export default async function Inicio() {
     <div className="contenedor space-y-7 pt-3 md:space-y-9 md:pt-8">
       {/* 3 · Carrusel único de anuncios (slides de Pasamanos + Pasamanos Ads con "Patrocinado") */}
       <div className="space-y-3">
-        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} segundos={segundos} />
+        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} segundos={segundos} fotos={fotosCat} descuento={descuentoMax} />
         {/* 4 · Beneficios */}
         <FilaBeneficios />
       </div>
