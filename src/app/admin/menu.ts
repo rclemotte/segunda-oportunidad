@@ -197,6 +197,7 @@ export const MENU_ADMIN: Grupo[] = [
           { href: '/admin/historias?ver=todas', label: 'Últimos 30 días' },
         ],
       },
+      { label: 'Categorías del inicio', href: '/admin/categorias-inicio' },
       { label: 'Social', href: '/admin/social' },
       {
         label: 'Ads',

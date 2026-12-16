@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { urlFoto } from '@/lib/storage';
 import { IconoCategoria } from '@/components/IconoCategoria';
 
-const PRINCIPALES = [
+export const PRINCIPALES = [
   { slug: 'mujer', nombre: 'Mujer' },
   { slug: 'hombre', nombre: 'Hombre' },
   { slug: 'ninos', nombre: 'Niños' },
@@ -11,7 +11,7 @@ const PRINCIPALES = [
 ];
 
 /**
- * Cinco categorías principales con fotos reales del catálogo (consultarFotosCategorias).
+ * Cinco categorías principales: la foto que eligió el admin (0076) o, si no hay, una real del catálogo (consultarFotosCategorias).
  * Accesorios muestra un reloj y una cartera juntos. Sin foto, el ícono de la categoría.
  */
 export function CategoriasVisuales({ fotos }: { fotos: Record<string, string[]> }) {

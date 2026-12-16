@@ -298,11 +298,22 @@ export async function consultarFotosCategorias(): Promise<Record<string, string[
     una({ categoria: 'accesorios' }),
   ]);
   const lista = (...xs: (string | null)[]) => xs.filter((x): x is string => !!x);
-  return {
+  const automaticas: Record<string, string[]> = {
     mujer: lista(mujer),
     hombre: lista(hombre),
     ninos: lista(ninos),
     calzados: lista(calzados),
     accesorios: reloj && cartera ? [reloj, cartera] : lista(reloj ?? cartera ?? accesorio),
   };
+  // Las que eligió el admin (0076) ganan; sin la migración corrida, quedan las automáticas
+  const elegidas = await consultarCategoriasInicio();
+  return { ...automaticas, ...elegidas };
+}
+
+/** Fotos de categorías del inicio elegidas en Admin → Marketing → Categorías del inicio (0076). */
+export async function consultarCategoriasInicio(): Promise<Record<string, string[]>> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return {};
+  const { data, error } = await crearClienteServidor().from('categorias_inicio').select('slug, fotos');
+  if (error) return {};
+  return Object.fromEntries((data ?? []).filter((x) => x.fotos?.length).map((x) => [x.slug as string, x.fotos as string[]]));
 }
