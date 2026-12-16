@@ -64,6 +64,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
       clubMinPct: clubMin ? Number(clubMin) : undefined,
       anticipado,
       ciudad: sp.ciudad,
+      limite: 200,
     }),
     consultarMarcas(sp.categoria),
     modoParaVos ? consultarParaVos(prefs, 60) : Promise.resolve([]),
@@ -242,14 +243,18 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
         </div>
       )}
       <p className="mb-3 mt-5 text-sm text-carbon-500">
-        {modoParaVos && !organicas.length ? 'Todavía no hay prendas de tu talle e intereses.' : organicas.length === 1 ? '1 prenda' : `${organicas.length} prendas`}
+        {modoParaVos
+          ? `${organicas.length ? `${organicas.length} para vos` : 'Todavía no hay prendas de tu talle e intereses'} · ${organicas.length + resto.length} en total`
+          : organicas.length === 1
+            ? '1 prenda'
+            : `${organicas.length} prendas`}
       </p>
       {modoParaVos && !prendas.length && resto.length ? null : prendas.length ? (
         <GrillaPrendas prendas={prendas} />
       ) : (
         <Vacio icono={SearchX} titulo="No encontramos prendas" texto="Probá con otra búsqueda o sacá algún filtro." accion={{ href: '/buscar', label: 'Ver todo' }} />
       )}
-      {modoParaVos && organicas.length < 12 && resto.length > 0 && (
+      {modoParaVos && resto.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-extrabold text-tinta">Más prendas</h2>
           <GrillaPrendas prendas={resto} />
