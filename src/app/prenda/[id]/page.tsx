@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AlertCircle, BadgeCheck, CheckCircle2, Lock, MapPin, Receipt, ShieldCheck, Sparkles, Coins } from 'lucide-react';
-import { SelloClub } from '@/components/SelloClub';
+import { AlertCircle, CheckCircle2, Lock, Receipt, ShieldCheck, Sparkles, Coins, Truck } from 'lucide-react';
 import { hastaCorto, pts, textoBeneficio } from '@/lib/club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
@@ -24,6 +23,9 @@ import { ModuloMultiplica } from './ModuloMultiplica';
 import { BeneficiosBancarios } from './BeneficiosBancarios';
 import type { Beneficio } from '@/lib/financieras';
 import { GrillaPrendas, TarjetaPrenda } from '@/components/TarjetaPrenda';
+import { consultarIndicadores } from '@/lib/indicadores';
+import { TarjetaVendedor } from './TarjetaVendedor';
+import { CompartirPrenda } from './CompartirPrenda';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,11 +53,16 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
   // El admin ve un atajo para editar la publicación de cualquier vendedor
   const esAdmin = !!user && !esMia && (await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle()).data?.rol === 'admin';
   // Pasamanos Ads (0065): productos parecidos de otras tiendas, patrocinados
-  const [sugerencias, patro] = await Promise.all([
+  const [sugerencias, patro, indicadores, { data: tiendaVend }] = await Promise.all([
     consultarSugerencias(prenda),
     esMia
       ? Promise.resolve({ cada: 6, prendas: [] })
       : prendasPatrocinadas('ficha', { categoria: prenda.categoria, excluir: [prenda.id], excluir_vendedor: prenda.vendedor_id, limite: 5 }),
+    // Calificación, ventas y tiempo de respuesta reales (0073) y la foto de la tienda (0068)
+    consultarIndicadores([prenda.vendedor_id]),
+    prenda.vendedor_alias
+      ? supabase.from('tiendas').select('foto_perfil').eq('id', prenda.vendedor_id).maybeSingle()
+      : Promise.resolve({ data: null as { foto_perfil: string | null } | null }),
   ]);
   // Acceso anticipado Club (0044): mientras dure, solo la compran los socios
   const anticipada = prenda.estado === 'activa' && !!prenda.club_anticipado_hasta && new Date(prenda.club_anticipado_hasta).getTime() > Date.now();
@@ -112,6 +119,9 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
   }
   // Campaña de la tienda que corre ahora (0036): flash o liquidación
   const camp = precioConCampana(prenda);
+  // Precio a tachar y % que ahorra: el de la campaña o el precio original que cargó el vendedor
+  const tachado = camp.pct > 0 && camp.antes ? camp.antes : prenda.precio_original_gs && prenda.precio_original_gs > camp.precio ? prenda.precio_original_gs : null;
+  const ahorroPct = tachado ? Math.round((1 - camp.precio / tachado) * 100) : 0;
   const itemCarrito = {
     id: prenda.id,
     titulo: prenda.titulo,
@@ -126,7 +136,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
   const piezaAd = searchParams.ad && /^[0-9a-f-]{36}$/i.test(searchParams.ad) ? searchParams.ad : null;
 
   return (
-    <div className="contenedor pt-4 md:pt-8">
+    <div className="contenedor pb-32 pt-4 md:pb-0 md:pt-8">
       {piezaAd && (
         <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-lila/50 px-3 py-2 text-[13px]">
           <span className="flex items-center gap-2"><Patrocinado /> Llegaste desde un anuncio</span>
@@ -138,8 +148,16 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
       </div>
       <div className="grid gap-6 md:grid-cols-2 md:gap-10">
         <div className="relative">
-          <Galeria fotos={prenda.fotos} titulo={prenda.titulo} />
-          <BotonFavorito id={prenda.id} className="absolute right-3 top-3 h-10 w-10" />
+          <Galeria
+            fotos={prenda.fotos}
+            titulo={prenda.titulo}
+            acciones={
+              <>
+                <BotonFavorito id={prenda.id} className="h-10 w-10" />
+                <CompartirPrenda titulo={prenda.titulo} precio={gs(camp.precio)} />
+              </>
+            }
+          />
         </div>
 
         <div className="space-y-4">
@@ -152,19 +170,21 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
           </div>
           <div>
             <h1 className="text-2xl font-extrabold leading-tight text-carbon md:text-3xl">{prenda.titulo}</h1>
-            <p className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-extrabold text-violeta">{gs(camp.precio)}</span>
-              {camp.pct > 0 && camp.antes ? (
-                <>
-                  <span className="text-sm text-carbon-300 line-through">{gs(camp.antes)}</span>
-                  <span className="rounded-full bg-violeta px-2 py-0.5 text-[12px] font-bold text-lila">
-                    {camp.tipo ? `${NOMBRE_CAMPANA[camp.tipo]} ` : ''}−{camp.pct}%
-                  </span>
-                </>
-              ) : prenda.precio_original_gs && prenda.precio_original_gs > prenda.precio_gs && (
-                <span className="text-sm text-carbon-300 line-through">{gs(prenda.precio_original_gs)}{prenda.origen && prenda.origen !== 'segunda_mano' ? '' : ' nuevo'}</span>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="text-[28px] font-extrabold leading-none text-violeta">{gs(camp.precio)}</span>
+              {tachado && <span className="text-[15px] text-carbon-300 line-through">{gs(tachado)}</span>}
+              {ahorroPct > 0 && (
+                <span className="rounded-full bg-lima px-2.5 py-1 text-[12px] font-extrabold text-tinta">
+                  {camp.tipo ? `${NOMBRE_CAMPANA[camp.tipo]} · ` : ''}Ahorrás {ahorroPct}%
+                </span>
               )}
-            </p>
+            </div>
+            {tachado && tachado > camp.precio && (
+              <p className="mt-1 text-[13px] font-semibold text-ok">
+                Te ahorrás {gs(tachado - camp.precio)}
+                {!camp.antes && (!prenda.origen || prenda.origen === 'segunda_mano') ? ' frente al precio nuevo' : ''}
+              </p>
+            )}
           </div>
 
           {camp.tipo === 'flash' && camp.hasta && prenda.estado === 'activa' && <CuentaRegresiva hasta={camp.hasta} />}
@@ -204,15 +224,29 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
 
           <div>
             <p className="etiqueta-campo">Talle</p>
-            <div className="flex items-center gap-2">
-              <span className="grid h-10 min-w-10 place-items-center rounded-full bg-violeta px-3 text-sm font-bold text-white">{prenda.talle}</span>
-              <span className="text-[12px] text-carbon-500">
-                {(prenda.stock ?? 1) > 1 ? `${prenda.stock} disponibles` : 'Única prenda'}
-              </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="grid h-11 min-w-11 place-items-center rounded-2xl border-2 border-violeta bg-violeta-50 px-3 text-[15px] font-extrabold text-violeta">{prenda.talle}</span>
+              {prenda.estado === 'activa' && (prenda.stock ?? 1) <= 1 ? (
+                <span className="rounded-full bg-lima/25 px-3 py-1.5 text-[12px] font-extrabold text-tinta">¡Última unidad!</span>
+              ) : prenda.estado === 'activa' ? (
+                <span className="text-[12px] text-carbon-500">{prenda.stock} disponibles</span>
+              ) : null}
             </div>
           </div>
 
+          <TarjetaVendedor
+            alias={prenda.vendedor_alias}
+            foto={tiendaVend?.foto_perfil}
+            ciudad={prenda.vendedor_ciudad}
+            verificado={prenda.vendedor_verificado}
+            club={prenda.tienda_club}
+            url={urlVendedor}
+            ind={indicadores[prenda.vendedor_id]}
+          />
+
           <dl className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
+            <div className="pb-1 pt-3.5 font-extrabold text-tinta">Detalles del producto</div>
+            <Fila k="Condición" v={nombreEstadoPrenda(prenda.estado_prenda)} />
             <Fila k="Categoría" v={nombreCategoria(prenda.categoria)} />
             {prenda.categoria === 'calzados' && prenda.genero && <Fila k="Para" v={nombreGenero(prenda.genero)} />}
             {prenda.tipo && (
@@ -236,42 +270,25 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
               />
             )}
             {prenda.color && <Fila k="Color" v={prenda.color} />}
-            <Fila
-              k="Vendido por"
-              v={
-                <span className="inline-flex items-center gap-1">
-                  {prenda.vendedor_alias ? (
-                    <Link href={`/tienda/${prenda.vendedor_slug || prenda.vendedor_id}`} className="font-bold text-violeta underline-offset-2 hover:underline">
-                      {prenda.vendedor_alias}
-                    </Link>
-                  ) : (
-                    NOMBRE_TIENDA_OCULTO
-                  )}
-                  {prenda.vendedor_verificado && <BadgeCheck className="h-4 w-4 text-ok" aria-label="Vendedor verificado" />}
-                  {prenda.tienda_club && <SelloClub chico />}
-                </span>
-              }
-            />
-            <Fila
-              k="Despacha desde"
-              v={
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {prenda.vendedor_ciudad}
-                </span>
-              }
-            />
           </dl>
 
           <Detalles detalles={prenda.detalles ?? []} nota={prenda.detalles_nota ?? ''} />
 
           {prenda.descripcion && <p className="whitespace-pre-line text-[15px] leading-relaxed text-carbon">{prenda.descripcion}</p>}
 
-          <div className="flex items-start gap-3 rounded-2xl bg-lavanda p-4 text-violeta">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
-            <p className="text-[13px] font-medium">
-              <b>Compra protegida:</b> tu pago queda guardado hasta que recibís la prenda. Nunca le pagás directo al vendedor.
-            </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-lavanda p-4 text-violeta">
+              <ShieldCheck className="h-6 w-6" />
+              <p className="mt-2 text-[14px] font-extrabold">Compra protegida</p>
+              <p className="mt-0.5 text-[12px] text-violeta-700">Tu pago queda guardado hasta que recibís el producto. Nunca le pagás directo al vendedor.</p>
+            </div>
+            <div className="rounded-2xl bg-lavanda p-4 text-violeta">
+              <Truck className="h-6 w-6" />
+              <p className="mt-2 text-[14px] font-extrabold">Envíos a todo el país</p>
+              <p className="mt-0.5 text-[12px] text-violeta-700">
+                Sale desde {prenda.vendedor_ciudad || 'Paraguay'}. Elegís delivery, encomienda o retiro en sucursal al pagar.
+              </p>
+            </div>
           </div>
 
           {!esMia && prenda.estado === 'activa' && tieneDescuento(escalones) && (
@@ -330,7 +347,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
       </div>
 
       {sugerencias.length > 0 && (
-        <section className={patro.prendas.length ? 'mt-10' : 'mb-20 mt-10 md:mb-0'}>
+        <section className={patro.prendas.length ? 'mt-10' : 'mb-16 mt-10 md:mb-0'}>
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-extrabold text-carbon">
               Más de {prenda.vendedor_alias ?? 'este vendedor'}
@@ -352,7 +369,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
       )}
 
       {patro.prendas.length > 0 && (
-        <section className="mb-20 mt-10 md:mb-0">
+        <section className="mb-16 mt-10 md:mb-0">
           <div className="mb-3 flex items-center gap-2">
             <h2 className="text-lg font-extrabold text-carbon">También te puede gustar</h2>
             <Patrocinado />
