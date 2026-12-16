@@ -1,27 +1,20 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
+import { HojaCompartir } from '@/components/social/HojaCompartir';
 
-export function Compartir({ titulo }: { titulo: string }) {
-  const [copiado, setCopiado] = useState(false);
-  async function compartir() {
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: titulo, text: `Mirá ${titulo} en Pasamanos`, url });
-        return;
-      } catch {
-        return;
-      }
-    }
-    await navigator.clipboard.writeText(url);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
-  }
+/** Compartir la tienda con un enlace que mide clics, carritos y compras (Pasamanos Social, 0075) */
+export function Compartir({ titulo, vendedorId }: { titulo: string; vendedorId: string }) {
   return (
-    <button type="button" onClick={compartir} className="btn h-11 w-full border border-violeta/30 font-bold text-violeta hover:bg-lavanda/50">
-      {copiado ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />} {copiado ? 'Link copiado' : 'Compartir'}
-    </button>
+    <HojaCompartir
+      vendedorId={vendedorId}
+      titulo={titulo}
+      texto={`Mirá la tienda ${titulo} en Pasamanos:`}
+      boton={(abrir) => (
+        <button type="button" onClick={abrir} className="btn h-11 w-full border border-violeta/30 font-bold text-violeta hover:bg-lavanda/50">
+          <Share2 className="h-4 w-4" /> Compartir
+        </button>
+      )}
+    />
   );
 }

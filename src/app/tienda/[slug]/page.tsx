@@ -168,7 +168,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
             ) : (
               <BotonSeguir vendedorId={tienda.id} siguiendo={!!sigo} usuarioId={yo.user?.id ?? null} volver={`/tienda/${tienda.slug || tienda.id}`} />
             )}
-            <Compartir titulo={tienda.alias} />
+            <Compartir titulo={tienda.alias} vendedorId={tienda.id} />
           </div>
           {tienda.descripcion && <p className="mt-3 whitespace-pre-line text-sm text-carbon">{tienda.descripcion}</p>}
           {(historias.length > 0 || esMiTienda) && (

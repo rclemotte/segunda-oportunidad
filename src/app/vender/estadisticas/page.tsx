@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { CircleDashed, Eye, Heart, Package, ShoppingBag, Store, TrendingUp, Users, Wallet } from 'lucide-react';
+import { CircleDashed, Share2, Eye, Heart, Package, ShoppingBag, Store, TrendingUp, Users, Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { Titulo } from '@/components/ui/Titulo';
 import { Aviso } from '@/components/ui/Aviso';
 import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
+import { TablaSocial, type FilaSocial } from '@/components/social/TablaSocial';
 import { consultarIndicadores, textoEstrellas, textoRespuesta } from '@/lib/indicadores';
 
 export const dynamic = 'force-dynamic';
@@ -51,7 +52,12 @@ export default async function EstadisticasTienda({ searchParams }: { searchParam
   const { data: v } = await supabase.from('vendedores').select('perfil_id, alias, slug').eq('perfil_id', user.id).maybeSingle();
   if (!v) redirect('/vender');
   const dias = PERIODOS.find((p) => String(p) === searchParams.dias) ?? 30;
-  const [{ data, error }, indicadores] = await Promise.all([supabase.rpc('panel_tienda', { p_dias: dias }), consultarIndicadores([user.id])]);
+  const [{ data, error }, indicadores, { data: social, error: errSocial }] = await Promise.all([
+    supabase.rpc('panel_tienda', { p_dias: dias }),
+    consultarIndicadores([user.id]),
+    // Pasamanos Social (0075): lo que vendieron los enlaces compartidos
+    supabase.rpc('social_resumen', { p_dias: dias }),
+  ]);
   const ind = indicadores[user.id];
 
   if (error) {
@@ -128,6 +134,18 @@ export default async function EstadisticasTienda({ searchParams }: { searchParam
         </div>
         <Link href="/vender/historias" className="btn-secundario mt-3 h-10 w-full text-[13px]">Mis historias</Link>
       </section>
+
+      {!errSocial && (
+        <section className="tarjeta mt-4 p-4">
+          <h2 className="mb-1 flex items-center gap-1.5 font-extrabold text-tinta">
+            <Share2 className="h-5 w-5 text-violeta" /> Pasamanos Social
+          </h2>
+          <p className="mb-3 text-[12px] text-carbon-500">
+            Lo que generaron los links de tus productos y tu tienda compartidos en Instagram, WhatsApp y otras redes (los tuyos y los de tus clientes).
+          </p>
+          <TablaSocial filas={(social ?? []) as FilaSocial[]} />
+        </section>
+      )}
 
       <section className="tarjeta mt-4 p-4">
         <h2 className="mb-3 font-extrabold text-tinta">Lo más visto</h2>

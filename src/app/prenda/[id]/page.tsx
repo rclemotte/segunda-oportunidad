@@ -156,7 +156,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
             acciones={
               <>
                 <BotonFavorito id={prenda.id} className="h-10 w-10" />
-                <CompartirPrenda titulo={prenda.titulo} precio={gs(camp.precio)} />
+                <CompartirPrenda titulo={prenda.titulo} precio={gs(camp.precio)} prendaId={prenda.id} vendedorId={prenda.vendedor_id} />
               </>
             }
           />
