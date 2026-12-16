@@ -20,6 +20,7 @@ import { FilaBeneficios } from '@/components/ui/FilaBeneficios';
 import { CategoriasVisuales } from '@/components/inicio/CategoriasVisuales';
 import { ProductosRecientes } from '@/components/inicio/ProductosRecientes';
 import { TiendasHistorias } from '@/components/inicio/TiendasHistorias';
+import { consultarHistorias } from '@/lib/consultasHistorias';
 import { BannerClub, BannerOutlet } from '@/components/inicio/Banners';
 import { Confianza } from '@/components/inicio/Confianza';
 import { TituloSeccion } from '@/components/inicio/Seccion';
@@ -50,7 +51,7 @@ export default async function Inicio() {
   const conPrefs = tienePreferencias(prefs);
   // Pasamanos Ads (0065): banner principal, productos patrocinados y tiendas destacadas pagas
   const ctxAds = { departamento: sesion.perfil?.departamento || undefined };
-  const [recientes, outlet, fotosCat, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos] = await Promise.all([
+  const [recientes, outlet, fotosCat, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias] = await Promise.all([
     consultarCatalogo({ limite: 80 }),
     consultarCatalogo({ origen: 'outlet', limite: 10 }),
     consultarFotosCategorias(),
@@ -62,6 +63,7 @@ export default async function Inicio() {
     prendasPatrocinadas('producto', { ...ctxAds, limite: 2 }),
     tiendasPatrocinadas(ctxAds),
     segundosCarrusel(),
+    consultarHistorias(),
   ]);
   const conAnuncios = intercalar(recientes, patro.prendas, patro.cada);
 
@@ -130,16 +132,16 @@ export default async function Inicio() {
         </Link>
       )}
 
-      {/* 11 · Tiendas destacadas en formato historias */}
-      {tiendas.length > 0 && (
+      {/* 11 · Historias de tiendas (24 h, 0072) y tiendas destacadas en el mismo formato */}
+      {(tiendas.length > 0 || historias.length > 0) && (
         <section>
           <TituloSeccion
             icono={Store}
-            titulo={tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas'}
+            titulo={historias.length ? 'Historias de nuestras tiendas' : tiendasCiudad.length ? `Tiendas de ${ciudad}` : 'Tiendas destacadas'}
             href="/tiendas"
             accion="Ver todas"
           />
-          <TiendasHistorias tiendas={tiendas} />
+          <TiendasHistorias tiendas={tiendas} grupos={historias} />
         </section>
       )}
 

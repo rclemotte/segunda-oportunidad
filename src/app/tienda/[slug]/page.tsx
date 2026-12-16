@@ -1,9 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpDown, BadgeCheck, Camera, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, BadgeCheck, Camera, CirclePlus, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Store, Tag, Truck } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
 import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
-import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { leerEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { consultarTiendasClub, consultarCatalogo } from '@/lib/consultas';
 import type { Tienda } from '@/lib/tipos';
@@ -14,6 +14,12 @@ import { urlFoto } from '@/lib/storage';
 import { Compartir } from './Compartir';
 import { Vacio } from '@/components/ui/Vacio';
 import { AvatarTienda } from '@/components/AvatarTienda';
+import { TiendasHistorias } from '@/components/inicio/TiendasHistorias';
+import { consultarHistorias } from '@/lib/consultasHistorias';
+import { porCategoria } from '@/lib/historias';
+import { consultarIndicadores, textoEstrellas } from '@/lib/indicadores';
+import { BotonSeguir } from '@/components/tienda/BotonSeguir';
+import { ContarVista } from '@/components/ContarVista';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,10 +52,21 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
   const orden = searchParams.orden === 'menor' || searchParams.orden === 'mayor' ? searchParams.orden : undefined;
   const todas = await consultarCatalogo({ vendedor: tienda.id, limite: 200, orden });
   const supabase = crearClienteServidor();
-  const [{ data: desc }, { data: yo }] = await Promise.all([
+  const [{ data: desc }, { data: yo }, gruposHistorias, indicadores, { data: segs }] = await Promise.all([
     supabase.rpc('descuentos_cantidad', { p_vendedores: [tienda.id] }),
     supabase.auth.getUser(),
+    consultarHistorias({ vendedor: tienda.id }),
+    // Calificación y ventas reales (0073) y seguidores (0074); sin las migraciones no aparecen
+    consultarIndicadores([tienda.id]),
+    supabase.rpc('tienda_seguidores_cuenta', { p_vendedores: [tienda.id] }),
   ]);
+  const ind = indicadores[tienda.id];
+  const seguidores = ((segs ?? []) as { seguidores: number }[])[0]?.seguidores ?? null;
+  const { data: sigo } = yo.user && yo.user.id !== tienda.id
+    ? await supabase.from('tienda_seguidores').select('vendedor_id').eq('vendedor_id', tienda.id).eq('usuario_id', yo.user.id).maybeSingle()
+    : { data: null };
+  // Historias de las últimas 24 h (0072), un círculo por categoría: Novedades, Ofertas, Calzados…
+  const historias = gruposHistorias[0] ? porCategoria(gruposHistorias[0]) : [];
   // El vendedor, en su propia tienda, ve el atajo para cambiar la portada y la foto
   const esMiTienda = yo.user?.id === tienda.id;
   const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
@@ -82,6 +99,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
 
   return (
     <div className="contenedor max-w-5xl pb-6 pt-3 md:pt-6">
+      {!esMiTienda && <ContarVista vendedor={tienda.id} />}
       <Link href="/tiendas" className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-violeta">
         <ArrowLeft className="h-4 w-4" /> Tiendas
       </Link>
@@ -107,33 +125,62 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
           )}
         </div>
         <div className="relative px-4 pb-5 md:px-6">
-          <AvatarTienda
-            alias={tienda.alias}
-            foto={tienda.foto_perfil}
-            className="absolute -top-10 left-4 h-20 w-20 rounded-full border-4 border-white bg-lila text-3xl text-violeta shadow-tarjeta md:left-6 md:h-24 md:w-24"
-          />
+          {tienda.foto_perfil ? (
+            <AvatarTienda
+              alias={tienda.alias}
+              foto={tienda.foto_perfil}
+              className="absolute -top-10 left-4 h-20 w-20 rounded-full border-4 border-white bg-lila shadow-tarjeta md:left-6 md:h-24 md:w-24"
+            />
+          ) : (
+            // Sin logo: un ícono de tienda (no la inicial, que en tiendas como "25 Store" parecía un número)
+            <span className="absolute -top-10 left-4 grid h-20 w-20 place-items-center rounded-full border-4 border-white bg-violeta text-white shadow-tarjeta md:left-6 md:h-24 md:w-24">
+              <Store className="h-9 w-9" />
+            </span>
+          )}
           <div className="pl-24 pt-2 md:pl-28">
             <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta md:text-2xl">
               <span className="truncate">{tienda.alias}</span>
               {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 text-ok" aria-label="Vendedor verificado" />}
               {tienda.club && <SelloClub />}
             </h1>
-            <p className="flex items-center gap-1 text-[13px] text-carbon-500">
-              <MapPin className="h-3.5 w-3.5" /> {tienda.ciudad}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-carbon-500">
+              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {tienda.ciudad}</span>
+              {ind && ind.estrellas != null && ind.resenas > 0 && (
+                <span className="inline-flex items-center gap-1">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  <b className="text-tinta">{textoEstrellas(ind.estrellas)}</b> ({ind.resenas})
+                </span>
+              )}
+              {ind && ind.ventas > 0 && <span>{ind.ventas} {ind.ventas === 1 ? 'venta' : 'ventas'}</span>}
             </p>
           </div>
-          <div className="mt-3 flex divide-x divide-carbon/10 rounded-2xl bg-lavanda/50 py-2 text-center text-[13px]">
-            <p className="flex-1"><b className="text-violeta">{tienda.prendas_activas}</b> productos</p>
-            <p className="flex-1"><b className="text-violeta">{enOferta.length}</b> en oferta</p>
-            <p className="flex-1">desde <b className="text-violeta">{fecha(tienda.creado_en).replace(/^\d+ /, '')}</b></p>
+          <div className="mt-3 flex divide-x divide-carbon/10 rounded-2xl bg-lavanda/50 py-2.5 text-center text-[11px] leading-tight text-carbon-500">
+            <p className="flex-1"><b className="block text-[16px] text-violeta">{tienda.prendas_activas}</b>productos</p>
+            <p className="flex-1"><b className="block text-[16px] text-violeta">{enOferta.length}</b>en oferta</p>
+            {seguidores !== null && <p className="flex-1"><b className="block text-[16px] text-violeta">{seguidores}</b>{seguidores === 1 ? 'seguidor' : 'seguidores'}</p>}
+            <p className="flex-1"><b className="block text-[16px] capitalize text-violeta">{fecha(tienda.creado_en).replace(/^\d+ /, '')}</b>en Pasamanos</p>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Link href={url({ ver: 'productos', tipo: undefined })} className="btn-primario h-11">
-              <ShoppingBag className="h-4 w-4" /> Productos
-            </Link>
-            <Compartir titulo={tienda.alias} />
+            {esMiTienda || seguidores === null ? (
+              <Link href={url({ ver: 'productos', tipo: undefined })} className="btn-primario h-11">
+                <ShoppingBag className="h-4 w-4" /> Productos
+              </Link>
+            ) : (
+              <BotonSeguir vendedorId={tienda.id} siguiendo={!!sigo} usuarioId={yo.user?.id ?? null} volver={`/tienda/${tienda.slug || tienda.id}`} />
+            )}
+            <Compartir titulo={tienda.alias} vendedorId={tienda.id} />
           </div>
           {tienda.descripcion && <p className="mt-3 whitespace-pre-line text-sm text-carbon">{tienda.descripcion}</p>}
+          {(historias.length > 0 || esMiTienda) && (
+            <div className="mt-4">
+              <TiendasHistorias grupos={historias} />
+              {esMiTienda && (
+                <Link href="/vender/historias" className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold text-violeta">
+                  <CirclePlus className="h-4 w-4" /> {historias.length ? 'Subir otra historia' : 'Subí tu primera historia: se ve 24 horas en el inicio'}
+                </Link>
+              )}
+            </div>
+          )}
           <div className="sin-scroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
             {insignias.map(({ i: I, t }) => (
               <span key={t} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lavanda/60 px-3 py-2 text-[12px] font-semibold text-violeta">
@@ -164,16 +211,31 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
         </Link>
       )}
 
-      {/* Promo de la tienda */}
+      {/* Promo de la tienda: LLEVÁ MÁS Y PAGÁ MENOS, con los % reales de su Pasamanos Multiplica */}
       {conDescuento && (
-        <section className="mt-4 flex items-center gap-3 rounded-3xl bg-lila p-4 text-violeta">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
-            <Tag className="h-6 w-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-bold uppercase tracking-wide">Promo de la tienda</p>
-            <p className="font-extrabold">Llevá más y pagá menos</p>
-            <p className="text-[13px]">{textoEscalones(escalones!)} · un solo envío</p>
+        <section className="mt-4 overflow-hidden rounded-3xl bg-degrade-violeta p-4 text-white">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-lima text-tinta">
+              <Tag className="h-6 w-6" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[17px] font-extrabold uppercase leading-tight tracking-wide">Llevá más y pagá menos</p>
+              <p className="text-[12px] text-white/75">En esta tienda, con un solo envío. Se aplica solo en el carrito.</p>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            {[
+              ['2ª prenda', escalones!.pct_2],
+              ['3ª prenda', escalones!.pct_3],
+              ['4ª y más', escalones!.pct_4 ?? 0],
+            ]
+              .filter(([, pct]) => Number(pct) > 0)
+              .map(([t, pct]) => (
+                <div key={t as string} className="rounded-2xl bg-white/10 px-2 py-2">
+                  <p className="text-[20px] font-extrabold leading-none text-lima">−{pct}%</p>
+                  <p className="mt-1 text-[11px] font-semibold text-white/85">{t}</p>
+                </div>
+              ))}
           </div>
         </section>
       )}

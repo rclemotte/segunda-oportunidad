@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
 import { gs } from '@/lib/format';
@@ -43,6 +44,10 @@ export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: strin
     ...(d.usarPuntos ? { p_usar_puntos: true } : {}),
   });
   if (error) return { ok: false, error: error.message };
+
+  // Pasamanos Social (0075): si llegó por un enlace compartido, se atribuye lo que compró de esa tienda
+  const ref = cookies().get('pm_ref')?.value;
+  if (ref && /^[a-zA-Z0-9]{8}$/.test(ref)) await supabase.rpc('enlace_compra', { p_codigo: ref, p_compra: data as string }).then(() => {}, () => {});
 
   // Guarda nombre y celular en el perfil para la próxima compra
   await supabase.from('perfiles').update({ nombre: d.nombre.trim(), telefono: d.telefono.trim() }).eq('id', user.id);
