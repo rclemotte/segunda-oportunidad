@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpDown, BadgeCheck, Camera, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, BadgeCheck, Camera, CirclePlus, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Tag, Truck } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
 import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
 import { leerEscalones, textoEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
@@ -14,6 +14,9 @@ import { urlFoto } from '@/lib/storage';
 import { Compartir } from './Compartir';
 import { Vacio } from '@/components/ui/Vacio';
 import { AvatarTienda } from '@/components/AvatarTienda';
+import { TiendasHistorias } from '@/components/inicio/TiendasHistorias';
+import { consultarHistorias } from '@/lib/consultasHistorias';
+import { porCategoria } from '@/lib/historias';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,10 +49,13 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
   const orden = searchParams.orden === 'menor' || searchParams.orden === 'mayor' ? searchParams.orden : undefined;
   const todas = await consultarCatalogo({ vendedor: tienda.id, limite: 200, orden });
   const supabase = crearClienteServidor();
-  const [{ data: desc }, { data: yo }] = await Promise.all([
+  const [{ data: desc }, { data: yo }, gruposHistorias] = await Promise.all([
     supabase.rpc('descuentos_cantidad', { p_vendedores: [tienda.id] }),
     supabase.auth.getUser(),
+    consultarHistorias({ vendedor: tienda.id }),
   ]);
+  // Historias de las últimas 24 h (0072), un círculo por categoría: Novedades, Ofertas, Calzados…
+  const historias = gruposHistorias[0] ? porCategoria(gruposHistorias[0]) : [];
   // El vendedor, en su propia tienda, ve el atajo para cambiar la portada y la foto
   const esMiTienda = yo.user?.id === tienda.id;
   const escalones = ((desc ?? []) as Escalones[]).map(leerEscalones)[0];
@@ -134,6 +140,16 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
             <Compartir titulo={tienda.alias} />
           </div>
           {tienda.descripcion && <p className="mt-3 whitespace-pre-line text-sm text-carbon">{tienda.descripcion}</p>}
+          {(historias.length > 0 || esMiTienda) && (
+            <div className="mt-4">
+              <TiendasHistorias grupos={historias} />
+              {esMiTienda && (
+                <Link href="/vender/historias" className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold text-violeta">
+                  <CirclePlus className="h-4 w-4" /> {historias.length ? 'Subir otra historia' : 'Subí tu primera historia: se ve 24 horas en el inicio'}
+                </Link>
+              )}
+            </div>
+          )}
           <div className="sin-scroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
             {insignias.map(({ i: I, t }) => (
               <span key={t} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lavanda/60 px-3 py-2 text-[12px] font-semibold text-violeta">
