@@ -6,28 +6,33 @@ import { Heart, Home, Plus, Search, User } from 'lucide-react';
 
 const ITEMS = [
   { href: '/', label: 'Inicio', icono: Home },
-  { href: '/buscar', label: 'Buscar', icono: Search },
+  { href: '/buscar', label: 'Explorar', icono: Search },
   { href: '/vender/publicar', label: 'Vender', icono: Plus, central: true },
   { href: '/favoritos', label: 'Favoritos', icono: Heart },
   { href: '/cuenta', label: 'Mi perfil', icono: User },
 ];
 
+/**
+ * Menú inferior del celular (rediseño 2.0 de Ángel): fondo púrpura de marca, íconos y textos blancos,
+ * bordes redondeados arriba, fijo abajo y el botón Vender lima más grande en el centro.
+ * El `main` del layout deja lugar abajo (pb-28) para que nunca tape contenido.
+ */
 export function BarraInferior() {
   const ruta = usePathname();
   if (ruta.startsWith('/admin') || ruta.startsWith('/logistica') || ruta.startsWith('/transportadora') || ruta.startsWith('/checkout')) return null;
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-40 md:hidden">
-      <div className="mx-auto flex max-w-md items-end justify-between rounded-3xl bg-white px-2 pb-2 pt-1.5 shadow-[0_8px_30px_rgba(71,10,127,0.18)]">
+    <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Menú principal">
+      <div className="mx-auto flex max-w-lg items-end justify-between rounded-t-[26px] bg-violeta px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_24px_rgba(74,40,120,0.22)]">
         {ITEMS.map(({ href, label, icono: Icono, central }) => {
           const activo = href === '/' ? ruta === '/' : ruta.startsWith(href);
           if (central) {
             return (
-              <Link key={href} href={href} className="-mt-6 flex flex-col items-center gap-1">
-                <span className="grid h-14 w-14 place-items-center rounded-full bg-lima text-violeta-700 shadow-[0_6px_16px_rgba(71,10,127,0.25)] ring-4 ring-white">
-                  <Icono className="h-7 w-7" strokeWidth={2.6} />
+              <Link key={href} href={href} className="-mt-9 flex w-16 flex-col items-center gap-1">
+                <span className="grid h-[62px] w-[62px] place-items-center rounded-full bg-lima text-tinta shadow-[0_8px_20px_rgba(41,35,51,0.35)] ring-[5px] ring-violeta">
+                  <Icono className="h-8 w-8" strokeWidth={2.8} />
                 </span>
-                <span className="text-[11px] font-bold text-violeta">{label}</span>
+                <span className="text-[11px] font-bold text-white">{label}</span>
               </Link>
             );
           }
@@ -35,12 +40,13 @@ export function BarraInferior() {
             <Link
               key={href}
               href={href}
-              className={`flex w-14 flex-col items-center gap-1 rounded-2xl py-1.5 ${activo ? 'text-violeta' : 'text-carbon-300'}`}
+              aria-current={activo ? 'page' : undefined}
+              className={`flex w-14 flex-col items-center gap-0.5 py-1 ${activo ? 'text-white' : 'text-white/75'}`}
             >
-              <span className={`grid h-8 w-10 place-items-center rounded-xl ${activo ? 'bg-lavanda' : ''}`}>
-                <Icono className="h-[22px] w-[22px]" strokeWidth={activo ? 2.4 : 2} />
+              <span className={`grid h-8 w-11 place-items-center rounded-xl ${activo ? 'bg-white/20' : ''}`}>
+                <Icono className="h-[22px] w-[22px]" strokeWidth={activo ? 2.5 : 2} fill={activo && href === '/' ? 'currentColor' : 'none'} />
               </span>
-              <span className="text-[11px] font-semibold">{label}</span>
+              <span className={`text-[11px] ${activo ? 'font-bold' : 'font-semibold'}`}>{label}</span>
             </Link>
           );
         })}

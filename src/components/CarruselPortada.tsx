@@ -36,7 +36,7 @@ function propios(logueado: boolean): Propio[] {
       texto: 'Registrarte es gratis. Publicás en 2 minutos y cobrás cuando el comprador recibe.',
       boton: logueado ? { texto: 'Explorar', href: '/buscar' } : { texto: 'Registrate gratis', href: '/registro' },
       segundo: logueado ? { texto: 'Vender', href: '/vender' } : { texto: 'Ver productos', href: '/buscar' },
-      fondo: 'bg-[linear-gradient(115deg,#A677F9_0%,#7442C8_50%,#5E2DAF_100%)]',
+      fondo: 'bg-[linear-gradient(115deg,#8458C2_0%,#7543B5_50%,#5F3497_100%)]',
     },
     {
       id: 'vender',
@@ -48,7 +48,7 @@ function propios(logueado: boolean): Propio[] {
       texto: 'Publicás en 2 minutos desde el celular y cobrás por transferencia.',
       boton: { texto: 'Empezar a vender', href: logueado ? '/vender' : '/registro' },
       icono: <Store className="h-14 w-14 md:h-24 md:w-24" />,
-      fondo: 'bg-[linear-gradient(115deg,#8F5FD6_0%,#5E2DAF_55%,#470A7F_100%)]',
+      fondo: 'bg-[linear-gradient(115deg,#7543B5_0%,#5F3497_55%,#4A2878_100%)]',
     },
     {
       id: 'combo',
@@ -60,7 +60,7 @@ function propios(logueado: boolean): Propio[] {
       texto: 'Descuentos por combo en la 2ª y 3ª prenda de la misma tienda, con un solo envío.',
       boton: { texto: 'Ver productos', href: '/buscar' },
       icono: <Percent className="h-14 w-14 md:h-24 md:w-24" />,
-      fondo: 'bg-[linear-gradient(115deg,#7442C8_0%,#5E2DAF_50%,#251A3D_100%)]',
+      fondo: 'bg-[linear-gradient(115deg,#7543B5_0%,#5F3497_50%,#292333_100%)]',
     },
     {
       id: 'club',
@@ -72,7 +72,7 @@ function propios(logueado: boolean): Propio[] {
       texto: 'Sumate y accedé a los beneficios de las Tiendas Club.',
       boton: { texto: 'Conocé el Club', href: '/club' },
       icono: <Sparkles className="h-14 w-14 md:h-24 md:w-24" />,
-      fondo: 'bg-[linear-gradient(115deg,#C8ABF7_0%,#8F5FD6_45%,#5E2DAF_100%)]',
+      fondo: 'bg-[linear-gradient(115deg,#A18AC1_0%,#7543B5_45%,#5F3497_100%)]',
     },
   ];
 }
@@ -92,10 +92,10 @@ function armar(anuncios: ItemAnuncio[], logueado: boolean): Slide[] {
   return out;
 }
 
-const INTERVALO = 5000;
 
 /** Carrusel principal de la portada: slides lila de Pasamanos + banners patrocinados. Se desliza con el dedo y avanza solo. */
-export function CarruselPortada({ anuncios, logueado = false }: { anuncios: ItemAnuncio[]; logueado?: boolean }) {
+/** `segundos`: cada cuánto avanza solo (Admin → Ads → Parámetros, ajuste `portada_segundos`; 0 = no avanza). */
+export function CarruselPortada({ anuncios, logueado = false, segundos = 5 }: { anuncios: ItemAnuncio[]; logueado?: boolean; segundos?: number }) {
   const slides = armar(anuncios, logueado);
   const pista = useRef<HTMLDivElement>(null);
   const [actual, setActual] = useState(0);
@@ -118,14 +118,14 @@ export function CarruselPortada({ anuncios, logueado = false }: { anuncios: Item
 
   // Avanza solo; se frena mientras lo tocan o el mouse está encima, y si piden menos movimiento
   useEffect(() => {
-    if (slides.length < 2) return;
+    if (slides.length < 2 || !(segundos > 0)) return;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const t = setInterval(() => {
       if (pausa.current || document.hidden) return;
       ir((actual + 1) % slides.length);
-    }, INTERVALO);
+    }, segundos * 1000);
     return () => clearInterval(t);
-  }, [actual, slides.length, ir]);
+  }, [actual, slides.length, ir, segundos]);
 
   const frenar = () => (pausa.current = true);
   const seguir = () => (pausa.current = false);
@@ -185,7 +185,7 @@ function SlidePropio({ p, primero }: { p: Propio; primero: boolean }) {
         <Titulo className="text-[19px] font-extrabold leading-[1.15] tracking-tight md:text-[40px]">{p.titulo}</Titulo>
         <p className="mt-1 hidden text-[15px] text-white/85 md:block">{p.texto}</p>
         <div className="mt-3 flex flex-wrap gap-2 md:mt-6 md:gap-3">
-          <Link href={p.boton.href} className="btn h-10 bg-lima px-4 text-[14px] font-extrabold text-violeta-700 shadow-[0_4px_14px_rgba(37,26,61,0.25)] hover:bg-lima-600 md:h-12 md:px-6 md:text-base">
+          <Link href={p.boton.href} className="btn h-10 bg-lima px-4 text-[14px] font-extrabold text-tinta shadow-[0_4px_14px_rgba(41,35,51,0.25)] hover:bg-lima-600 md:h-12 md:px-6 md:text-base">
             {p.boton.texto} <ArrowRight className="h-3.5 w-3.5 md:h-4 md:w-4" />
           </Link>
           {p.segundo && (

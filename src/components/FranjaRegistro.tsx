@@ -32,7 +32,7 @@ export function FranjaRegistro() {
         <p className="min-w-0 flex-1 text-[13px] font-bold leading-tight md:text-[15px]">
           Registrate gratis <span className="font-semibold text-white/75">y empezá a vender</span>
         </p>
-        <Link href="/registro" className="btn h-9 shrink-0 bg-lima px-3.5 text-[13px] font-extrabold text-violeta-700 hover:bg-lima-600 md:h-10 md:px-5 md:text-sm">
+        <Link href="/registro" className="btn h-9 shrink-0 bg-lima px-3.5 text-[13px] font-extrabold text-tinta hover:bg-lima-600 md:h-10 md:px-5 md:text-sm">
           Registrarme <ArrowRight className="h-3.5 w-3.5" />
         </Link>
         <button type="button" onClick={cerrar} aria-label="Cerrar" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10">

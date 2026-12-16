@@ -259,7 +259,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
       {/* Armá tu paquete */}
       {todas.length > 1 && (
         <div className="sticky bottom-24 z-30 mt-6 md:bottom-4">
-          <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(71,10,127,0.18)] md:p-4">
+          <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(74,40,120,0.18)] md:p-4">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
               <Package className="h-5 w-5" />
             </span>

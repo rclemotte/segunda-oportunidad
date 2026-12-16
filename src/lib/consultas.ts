@@ -272,3 +272,37 @@ export async function consultarTiendasClub(vendedor?: string): Promise<TiendaClu
   }
   return (data ?? []) as TiendaClub[];
 }
+
+/**
+ * Fotos reales para las categorías visuales de la portada (rediseño 2.0): la prenda activa más
+ * reciente de cada categoría (las destacadas primero). Accesorios junta un reloj y una cartera para
+ * que se vea unisex. Si una categoría no tiene prendas, queda sin foto y se muestra su ícono.
+ */
+export async function consultarFotosCategorias(): Promise<Record<string, string[]>> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return {};
+  const supabase = crearClienteServidor();
+  const una = async (filtro: { categoria?: string; tipo?: string }) => {
+    let c = supabase.from('catalogo').select('fotos').eq('estado', 'activa');
+    if (filtro.categoria) c = c.eq('categoria', filtro.categoria);
+    if (filtro.tipo) c = c.eq('tipo', filtro.tipo);
+    const { data } = await c.order('destacada', { ascending: false }).order('publicada_en', { ascending: false }).limit(1);
+    return ((data?.[0]?.fotos as string[] | undefined) ?? [])[0] ?? null;
+  };
+  const [mujer, hombre, ninos, calzados, reloj, cartera, accesorio] = await Promise.all([
+    una({ categoria: 'mujer' }),
+    una({ categoria: 'hombre' }),
+    una({ categoria: 'ninos' }),
+    una({ categoria: 'calzados' }),
+    una({ tipo: 'reloj' }),
+    una({ tipo: 'cartera' }),
+    una({ categoria: 'accesorios' }),
+  ]);
+  const lista = (...xs: (string | null)[]) => xs.filter((x): x is string => !!x);
+  return {
+    mujer: lista(mujer),
+    hombre: lista(hombre),
+    ninos: lista(ninos),
+    calzados: lista(calzados),
+    accesorios: reloj && cartera ? [reloj, cartera] : lista(reloj ?? cartera ?? accesorio),
+  };
+}
