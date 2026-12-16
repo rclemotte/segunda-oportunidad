@@ -4,7 +4,7 @@ import { ArrowRight, Crown, Percent, ShoppingBag, Tag } from 'lucide-react';
 /** Banner púrpura de Pasamanos Club con corona y botón lima "Conocé el Club". */
 export function BannerClub() {
   return (
-    <Link href="/club" className="relative flex items-center overflow-hidden rounded-3xl bg-[linear-gradient(115deg,#8458C2_0%,#7543B5_45%,#4A2878_100%)] p-5 text-white shadow-flotante md:p-8">
+    <Link href="/club" className="relative flex items-center overflow-hidden rounded-3xl bg-degrade-violeta p-5 text-white shadow-flotante md:p-8">
       <span className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
       <div className="relative z-10 max-w-[70%] md:max-w-xl">
         <p className="flex items-center gap-2 text-[21px] font-extrabold leading-tight md:text-3xl">
@@ -25,7 +25,7 @@ export function BannerClub() {
 /** Banner púrpura de Outlet Pasamanos con botón lima "Ver outlet". */
 export function BannerOutlet() {
   return (
-    <Link href="/buscar?origen=outlet" className="relative flex items-center overflow-hidden rounded-3xl bg-[linear-gradient(115deg,#7543B5_0%,#5F3497_55%,#4A2878_100%)] p-5 text-white shadow-flotante md:p-8">
+    <Link href="/buscar?origen=outlet" className="relative flex items-center overflow-hidden rounded-3xl bg-degrade-violeta p-5 text-white shadow-flotante md:p-8">
       <div className="relative z-10 max-w-[68%] md:max-w-xl">
         <p className="flex items-center gap-2 text-[21px] font-extrabold leading-tight md:text-3xl">
           <Tag className="h-6 w-6 shrink-0 text-lima md:h-8 md:w-8" strokeWidth={2.4} /> Outlet Pasamanos

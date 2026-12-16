@@ -18,12 +18,15 @@ export function EditarCategoria({
   usuarioId,
   fotos,
   elegida,
+  sinAutomatica = false,
 }: {
   slug: string;
   nombre: string;
   usuarioId: string;
   fotos: string[];
   elegida: boolean;
+  /** Banners de la portada: sin foto elegida no hay automática, se muestra un ícono */
+  sinAutomatica?: boolean;
 }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -70,7 +73,7 @@ export function EditarCategoria({
       <div className="flex items-center justify-between gap-2">
         <p className="font-extrabold text-tinta">{nombre}</p>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${elegida ? 'bg-violeta-100 text-violeta-700' : 'bg-lavanda text-carbon-500'}`}>
-          {elegida ? 'Elegida' : 'Automática'}
+          {elegida ? 'Elegida' : sinAutomatica ? 'Sin foto' : 'Automática'}
         </span>
       </div>
       <div className="relative flex aspect-square w-full overflow-hidden rounded-2xl bg-violeta-100">
@@ -107,7 +110,7 @@ export function EditarCategoria({
           onClick={() => guardar(null)}
           className="flex items-center justify-center gap-1 text-[12px] font-bold text-violeta hover:underline"
         >
-          <RotateCcw className="h-3.5 w-3.5" /> Usar la automática
+          <RotateCcw className="h-3.5 w-3.5" /> {sinAutomatica ? 'Quitar la foto' : 'Usar la automática'}
         </button>
       )}
       {error && <p className="text-[12px] font-semibold text-error">{error}</p>}
@@ -115,6 +118,7 @@ export function EditarCategoria({
         <Galeria
           slug={slug}
           nombre={nombre}
+          todasDeEntrada={sinAutomatica}
           onCerrar={() => setGaleria(false)}
           onElegir={async (xs) => {
             if (await guardar(xs)) setGaleria(false);
@@ -130,18 +134,20 @@ export function EditarCategoria({
 function Galeria({
   slug,
   nombre,
+  todasDeEntrada,
   onCerrar,
   onElegir,
   enviando,
 }: {
   slug: string;
   nombre: string;
+  todasDeEntrada: boolean;
   onCerrar: () => void;
   onElegir: (fotos: string[]) => void;
   enviando: boolean;
 }) {
   const [buscar, setBuscar] = useState('');
-  const [todas, setTodas] = useState(false);
+  const [todas, setTodas] = useState(todasDeEntrada);
   const [prendas, setPrendas] = useState<FotoPrenda[] | null>(null);
   const [error, setError] = useState('');
   const [marcadas, setMarcadas] = useState<string[]>([]);
@@ -185,9 +191,11 @@ function Galeria({
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-carbon-300" />
             <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por título" className="campo h-10 w-full pl-9" />
           </label>
-          <button type="button" onClick={() => setTodas((x) => !x)} className={`chip h-10 px-3 text-[13px] ${todas ? 'chip-activo' : ''}`}>
-            {todas ? 'Todas las categorías' : `Solo ${nombre}`}
-          </button>
+          {!todasDeEntrada && (
+            <button type="button" onClick={() => setTodas((x) => !x)} className={`chip h-10 px-3 text-[13px] ${todas ? 'chip-activo' : ''}`}>
+              {todas ? 'Todas las categorías' : `Solo ${nombre}`}
+            </button>
+          )}
         </div>
         <p className="mb-2 text-[12px] text-carbon-500">Tocá 1 o 2 fotos. Con 2, se ven lado a lado.</p>
         <div className="min-h-0 flex-1 overflow-y-auto">

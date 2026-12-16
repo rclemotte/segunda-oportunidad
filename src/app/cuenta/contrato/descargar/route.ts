@@ -27,7 +27,7 @@ export async function GET() {
 <title>Contrato de adhesión Pasamanos v${escapar(CONTRATO_VERSION)}</title>
 <style>
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:820px;margin:32px auto;padding:0 20px;color:#2B2B2B;line-height:1.55}
-h1,h2,h3{color:#470A7F}h3{margin-top:24px}mark{background:#fff3cd}
+h1,h2,h3{color:#33076A}h3{margin-top:24px}mark{background:#fff3cd}
 table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 24px}td,th{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}.h{font-family:monospace;word-break:break-all;font-size:11px}
 .registro{background:#f6f1fd;border-radius:12px;padding:16px;margin-bottom:24px}
 </style></head><body>

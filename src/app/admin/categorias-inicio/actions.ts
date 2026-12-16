@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { requerirAdmin } from '@/lib/sesion';
 import { PRINCIPALES } from '@/components/inicio/CategoriasVisuales';
 
-const SLUGS = PRINCIPALES.map((c) => c.slug);
+import { BANNERS_PORTADA } from '@/lib/portada';
+
+const CATEGORIAS = PRINCIPALES.map((c) => c.slug);
+const SLUGS = [...CATEGORIAS, ...BANNERS_PORTADA.map((b) => b.slug)];
 
 /** Admin → Marketing → Categorías del inicio (0076): guardar la foto elegida o volver a la automática */
 export async function guardarFotosCategoria(slug: string, fotos: string[] | null): Promise<{ error?: string }> {
@@ -26,7 +29,12 @@ export async function guardarFotosCategoria(slug: string, fotos: string[] | null
     const { error } = await supabase
       .from('categorias_inicio')
       .upsert({ slug, fotos, actualizado_por: user.id, actualizado_en: new Date().toISOString() });
-    if (error) return { error: error.message.includes('categorias_inicio') ? 'Falta correr la migración 0076 en Supabase.' : error.message };
+    if (error)
+      return {
+        error: error.message.includes('categorias_inicio')
+          ? `Falta correr la migración ${slug.startsWith('portada-') ? '0077' : '0076'} en Supabase.`
+          : error.message,
+      };
   }
 
   // Borra del bucket las fotos viejas subidas acá que ya no se usan. Nunca las de prendas (Storage tampoco deja borrar las de otro admin)
@@ -46,7 +54,7 @@ export type FotoPrenda = { id: string; titulo: string; fotos: string[] };
 export async function fotosDePrendas(slug: string, buscar: string, todas: boolean): Promise<{ prendas?: FotoPrenda[]; error?: string }> {
   const { supabase } = await requerirAdmin();
   let q = supabase.from('catalogo').select('id, titulo, fotos').eq('estado', 'activa');
-  if (!todas && SLUGS.includes(slug)) q = q.eq('categoria', slug);
+  if (!todas && CATEGORIAS.includes(slug)) q = q.eq('categoria', slug);
   const t = buscar.trim().replace(/[%,()]/g, ' ').slice(0, 60);
   if (t) q = q.ilike('titulo', `%${t}%`);
   const { data, error } = await q.order('destacada', { ascending: false }).order('publicada_en', { ascending: false }).limit(60);

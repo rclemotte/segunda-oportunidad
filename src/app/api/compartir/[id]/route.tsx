@@ -46,12 +46,12 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: 'linear-gradient(180deg, #7543B5 0%, #4A2878 100%)', padding: 64, color: 'white', fontFamily: manrope ? 'Manrope' : 'sans-serif' }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: 'linear-gradient(180deg, #8A3BD8 0%, #6A17BD 45%, #33076A 100%)', padding: 64, color: 'white', fontFamily: manrope ? 'Manrope' : 'sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
           {t?.foto_perfil ? (
             <img alt="" src={urlFoto(t.foto_perfil)} width={110} height={110} style={{ borderRadius: 999, border: '6px solid white', objectFit: 'cover' }} />
           ) : (
-            <div style={{ width: 110, height: 110, borderRadius: 999, background: '#9DBB36', color: '#292333', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56, fontWeight: 800 }}>
+            <div style={{ width: 110, height: 110, borderRadius: 999, background: '#C6F30F', color: '#241B30', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56, fontWeight: 800 }}>
               {alias.trim().charAt(0).toUpperCase()}
             </div>
           )}
@@ -60,18 +60,18 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             <div style={{ fontSize: 32, opacity: 0.8 }}>en Pasamanos</div>
           </div>
         </div>
-        <div style={{ display: 'flex', marginTop: 48, flex: 1, borderRadius: 48, overflow: 'hidden', background: '#EFE9F7' }}>
+        <div style={{ display: 'flex', marginTop: 48, flex: 1, borderRadius: 48, overflow: 'hidden', background: '#F3E8FD' }}>
           <img alt="" src={urlFoto(p.fotos?.[0])} width={952} height={1150} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', marginTop: 44 }}>
           <div style={{ fontSize: 58, fontWeight: 800, lineHeight: 1.1 }}>{p.titulo.slice(0, 60)}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 24, marginTop: 14 }}>
-            <div style={{ fontSize: 84, fontWeight: 800, color: '#9DBB36' }}>{gs(c.precio)}</div>
+            <div style={{ fontSize: 84, fontWeight: 800, color: '#C6F30F' }}>{gs(c.precio)}</div>
             {tachado ? <div style={{ fontSize: 44, opacity: 0.7, textDecoration: 'line-through' }}>{gs(tachado)}</div> : null}
           </div>
           <div style={{ fontSize: 34, opacity: 0.85, marginTop: 6 }}>{`Talle ${p.talle}`}</div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 40, background: 'white', color: '#7543B5', borderRadius: 999, padding: '26px 32px', fontSize: 34, fontWeight: 800, whiteSpace: 'nowrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 40, background: 'white', color: '#6F1DBE', borderRadius: 999, padding: '26px 32px', fontSize: 34, fontWeight: 800, whiteSpace: 'nowrap' }}>
           {`Comprala en ${link}`}
         </div>
       </div>

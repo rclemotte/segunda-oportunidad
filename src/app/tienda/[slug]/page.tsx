@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpDown, BadgeCheck, Camera, CirclePlus, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Store, Tag, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, BadgeCheck, CalendarDays, Camera, CirclePlus, MapPin, Package, ShieldCheck, Shirt, ShoppingBag, Sparkles, Star, Store, Tag, Truck } from 'lucide-react';
 import { SelloClub } from '@/components/SelloClub';
 import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
 import { leerEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
@@ -118,6 +118,12 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
           )}
           {/* La portada propia se ve tal cual; la armada con productos lleva el velo violeta */}
           {!tienda.foto_portada && <div className="absolute inset-0 bg-gradient-to-t from-violeta/80 via-violeta/30 to-violeta/10" />}
+          {/* Celular: compartir arriba a la derecha de la portada, para dejarle lugar al nombre */}
+          {!esMiTienda && (
+            <span className="absolute right-3 top-3 rounded-full bg-white/95 md:hidden">
+              <Compartir titulo={tienda.alias} vendedorId={tienda.id} />
+            </span>
+          )}
           {esMiTienda && (
             <Link href="/vender/tienda#fotos" className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-[12px] font-bold text-violeta shadow-sm">
               <Camera className="h-3.5 w-3.5" /> Editar portada y foto
@@ -137,38 +143,62 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
               <Store className="h-9 w-9" />
             </span>
           )}
-          <div className="pl-24 pt-2 md:pl-28">
-            <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta md:text-2xl">
-              <span className="truncate">{tienda.alias}</span>
-              {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 text-ok" aria-label="Vendedor verificado" />}
-              {tienda.club && <SelloClub />}
-            </h1>
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-carbon-500">
-              <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {tienda.ciudad}</span>
-              {ind && ind.estrellas != null && ind.resenas > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  <b className="text-tinta">{textoEstrellas(ind.estrellas)}</b> ({ind.resenas})
-                </span>
+          {/* Referencia de Ángel: nombre y ubicación a la izquierda, Seguir a la derecha; abajo la fila de números con íconos */}
+          <div className="flex items-start gap-2 pl-24 pt-2 md:pl-28">
+            <div className="min-w-0 flex-1">
+              <h1 className="flex items-center gap-1.5 text-xl font-extrabold text-tinta md:text-2xl">
+                <span className="line-clamp-2 break-words">{tienda.alias}</span>
+                {tienda.verificada && <BadgeCheck className="h-5 w-5 shrink-0 fill-ok text-white" aria-label="Vendedor verificado" />}
+                {tienda.club && <SelloClub />}
+              </h1>
+              <p className="flex items-center gap-1 text-[13px] text-carbon-500">
+                <MapPin className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{tienda.ciudad}</span>
+              </p>
+              {seguidores !== null && seguidores > 0 && (
+                <p className="text-[12px] text-carbon-500">
+                  {seguidores} {seguidores === 1 ? 'seguidor' : 'seguidores'}
+                </p>
               )}
-              {ind && ind.ventas > 0 && <span>{ind.ventas} {ind.ventas === 1 ? 'venta' : 'ventas'}</span>}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {esMiTienda || seguidores === null ? (
+                <Link href={url({ ver: 'productos', tipo: undefined })} className="btn-primario h-10 px-4 text-[14px]">
+                  <ShoppingBag className="h-4 w-4" /> Productos
+                </Link>
+              ) : (
+                <BotonSeguir
+                  vendedorId={tienda.id}
+                  siguiendo={!!sigo}
+                  usuarioId={yo.user?.id ?? null}
+                  volver={`/tienda/${tienda.slug || tienda.id}`}
+                  className="!h-10 !w-auto px-4 text-[14px]"
+                />
+              )}
+              <span className={esMiTienda ? '' : 'hidden md:block'}>
+                <Compartir titulo={tienda.alias} vendedorId={tienda.id} />
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-4 divide-x divide-carbon/10 rounded-2xl border border-violeta-100 py-2.5 text-center text-[11.5px] leading-tight text-carbon-500">
+            <p className="flex flex-col items-center gap-0.5 px-1">
+              <span className="inline-flex items-center gap-1 text-[16px] font-extrabold text-tinta">
+                <Star className="h-4 w-4 fill-violeta text-violeta" />
+                {ind && ind.estrellas != null && ind.resenas > 0 ? textoEstrellas(ind.estrellas) : 'Nueva'}
+              </span>
+              {ind && ind.ventas > 0 ? `(${ind.ventas} ${ind.ventas === 1 ? 'venta' : 'ventas'})` : 'sin ventas aún'}
             </p>
-          </div>
-          <div className="mt-3 flex divide-x divide-carbon/10 rounded-2xl bg-lavanda/50 py-2.5 text-center text-[11px] leading-tight text-carbon-500">
-            <p className="flex-1"><b className="block text-[16px] text-violeta">{tienda.prendas_activas}</b>productos</p>
-            <p className="flex-1"><b className="block text-[16px] text-violeta">{enOferta.length}</b>en oferta</p>
-            {seguidores !== null && <p className="flex-1"><b className="block text-[16px] text-violeta">{seguidores}</b>{seguidores === 1 ? 'seguidor' : 'seguidores'}</p>}
-            <p className="flex-1"><b className="block text-[16px] capitalize text-violeta">{fecha(tienda.creado_en).replace(/^\d+ /, '')}</b>en Pasamanos</p>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {esMiTienda || seguidores === null ? (
-              <Link href={url({ ver: 'productos', tipo: undefined })} className="btn-primario h-11">
-                <ShoppingBag className="h-4 w-4" /> Productos
-              </Link>
-            ) : (
-              <BotonSeguir vendedorId={tienda.id} siguiendo={!!sigo} usuarioId={yo.user?.id ?? null} volver={`/tienda/${tienda.slug || tienda.id}`} />
-            )}
-            <Compartir titulo={tienda.alias} vendedorId={tienda.id} />
+            <p className="flex flex-col items-center gap-0.5 px-1">
+              <Package className="h-5 w-5 text-violeta" />
+              <span><b className="text-tinta">{tienda.prendas_activas}</b> productos</span>
+            </p>
+            <p className="flex flex-col items-center gap-0.5 px-1">
+              <span className="grid h-5 min-w-5 place-items-center rounded-full border-[1.5px] border-violeta px-1 text-[11px] font-extrabold text-violeta">{enOferta.length}</span>
+              en oferta
+            </p>
+            <p className="flex flex-col items-center gap-0.5 px-1">
+              <CalendarDays className="h-5 w-5 text-violeta" />
+              <span>Desde {fecha(tienda.creado_en).replace(/^\d+ /, '')}</span>
+            </p>
           </div>
           {tienda.descripcion && <p className="mt-3 whitespace-pre-line text-sm text-carbon">{tienda.descripcion}</p>}
           {(historias.length > 0 || esMiTienda) && (
@@ -321,7 +351,7 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
       {/* Armá tu paquete */}
       {todas.length > 1 && (
         <div className="sticky bottom-24 z-30 mt-6 md:bottom-4">
-          <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(74,40,120,0.18)] md:p-4">
+          <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(51,7,106,0.18)] md:p-4">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
               <Package className="h-5 w-5" />
             </span>

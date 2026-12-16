@@ -31,14 +31,15 @@ export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]
 
   return (
     <>
-      <div role="group" aria-label="Filtrar productos" className="sin-scroll -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      {/* En el celular entran los 5 juntos en una línea, sin deslizar (pedido de Ángel) */}
+      <div role="group" aria-label="Filtrar productos" className="flex gap-1 md:gap-2">
         {FILTROS.map((f) => (
           <button
             key={f.valor}
             type="button"
             aria-pressed={origen === f.valor}
             onClick={() => setOrigen(f.valor)}
-            className={`chip shrink-0 ${origen === f.valor ? 'chip-activo' : ''}`}
+            className={`chip h-8 min-w-0 flex-auto justify-center whitespace-nowrap px-1.5 text-[11.5px] min-[380px]:px-2 min-[380px]:text-[12.5px] md:h-9 md:flex-none md:px-4 md:text-sm ${origen === f.valor ? 'chip-activo' : ''}`}
           >
             {f.nombre}
           </button>

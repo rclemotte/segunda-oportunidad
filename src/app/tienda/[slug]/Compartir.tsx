@@ -11,8 +11,13 @@ export function Compartir({ titulo, vendedorId }: { titulo: string; vendedorId: 
       titulo={titulo}
       texto={`Mirá la tienda ${titulo} en Pasamanos:`}
       boton={(abrir) => (
-        <button type="button" onClick={abrir} className="btn h-11 w-full border border-violeta/30 font-bold text-violeta hover:bg-lavanda/50">
-          <Share2 className="h-4 w-4" /> Compartir
+        <button
+          type="button"
+          onClick={abrir}
+          aria-label="Compartir tienda"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-violeta/30 text-violeta hover:bg-lavanda/50"
+        >
+          <Share2 className="h-4 w-4" />
         </button>
       )}
     />

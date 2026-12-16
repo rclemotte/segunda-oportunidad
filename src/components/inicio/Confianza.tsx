@@ -26,7 +26,7 @@ export function Confianza({ logueado }: { logueado: boolean }) {
       ))}
       <Link
         href={logueado ? '/club' : '/registro'}
-        className="flex items-center gap-3 rounded-tarjeta bg-[linear-gradient(115deg,#8458C2_0%,#7543B5_55%,#5F3497_100%)] p-4 text-white shadow-tarjeta md:col-span-2 lg:col-span-1"
+        className="flex items-center gap-3 rounded-tarjeta bg-degrade-violeta p-4 text-white shadow-tarjeta md:col-span-2 lg:col-span-1"
       >
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15">
           <Users className="h-5 w-5" />
