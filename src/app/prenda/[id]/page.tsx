@@ -26,6 +26,7 @@ import { GrillaPrendas, TarjetaPrenda } from '@/components/TarjetaPrenda';
 import { consultarIndicadores } from '@/lib/indicadores';
 import { TarjetaVendedor } from './TarjetaVendedor';
 import { CompartirPrenda } from './CompartirPrenda';
+import { ContarVista } from '@/components/ContarVista';
 
 export const dynamic = 'force-dynamic';
 
@@ -137,6 +138,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
 
   return (
     <div className="contenedor pb-32 pt-4 md:pb-0 md:pt-8">
+      {!esMia && <ContarVista prenda={prenda.id} />}
       {piezaAd && (
         <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-lila/50 px-3 py-2 text-[13px]">
           <span className="flex items-center gap-2"><Patrocinado /> Llegaste desde un anuncio</span>
@@ -154,7 +156,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
             acciones={
               <>
                 <BotonFavorito id={prenda.id} className="h-10 w-10" />
-                <CompartirPrenda titulo={prenda.titulo} precio={gs(camp.precio)} />
+                <CompartirPrenda titulo={prenda.titulo} precio={gs(camp.precio)} prendaId={prenda.id} vendedorId={prenda.vendedor_id} />
               </>
             }
           />
