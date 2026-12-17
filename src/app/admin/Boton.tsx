@@ -11,6 +11,7 @@ export function BotonAccion({
   clase = 'btn-primario h-10 px-4 text-sm',
   confirmar,
   pedirTexto,
+  valorInicial,
 }: {
   accion: (...a: string[]) => Promise<{ error?: string }>;
   args: string[];
@@ -18,6 +19,8 @@ export function BotonAccion({
   clase?: string;
   confirmar?: string;
   pedirTexto?: string;
+  /** Texto ya escrito en el cuadro de pedirTexto */
+  valorInicial?: string;
 }) {
   const [pendiente, start] = useTransition();
   const router = useRouter();
@@ -28,7 +31,7 @@ export function BotonAccion({
       onClick={() => {
         let extra: string[] = [];
         if (pedirTexto) {
-          const t = prompt(pedirTexto);
+          const t = prompt(pedirTexto, valorInicial);
           if (t === null) return;
           extra = [t];
         } else if (confirmar && !confirm(confirmar)) return;

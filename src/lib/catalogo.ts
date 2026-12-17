@@ -283,6 +283,10 @@ export type Plan = {
   promo_hasta: string | null;
   /** La promo de publicaciones rige hoy (0078) */
   promo_vigente: boolean;
+  /** Sin mensualidad hasta este día, AAAA-MM-DD (0079) */
+  gratis_hasta: string | null;
+  /** Hoy no se cobra mensualidad: el vendedor lo activa solo (0079) */
+  gratis_vigente: boolean;
   max_destacados: number;
   muestra_tienda: boolean;
   destaca: boolean;
@@ -308,10 +312,10 @@ export type Plan = {
 
 /** Valores por defecto (iguales a 0011 + 0014 + 0019 + 0078), por si la tabla no responde. Pasar por conPromo() antes de usarlos. */
 export const PLANES_DEFECTO: Record<CodigoPlan, Plan> = {
-  ninguno: { codigo: 'ninguno', nombre: 'Ocasional', precio_gs: 0, comision_pct: 20, max_productos: 50, max_productos_base: 50, promo_max_productos: 100, promo_hasta: '2027-03-31', promo_vigente: false, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, dias_publicacion: 7, revende: false, punto_venta: false, visible: true, prueba: false, descuento_cantidad: true, descripcion: 'Para vender de vez en cuando lo que ya no usás', orden: 0 },
-  emprende: { codigo: 'emprende', nombre: 'Habitual', precio_gs: 150000, comision_pct: 15, max_productos: 150, max_productos_base: 150, promo_max_productos: 200, promo_hasta: '2027-03-31', promo_vigente: false, max_destacados: 1, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: true, dias_publicacion: 15, revende: false, punto_venta: false, visible: true, prueba: false, descuento_cantidad: true, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
-  pro: { codigo: 'pro', nombre: 'Profesional', precio_gs: 300000, comision_pct: 10, max_productos: null, max_productos_base: null, promo_max_productos: null, promo_hasta: null, promo_vigente: false, max_destacados: 3, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: true, dias_publicacion: 15, revende: true, punto_venta: true, visible: true, prueba: true, descuento_cantidad: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
-  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_productos_base: null, promo_max_productos: null, promo_hasta: null, promo_vigente: false, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, dias_publicacion: 15, revende: true, punto_venta: true, visible: false, prueba: false, descuento_cantidad: true, descripcion: '', orden: 3 },
+  ninguno: { codigo: 'ninguno', nombre: 'Ocasional', precio_gs: 0, comision_pct: 20, max_productos: 50, max_productos_base: 50, promo_max_productos: 100, promo_hasta: '2027-03-31', promo_vigente: false, gratis_hasta: null, gratis_vigente: false, max_destacados: 0, muestra_tienda: false, destaca: false, tendencias: false, inventario: false, vence_publicacion: true, dias_publicacion: 15, revende: false, punto_venta: false, visible: true, prueba: false, descuento_cantidad: true, descripcion: 'Para vender de vez en cuando lo que ya no usás', orden: 0 },
+  emprende: { codigo: 'emprende', nombre: 'Habitual', precio_gs: 150000, comision_pct: 15, max_productos: 150, max_productos_base: 150, promo_max_productos: 200, promo_hasta: '2027-03-31', promo_vigente: false, gratis_hasta: '2027-03-31', gratis_vigente: false, max_destacados: 1, muestra_tienda: true, destaca: false, tendencias: false, inventario: true, vence_publicacion: true, dias_publicacion: 30, revende: false, punto_venta: false, visible: true, prueba: false, descuento_cantidad: true, descripcion: 'Tu tienda online con inventario para vender en Pasamanos', orden: 1 },
+  pro: { codigo: 'pro', nombre: 'Profesional', precio_gs: 300000, comision_pct: 10, max_productos: null, max_productos_base: null, promo_max_productos: null, promo_hasta: null, promo_vigente: false, gratis_hasta: null, gratis_vigente: false, max_destacados: 3, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: true, dias_publicacion: 30, revende: true, punto_venta: true, visible: true, prueba: true, descuento_cantidad: true, descripcion: 'Todo Pasamanos Negocios: punto de venta, caja y clientes para tu local', orden: 2 },
+  business: { codigo: 'business', nombre: 'Business', precio_gs: 299000, comision_pct: 7, max_productos: null, max_productos_base: null, promo_max_productos: null, promo_hasta: null, promo_vigente: false, gratis_hasta: null, gratis_vigente: false, max_destacados: 30, muestra_tienda: true, destaca: true, tendencias: true, inventario: true, vence_publicacion: false, dias_publicacion: 15, revende: true, punto_venta: true, visible: false, prueba: false, descuento_cantidad: true, descripcion: '', orden: 3 },
 };
 
 /** Hoy en Paraguay, AAAA-MM-DD */
@@ -324,9 +328,12 @@ function hoyParaguay() {
  * `max_productos_base` es el normal; `max_productos` queda con la promo aplicada si está vigente.
  */
 export function conPromo(p: Plan): Plan {
+  // También calcula gratis_vigente (mensualidad gratis hasta gratis_hasta, 0079)
   const base = p.max_productos_base;
-  const vigente = base !== null && !!p.promo_max_productos && !!p.promo_hasta && p.promo_hasta >= hoyParaguay();
-  return { ...p, promo_vigente: vigente, max_productos: vigente ? Math.max(base!, p.promo_max_productos!) : base };
+  const hoy = hoyParaguay();
+  const vigente = base !== null && !!p.promo_max_productos && !!p.promo_hasta && p.promo_hasta >= hoy;
+  const gratis = p.codigo !== 'ninguno' && !!p.gratis_hasta && p.gratis_hasta >= hoy;
+  return { ...p, promo_vigente: vigente, gratis_vigente: gratis, max_productos: vigente ? Math.max(base!, p.promo_max_productos!) : base };
 }
 
 /** "31/03" a partir de AAAA-MM-DD */

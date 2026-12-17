@@ -92,6 +92,12 @@ export async function quitarPlan(vendedorId: string) {
   return rpc('quitar_plan', { p_vendedor: vendedorId });
 }
 
+/** Fecha AAAA-MM-DD de un campo date, o null */
+function fechaForm(form: FormData, k: string) {
+  const v = String(form.get(k) ?? '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+}
+
 /** Admin → Planes: guarda precio, comisión y límites de un plan (formulario) */
 export async function guardarPlan(form: FormData) {
   const supabase = crearClienteServidor();
@@ -106,7 +112,8 @@ export async function guardarPlan(form: FormData) {
     comision_pct: num('comision_pct') ?? 0,
     max_productos: num('max_productos'),
     promo_max_productos: num('promo_max_productos'),
-    promo_hasta: /^\d{4}-\d{2}-\d{2}$/.test(String(form.get('promo_hasta') ?? '')) ? String(form.get('promo_hasta')) : null,
+    promo_hasta: fechaForm(form, 'promo_hasta'),
+    gratis_hasta: codigo === 'ninguno' ? null : fechaForm(form, 'gratis_hasta'),
     max_destacados: num('max_destacados') ?? 0,
     muestra_tienda: form.get('muestra_tienda') === 'on',
     destaca: form.get('destaca') === 'on',

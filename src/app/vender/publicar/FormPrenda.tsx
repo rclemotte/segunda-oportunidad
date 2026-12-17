@@ -437,7 +437,7 @@ export function FormPrenda({
         )}
         {!inventario && !modoAdmin && (
           <p className="text-[12px] text-carbon-500">
-            Con Habitual o Profesional la comisión baja, tus publicaciones duran 15 días y podés cargar stock de varias unidades.{' '}
+            Con Habitual o Profesional la comisión baja, tus publicaciones duran más y podés cargar stock de varias unidades.{' '}
             <a href="/vender/suscripcion" className="font-bold text-violeta underline">Ver planes</a>
           </p>
         )}

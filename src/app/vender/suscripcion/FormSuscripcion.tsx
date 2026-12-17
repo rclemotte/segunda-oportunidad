@@ -8,10 +8,10 @@ import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { beneficiosPlan, diaMesPromo, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
 import { Aviso } from '@/components/ui/Aviso';
-import { solicitarSuscripcion } from './actions';
+import { activarPlanGratis, solicitarSuscripcion } from './actions';
 
 const COMPARAR: { nombre: string; valor: (p: Plan, diasPrueba: number) => string | boolean }[] = [
-  { nombre: 'Precio', valor: (p) => (p.precio_gs ? gs(p.precio_gs) : 'Gratis') },
+  { nombre: 'Precio', valor: (p) => (p.gratis_vigente ? `Gratis hasta el ${diaMesPromo(p.gratis_hasta)}` : p.precio_gs ? gs(p.precio_gs) : 'Gratis') },
   { nombre: 'Comisión por venta en Pasamanos', valor: (p) => `${p.comision_pct}%` },
   {
     nombre: 'Productos publicados',
@@ -58,6 +58,20 @@ export function FormSuscripcion({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const precio = planes[plan].precio_gs;
+  const gratis = planes[plan].gratis_vigente;
+
+  async function activarGratis() {
+    setError('');
+    setEnviando(true);
+    const r = await activarPlanGratis(plan);
+    if (r.error) {
+      setError(r.error);
+      setEnviando(false);
+      return;
+    }
+    router.replace('/vender/suscripcion?gratis=1');
+    router.refresh();
+  }
 
   async function enviar() {
     setError('');
@@ -106,9 +120,16 @@ export function FormSuscripcion({
                 p.punto_venta && pago && <span className="absolute -top-2.5 right-4 rounded-full bg-lila px-2.5 py-0.5 text-[11px] font-bold text-violeta">Todo incluido</span>
               )}
               <p className="text-lg font-extrabold text-violeta">{p.nombre}</p>
-              <p className="font-extrabold text-violeta">
-                {pago ? gs(p.precio_gs) : 'Gs. 0'} <span className="text-[12px] font-semibold text-carbon-500">/ {pago ? `${dias} días` : 'siempre'}</span>
-              </p>
+              {p.gratis_vigente ? (
+                <p className="font-extrabold text-violeta">
+                  Gratis hasta el {diaMesPromo(p.gratis_hasta)}{' '}
+                  <span className="text-[12px] font-semibold text-carbon-500">· después {gs(p.precio_gs)} / {dias} días</span>
+                </p>
+              ) : (
+                <p className="font-extrabold text-violeta">
+                  {pago ? gs(p.precio_gs) : 'Gs. 0'} <span className="text-[12px] font-semibold text-carbon-500">/ {pago ? `${dias} días` : 'siempre'}</span>
+                </p>
+              )}
               {p.descripcion && <p className="mt-1 text-[13px] text-carbon-500">{p.descripcion}</p>}
               {planActual === k && <p className="mt-1 text-[12px] font-bold text-ok">Tu plan actual</p>}
               {conPrueba && <p className="mt-1 text-[12px] font-bold text-violeta">Probalo gratis {prueba!.dias} días, sin tarjeta y sin compromiso</p>}
@@ -153,6 +174,25 @@ export function FormSuscripcion({
         </table>
       </section>
 
+      {gratis ? (
+        <>
+          <section className="tarjeta space-y-3 p-5">
+            <h2 className="flex items-center gap-2 font-extrabold text-tinta">
+              <Gift className="h-5 w-5" /> {planes[plan].nombre} gratis hasta el {diaMesPromo(planes[plan].gratis_hasta)}
+            </h2>
+            <p className="text-sm text-carbon-500">
+              Activalo ahora sin transferencia: no pagás la mensualidad hasta el {diaMesPromo(planes[plan].gratis_hasta)} y la comisión por venta es{' '}
+              {planes[plan].comision_pct}%. Después, si querés seguir, pagás {gs(precio)} cada {dias} días; si no, tu tienda vuelve al plan {planes.ninguno.nombre}.
+            </p>
+          </section>
+          {error && <Aviso tipo="error">{error}</Aviso>}
+          <button className="btn-primario w-full" onClick={activarGratis} disabled={enviando || planActual === plan}>
+            {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+            {planActual === plan ? `Ya tenés ${planes[plan].nombre}` : enviando ? 'Activando…' : `Activar ${planes[plan].nombre} gratis`}
+          </button>
+        </>
+      ) : (
+      <>
       <section className="tarjeta space-y-4 p-5">
         <h2 className="flex items-center gap-2 font-extrabold text-tinta">
           <Landmark className="h-5 w-5" /> Pagá por transferencia
@@ -192,6 +232,8 @@ export function FormSuscripcion({
         {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
         {enviando ? 'Enviando…' : `Enviar comprobante · ${gs(precio)}`}
       </button>
+      </>
+      )}
     </div>
   );
 }

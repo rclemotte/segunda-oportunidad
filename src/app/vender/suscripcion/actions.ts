@@ -26,6 +26,15 @@ export async function solicitarSuscripcion(plan: string, comprobantePath: string
   return { error: error?.message };
 }
 
+/** Plan sin mensualidad por promo (planes.gratis_hasta, 0079): se activa sin transferencia */
+export async function activarPlanGratis(plan: string): Promise<{ error?: string }> {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('activar_plan_gratis', { p_plan: plan });
+  revalidatePath('/vender/suscripcion');
+  revalidatePath('/vender', 'layout');
+  return { error: error?.message };
+}
+
 export async function activarPrueba(): Promise<{ error?: string }> {
   const supabase = crearClienteServidor();
   const { error } = await supabase.rpc('activar_prueba');
