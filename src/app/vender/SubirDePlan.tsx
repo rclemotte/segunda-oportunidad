@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Check, Gift } from 'lucide-react';
 import { gs } from '@/lib/format';
-import type { Plan } from '@/lib/catalogo';
+import { diaMesPromo, type Plan } from '@/lib/catalogo';
 
 /**
  * Invitación a pasar de Ocasional a Habitual o Profesional (pedido de Ángel: "nadie se pone
@@ -41,7 +41,9 @@ export function SubirDePlan({
       plan: habitual,
       puntos: [
         `${habitual.comision_pct}% de comisión (hoy pagás ${actual.comision_pct}%)`,
-        `Hasta ${habitual.max_productos} productos`,
+        habitual.promo_vigente
+          ? `Hasta ${habitual.max_productos} productos (promo hasta el ${diaMesPromo(habitual.promo_hasta)})`
+          : `Hasta ${habitual.max_productos} productos`,
         'Tu tienda propia con tu nombre',
         `Publicaciones de ${habitual.dias_publicacion} días`,
         ...(habitual.max_destacados ? [`${habitual.max_destacados} producto destacado`] : []),

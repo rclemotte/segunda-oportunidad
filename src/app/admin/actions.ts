@@ -105,6 +105,8 @@ export async function guardarPlan(form: FormData) {
     precio_gs: num('precio_gs') ?? 0,
     comision_pct: num('comision_pct') ?? 0,
     max_productos: num('max_productos'),
+    promo_max_productos: num('promo_max_productos'),
+    promo_hasta: /^\d{4}-\d{2}-\d{2}$/.test(String(form.get('promo_hasta') ?? '')) ? String(form.get('promo_hasta')) : null,
     max_destacados: num('max_destacados') ?? 0,
     muestra_tienda: form.get('muestra_tienda') === 'on',
     destaca: form.get('destaca') === 'on',
@@ -120,6 +122,7 @@ export async function guardarPlan(form: FormData) {
     descripcion: String(form.get('descripcion') ?? '').trim().slice(0, 140),
   };
   if (!cambios.nombre) throw new Error('El plan necesita un nombre');
+  if (cambios.promo_max_productos !== null && !(cambios.promo_max_productos > 0)) throw new Error('El máximo de la promo tiene que ser mayor a 0');
   // La prueba gratis es de un solo plan: si se marca acá, se saca de los demás
   if (cambios.prueba) await supabase.from('planes').update({ prueba: false }).neq('codigo', codigo);
   const { error } = await supabase.from('planes').update(cambios).eq('codigo', codigo);

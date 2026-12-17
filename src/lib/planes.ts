@@ -1,19 +1,27 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { PLANES_DEFECTO, planVigente, type CodigoPlan, type Plan } from '@/lib/catalogo';
+import { PLANES_DEFECTO, conPromo, planVigente, type CodigoPlan, type Plan } from '@/lib/catalogo';
 
 /** Los cuatro planes con los valores de la tabla `planes` (o los de fábrica si no responde). */
 export async function cargarPlanes(supabase: SupabaseClient): Promise<Record<CodigoPlan, Plan>> {
   const { data } = await supabase.from('planes').select('*').order('orden');
   const planes = { ...PLANES_DEFECTO };
-  for (const p of (data ?? []) as Plan[])
+  for (const p of (data ?? []) as Plan[]) {
+    const def = PLANES_DEFECTO[p.codigo];
     planes[p.codigo] = {
-      ...PLANES_DEFECTO[p.codigo],
+      ...def,
       ...p,
+      // En la tabla, max_productos es el límite normal; conPromo() pone el de hoy
+      max_productos_base: p.max_productos,
+      // Columnas de 0078: si todavía no se corrió, sin promo
+      promo_max_productos: 'promo_max_productos' in p ? p.promo_max_productos : null,
+      promo_hasta: 'promo_hasta' in p ? p.promo_hasta : null,
       comision_pct: Number(p.comision_pct),
       // Columnas de 0019: si todavía no se corrió, quedan las de fábrica
       dias_publicacion: Number(p.dias_publicacion ?? PLANES_DEFECTO[p.codigo]?.dias_publicacion ?? 7),
       revende: p.revende ?? PLANES_DEFECTO[p.codigo]?.revende ?? false,
     };
+  }
+  for (const c of Object.keys(planes) as CodigoPlan[]) planes[c] = conPromo(planes[c]);
   return planes;
 }
 
