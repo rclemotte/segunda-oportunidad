@@ -18,9 +18,10 @@ type Pago = {
 
 type V = { perfil_id: string; alias: string; ciudad: string; plan: string; plan_vence_en: string | null; prueba_usada_en: string | null };
 
-export default async function SuscripcionesAdmin({ searchParams }: { searchParams: { ver?: string; tab?: string } }) {
+export default async function SuscripcionesAdmin({ searchParams }: { searchParams: { ver?: string; tab?: string; q?: string } }) {
   // Los pagos por validar se ven en Hoy → Pagos por validar → Suscripciones (?tab=pagos)
   const tab = searchParams.tab === 'pagos' ? 'pagos' : 'planes';
+  const buscar = (searchParams.q ?? '').trim().toLowerCase();
   const { supabase } = await requerirAdmin();
   const [{ data: pagosData }, { data: vendData }] = await Promise.all([
     supabase
@@ -33,7 +34,8 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
   const pagos = (pagosData ?? []) as unknown as Pago[];
   const vendedores = ((vendData ?? []) as V[])
     .map((v) => ({ ...v, vigente: planVigente(v.plan, v.plan_vence_en) }))
-    .filter((v) => searchParams.ver === 'todos' || v.vigente !== 'ninguno');
+    .filter((v) => searchParams.ver === 'todos' || !!buscar || v.vigente !== 'ninguno')
+    .filter((v) => !buscar || `${v.alias} ${v.ciudad}`.toLowerCase().includes(buscar));
 
   const urls = await Promise.all(
     pagos.map(async (p) => {
@@ -93,7 +95,15 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
             <a href="/admin/suscripciones?ver=todos" className={`chip ${searchParams.ver === 'todos' ? 'chip-activo' : ''}`}>Todas</a>
           </div>
         </div>
-        {!vendedores.length && <p className="text-sm text-carbon-500">Ninguna tienda tiene plan vigente.</p>}
+        <p className="text-[13px] text-carbon-500">
+          Para darle un plan gratis a una tienda elegida (por ejemplo Habitual o Profesional sin cobrar), buscala y tocá “Dar …”: te pide los días. Al terminar
+          vuelve sola a Ocasional.
+        </p>
+        <form className="flex gap-2">
+          <input name="q" className="campo h-10 max-w-xs" placeholder="Buscar tienda por nombre o ciudad" defaultValue={searchParams.q ?? ''} />
+          <button className="btn-secundario h-10 px-4 text-sm">Buscar</button>
+        </form>
+        {!vendedores.length && <p className="text-sm text-carbon-500">{buscar ? 'No hay tiendas con ese nombre.' : 'Ninguna tienda tiene plan vigente.'}</p>}
         <ul className="space-y-2">
           {vendedores.map((v) => (
             <li key={v.perfil_id} className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4 text-sm">

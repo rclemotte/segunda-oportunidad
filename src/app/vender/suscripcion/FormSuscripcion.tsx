@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Check, FileCheck2, Gift, Landmark, Loader2, Minus, Upload } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { beneficiosPlan, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
+import { beneficiosPlan, diaMesPromo, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
 import { Aviso } from '@/components/ui/Aviso';
 import { solicitarSuscripcion } from './actions';
@@ -13,7 +13,11 @@ import { solicitarSuscripcion } from './actions';
 const COMPARAR: { nombre: string; valor: (p: Plan, diasPrueba: number) => string | boolean }[] = [
   { nombre: 'Precio', valor: (p) => (p.precio_gs ? gs(p.precio_gs) : 'Gratis') },
   { nombre: 'Comisión por venta en Pasamanos', valor: (p) => `${p.comision_pct}%` },
-  { nombre: 'Productos publicados', valor: (p) => (p.max_productos ? `Hasta ${p.max_productos}` : 'Ilimitados') },
+  {
+    nombre: 'Productos publicados',
+    valor: (p) =>
+      !p.max_productos ? 'Ilimitados' : p.promo_vigente ? `Hasta ${p.max_productos} (promo hasta el ${diaMesPromo(p.promo_hasta)})` : `Hasta ${p.max_productos}`,
+  },
   { nombre: 'Productos destacados', valor: (p) => (p.max_destacados ? String(p.max_destacados) : false) },
   { nombre: 'Tienda propia con tu link', valor: (p) => p.muestra_tienda },
   { nombre: 'Inventario: stock, SKU, costo y margen', valor: (p) => p.inventario },

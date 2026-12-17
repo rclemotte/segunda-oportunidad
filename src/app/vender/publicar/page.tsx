@@ -4,6 +4,7 @@ import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { planDelVendedor } from '@/lib/planes';
 import { fecha } from '@/lib/format';
+import { diaMesPromo } from '@/lib/catalogo';
 import { estadoSuspension } from '@/lib/faltas';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -45,7 +46,8 @@ export default async function Publicar({ searchParams }: { searchParams: { bienv
         </Aviso>
       ) : lleno ? (
         <Aviso tipo="alerta">
-          Tu plan {plan.nombre} permite hasta {plan.max_productos} productos publicados y ya llegaste. Retirá alguno o{' '}
+          Tu plan {plan.nombre} permite hasta {plan.max_productos} productos publicados
+          {plan.promo_vigente && ` (promo hasta el ${diaMesPromo(plan.promo_hasta)})`} y ya llegaste. Retirá alguno o{' '}
           <Link href="/vender/suscripcion" className="font-bold underline">pasate a un plan más alto</Link>.
         </Aviso>
       ) : (

@@ -93,7 +93,7 @@ export default async function PlanesAdmin({ searchParams }: { searchParams: { ta
                   </label>
                   <label>
                     <span className="etiqueta-campo">Máx. productos (vacío = sin límite)</span>
-                    <input name="max_productos" className="campo" inputMode="numeric" defaultValue={p.max_productos ?? ''} />
+                    <input name="max_productos" className="campo" inputMode="numeric" defaultValue={p.max_productos_base ?? ''} />
                   </label>
                   <label>
                     <span className="etiqueta-campo">Máx. destacados</span>
@@ -103,6 +103,21 @@ export default async function PlanesAdmin({ searchParams }: { searchParams: { ta
                     <span className="etiqueta-campo">Días de cada publicación</span>
                     <input name="dias_publicacion" className="campo" inputMode="numeric" defaultValue={p.dias_publicacion} />
                   </label>
+                  <div className="col-span-2 grid grid-cols-2 gap-3 rounded-2xl bg-fondo p-3">
+                    <p className="col-span-2 text-[12px] text-carbon-500">
+                      <b className="text-tinta">Promoción de publicaciones.</b> Hasta el día que pongas, el plan permite más productos; al día siguiente vuelve solo al
+                      máximo de arriba. Vacío = sin promo.
+                      {p.promo_vigente && <b className="text-violeta"> Hoy rige: hasta {p.max_productos}.</b>}
+                    </p>
+                    <label>
+                      <span className="etiqueta-campo">Máx. productos en promo</span>
+                      <input name="promo_max_productos" className="campo" inputMode="numeric" defaultValue={p.promo_max_productos ?? ''} />
+                    </label>
+                    <label>
+                      <span className="etiqueta-campo">Promo hasta el (inclusive)</span>
+                      <input name="promo_hasta" type="date" className="campo" defaultValue={p.promo_hasta ?? ''} />
+                    </label>
+                  </div>
                   <label className="col-span-2">
                     <span className="etiqueta-campo">Frase corta (se ve al elegir plan)</span>
                     <input name="descripcion" className="campo" maxLength={140} defaultValue={p.descripcion} />
