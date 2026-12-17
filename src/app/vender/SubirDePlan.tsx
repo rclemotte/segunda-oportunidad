@@ -86,7 +86,11 @@ export function SubirDePlan({
           >
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-lg font-extrabold text-violeta">{plan.nombre}</p>
-              <p className="text-sm font-bold">{gs(plan.precio_gs)}<span className="text-[11px] font-semibold text-carbon-500">/mes</span></p>
+              {plan.gratis_vigente ? (
+                <p className="text-sm font-bold text-violeta">Gratis hasta el {diaMesPromo(plan.gratis_hasta)}</p>
+              ) : (
+                <p className="text-sm font-bold">{gs(plan.precio_gs)}<span className="text-[11px] font-semibold text-carbon-500">/mes</span></p>
+              )}
             </div>
             {plan.prueba && puedeProbar && (
               <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-lavanda px-2 py-0.5 text-[11px] font-bold text-violeta-600">
@@ -102,7 +106,7 @@ export function SubirDePlan({
               ))}
             </ul>
             <p className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-violeta-600">
-              {plan.prueba && puedeProbar ? 'Probar gratis' : `Pasarme a ${plan.nombre}`} <ArrowRight className="h-4 w-4" />
+              {plan.prueba && puedeProbar ? 'Probar gratis' : plan.gratis_vigente ? `Activar ${plan.nombre} gratis` : `Pasarme a ${plan.nombre}`} <ArrowRight className="h-4 w-4" />
             </p>
           </Link>
         ))}

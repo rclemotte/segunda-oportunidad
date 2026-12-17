@@ -15,7 +15,7 @@ export const metadata = { title: 'Planes' };
 
 type Pago = { id: string; plan: PlanPago; monto_gs: number; estado: string; motivo_rechazo: string | null; creado_en: string };
 
-export default async function Suscripcion({ searchParams }: { searchParams: { enviado?: string; plan?: string; prueba?: string; nuevo?: string } }) {
+export default async function Suscripcion({ searchParams }: { searchParams: { enviado?: string; plan?: string; prueba?: string; nuevo?: string; gratis?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/suscripcion');
   await requerirContrato(supabase, '/vender/suscripcion');
   const { data: vendedor } = await supabase.from('vendedores').select('plan, plan_vence_en, prueba_usada_en').eq('perfil_id', user.id).maybeSingle();
@@ -89,6 +89,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
           </Aviso>
         )}
         {searchParams.prueba && <Aviso tipo="ok">¡Listo! Tu prueba gratis del plan {planes[plan].nombre} ya está activa: ya tenés todas sus herramientas.</Aviso>}
+        {searchParams.gratis && <Aviso tipo="ok">¡Listo! Tu plan {planes[plan].nombre} ya está activo, sin mensualidad hasta el {fecha(vendedor.plan_vence_en)}.</Aviso>}
         {searchParams.enviado && <Aviso tipo="ok">Recibimos tu comprobante. Te avisamos apenas validemos la transferencia.</Aviso>}
         {ultimoRechazo && (
           <Aviso tipo="error">

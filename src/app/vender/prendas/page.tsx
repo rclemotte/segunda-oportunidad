@@ -64,10 +64,10 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
         {vence ? (
           <>
             Con tu plan cada publicación se ve {dias} días. Cuando falten 2 días o menos podés republicarla: vuelve a contar {dias} días y sube al principio. Si vence, deja de verse hasta que la republiques.
-            {dias < 15 && (
+            {dias < 30 && (
               <>
                 {' '}
-                <Link href="/vender/suscripcion" className="font-bold text-violeta underline">Con Habitual o Profesional duran 15 días.</Link>
+                <Link href="/vender/suscripcion" className="font-bold text-violeta underline">Con Habitual o Profesional duran más.</Link>
               </>
             )}
           </>

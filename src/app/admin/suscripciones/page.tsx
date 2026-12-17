@@ -96,8 +96,8 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
           </div>
         </div>
         <p className="text-[13px] text-carbon-500">
-          Para darle un plan gratis a una tienda elegida (por ejemplo Habitual o Profesional sin cobrar), buscala y tocá “Dar …”: te pide los días. Al terminar
-          vuelve sola a Ocasional.
+          Profesional por invitación: buscá la tienda y tocá “Dar Profesional” (viene con 90 días = 3 meses gratis; se puede cambiar). Al terminar vuelve sola a
+          Ocasional.
         </p>
         <form className="flex gap-2">
           <input name="q" className="campo h-10 max-w-xs" placeholder="Buscar tienda por nombre o ciudad" defaultValue={searchParams.q ?? ''} />
@@ -126,7 +126,12 @@ export default async function SuscripcionesAdmin({ searchParams }: { searchParam
                     args={[v.perfil_id, k]}
                     texto={`Dar ${nombrePlan(k)}`}
                     clase="btn-secundario h-8 px-3 text-[13px]"
-                    pedirTexto={`¿Cuántos días de plan ${nombrePlan(k)} sin pago? (comercios piloto: 60)`}
+                    pedirTexto={
+                      k === 'pro'
+                        ? `¿Cuántos días de plan ${nombrePlan(k)} sin pago? (por invitación: 90 = 3 meses)`
+                        : `¿Cuántos días de plan ${nombrePlan(k)} sin pago?`
+                    }
+                    valorInicial={k === 'pro' ? '90' : undefined}
                   />
                 ))}
                 {v.vigente !== 'ninguno' && (

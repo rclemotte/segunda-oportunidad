@@ -15,6 +15,8 @@ export async function cargarPlanes(supabase: SupabaseClient): Promise<Record<Cod
       // Columnas de 0078: si todavía no se corrió, sin promo
       promo_max_productos: 'promo_max_productos' in p ? p.promo_max_productos : null,
       promo_hasta: 'promo_hasta' in p ? p.promo_hasta : null,
+      // Columna de 0079: si todavía no se corrió, se cobra
+      gratis_hasta: 'gratis_hasta' in p ? p.gratis_hasta : null,
       comision_pct: Number(p.comision_pct),
       // Columnas de 0019: si todavía no se corrió, quedan las de fábrica
       dias_publicacion: Number(p.dias_publicacion ?? PLANES_DEFECTO[p.codigo]?.dias_publicacion ?? 7),

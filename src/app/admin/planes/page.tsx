@@ -118,6 +118,16 @@ export default async function PlanesAdmin({ searchParams }: { searchParams: { ta
                       <input name="promo_hasta" type="date" className="campo" defaultValue={p.promo_hasta ?? ''} />
                     </label>
                   </div>
+                  {codigo !== 'ninguno' && (
+                    <label className="col-span-2 rounded-2xl bg-fondo p-3">
+                      <span className="etiqueta-campo">Sin mensualidad hasta el (inclusive)</span>
+                      <input name="gratis_hasta" type="date" className="campo max-w-xs" defaultValue={p.gratis_hasta ?? ''} />
+                      <span className="mt-1 block text-[12px] text-carbon-500">
+                        Hasta ese día el vendedor activa este plan solo, sin transferencia, y le dura hasta esa fecha. La comisión se cobra igual. Vacío = se paga.
+                        {p.gratis_vigente && <b className="text-violeta"> Hoy está gratis.</b>}
+                      </span>
+                    </label>
+                  )}
                   <label className="col-span-2">
                     <span className="etiqueta-campo">Frase corta (se ve al elegir plan)</span>
                     <input name="descripcion" className="campo" maxLength={140} defaultValue={p.descripcion} />
