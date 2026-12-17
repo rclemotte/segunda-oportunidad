@@ -2,6 +2,7 @@ import { Inbox, Star } from 'lucide-react';
 import { requerirAdmin } from '@/lib/sesion';
 import { fecha } from '@/lib/format';
 import { linkWhatsapp } from '@/lib/whatsapp';
+import { avisoTitular } from '@/lib/titular';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
@@ -61,7 +62,7 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
         const p = v.vendedores_privado;
         const c = v.cuentas_cobro;
         const w = linkWhatsapp(p?.whatsapp);
-        const nombreCoincide = p && c && p.nombre_completo.trim().toLowerCase() === c.titular.trim().toLowerCase();
+        const aviso = avisoTitular(p, c);
         const faltas = faltasDe(v.perfil_id);
         const vigentes = faltas.filter((f) => !f.anulada_en);
         const susp = estadoSuspension(v);
@@ -89,7 +90,7 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
                 </dd>
                 <dt className="text-carbon-500">Titular</dt><dd className="font-semibold">{c?.titular} · {c?.ci_titular}</dd>
               </dl>
-              {c && !nombreCoincide && <p className="mt-2 text-[12px] font-bold text-alerta">Ojo: el titular de la cuenta no coincide con el nombre de la cédula.</p>}
+              {aviso && <p className="mt-2 text-[12px] font-bold text-alerta">{aviso}</p>}
               {v.motivo_rechazo && <p className="mt-2 text-error">Motivo del rechazo: {v.motivo_rechazo}</p>}
               {(faltas.length > 0 || susp.suspendido) && (
                 <div className={`mt-3 rounded-2xl p-3 ${susp.suspendido ? 'bg-error-bg' : 'bg-alerta-bg'}`}>
