@@ -4,7 +4,6 @@ import { limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalo
 import {
   consultarCatalogo,
   consultarDestacados,
-  consultarFotosCategorias,
   consultarParaVos,
   consultarTiendas,
 } from '@/lib/consultas';
@@ -51,10 +50,9 @@ export default async function Inicio() {
   const conPrefs = tienePreferencias(prefs);
   // Pasamanos Ads (0065): banner principal, productos patrocinados y tiendas destacadas pagas
   const ctxAds = { departamento: sesion.perfil?.departamento || undefined };
-  const [recientes, outlet, fotosCat, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias] = await Promise.all([
+  const [recientes, outlet, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias] = await Promise.all([
     consultarCatalogo({ limite: 80 }),
     consultarCatalogo({ origen: 'outlet', limite: 10 }),
-    consultarFotosCategorias(),
     ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 12 }) : Promise.resolve([]),
     consultarTiendas({ soloPremium: true, limite: 12 }),
     conPrefs ? consultarParaVos(prefs, 10) : Promise.resolve([] as Prenda[]),
@@ -70,15 +68,6 @@ export default async function Inicio() {
   // Ofertas flash: solo si hay alguna corriendo ahora (si no, la sección no aparece)
   const flash = recientes.filter((p) => precioConCampana(p).tipo === 'flash').slice(0, 10);
 
-  // Mayor descuento real del catálogo que se ve en la portada, para el banner "Hasta −X% OFF" (si es menor a 10%, no se muestra)
-  const descuentoMax = Math.max(
-    0,
-    ...[...recientes, ...outlet].map((p) => {
-      const c = precioConCampana(p);
-      const antes = c.antes ?? p.precio_original_gs ?? 0;
-      return antes > c.precio ? Math.floor((1 - c.precio / antes) * 100) : 0;
-    }),
-  );
 
   // Sugerencias: según talles e intereses; sin historial, destacadas y lo más nuevo
   const vistos = new Set(recientes.slice(0, 20).map((p) => p.id));
@@ -95,7 +84,7 @@ export default async function Inicio() {
     <div className="contenedor space-y-7 pt-3 md:space-y-9 md:pt-8">
       {/* 3 · Carrusel único de anuncios (slides de Pasamanos + Pasamanos Ads con "Patrocinado") */}
       <div className="space-y-3">
-        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} segundos={segundos} fotos={fotosCat} descuento={descuentoMax} />
+        <CarruselPortada anuncios={banners.items} logueado={!!sesion.user} segundos={segundos} />
         {/* 4 · Beneficios */}
         <FilaBeneficios />
       </div>

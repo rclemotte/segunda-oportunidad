@@ -2,34 +2,37 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Info, Percent, Sparkles, Store, Tag } from 'lucide-react';
+import { ArrowRight, Info } from 'lucide-react';
 import { urlAnuncio } from '@/lib/ads';
 import type { ItemAnuncio } from '@/lib/anuncios';
 import { urlClic } from '@/lib/anunciosVistos';
-import { Figura } from '@/components/Logo';
 import { Patrocinado } from '@/components/ads/Patrocinado';
 import { Impresion } from '@/components/ads/Impresion';
-import { urlFoto } from '@/lib/storage';
 
 type Propio = {
   id: string;
   antetitulo?: string;
   titulo: ReactNode;
-  texto: string;
+  texto?: string;
+  /** El texto chico solo en la computadora (en el celular no entra) */
+  textoSoloMd?: boolean;
   boton: { texto: string; href: string };
+  /** Enlace subrayado al lado del botón (solo en la computadora) */
   segundo?: { texto: string; href: string };
-  icono?: ReactNode;
-  /** "Hasta −X% OFF" en lima grande (solo si hay descuentos reales de ese tamaño) */
-  oferta?: number;
-  fondo?: string;
+  /** Chequecitos de confianza; en el celular se ven los 2 primeros */
+  chips?: string[];
+  /** Foto fija de la derecha (public/portadas) y su encuadre en celular / computadora */
+  foto?: { src: string; pos: string };
+  /** Sellos y tarjetas flotantes */
+  extra?: ReactNode;
+  /** En lugar de foto, el combo muestra tres productos */
+  combo?: boolean;
 };
 
-// Fondo de los banners propios (referencia de Ángel): púrpura profundo con degradado
-const FONDO = 'bg-[linear-gradient(115deg,#5B16A8_0%,#3A0A78_50%,#22064A_100%)]';
-
-// Slides propios de Pasamanos. El primero dice qué es Pasamanos y lleva el h1 de la página.
-// Lima en el botón principal y en el descuento. La foto de cada uno la elige el admin (0077).
-function propios(logueado: boolean, descuento: number): Propio[] {
+// Slides propios de Pasamanos con foto, botón lima grande y sellos (maquetas aprobadas por Riccardo 2026-12-19,
+// /mnt/project-files/portadas-inicio). Las medidas están en globals.css (.pt-*) en cqw, así escalan con el ancho.
+// Las fotos son de Pexels (uso comercial libre). El primero dice qué es Pasamanos y lleva el h1 de la página.
+function propios(logueado: boolean): Propio[] {
   const ofertas: Propio = {
     id: 'ofertas',
     antetitulo: 'Moda · Outlet · Segunda mano',
@@ -37,13 +40,25 @@ function propios(logueado: boolean, descuento: number): Propio[] {
       <>
         Estrená más.
         <br />
-        Gastá menos.
+        <span className="text-lima">Gastá menos.</span>
       </>
     ),
-    texto: 'Outlet, liquidaciones y prendas de segunda mano con descuentos reales.',
-    oferta: descuento >= 10 ? descuento : undefined,
-    boton: { texto: 'Explorar ofertas', href: '/buscar?categoria=ofertas' },
-    icono: <Tag className="h-14 w-14 md:h-24 md:w-24" />,
+    texto: 'Outlet, liquidaciones y segunda mano con descuentos reales.',
+    textoSoloMd: true,
+    boton: { texto: 'Ver ofertas ahora', href: '/buscar?categoria=ofertas' },
+    chips: ['Nuevas cada día', 'Stock único'],
+    foto: { src: '/portadas/ofertas.jpg', pos: 'object-[44%_20%] md:object-[45%_30%]' },
+    extra: (
+      <div className="pt-st pt-sello left-[calc(54%_-_9.74cqw)] top-1/2 -mt-[11.3cqw] h-[19.5cqw] w-[19.5cqw] md:left-[calc(53%_-_6.67cqw)] md:-mt-[6.67cqw] md:h-[13.33cqw] md:w-[13.33cqw]">
+        <div>
+          <span className="text-[2.18cqw] md:text-[1.42cqw]">LOS</span>
+          <br />
+          <span className="text-[3.33cqw] tracking-tight md:text-[2.25cqw]">MEJORES</span>
+          <br />
+          <span className="text-[2.18cqw] md:text-[1.42cqw]">DESCUENTOS</span>
+        </div>
+      </div>
+    ),
   };
   const lista: Propio[] = [
     {
@@ -54,9 +69,19 @@ function propios(logueado: boolean, descuento: number): Propio[] {
           Comprá y vendé ropa <span className="text-lima">nueva, outlet y de segunda mano.</span>
         </>
       ),
-      texto: 'Registrarte es gratis. Publicás en 2 minutos y cobrás cuando el comprador recibe.',
       boton: logueado ? { texto: 'Explorar', href: '/buscar' } : { texto: 'Registrate gratis', href: '/registro' },
       segundo: logueado ? { texto: 'Vender', href: '/vender' } : { texto: 'Ver productos', href: '/buscar' },
+      chips: ['Gratis', 'Pago protegido', 'Envíos a todo el país'],
+      foto: { src: '/portadas/inicio.jpg', pos: 'object-[80%_20%] md:object-[30%_30%]' },
+      extra: (
+        <div className="pt-st pt-sello right-[2.6cqw] top-[3.1cqw] h-[14.9cqw] w-[14.9cqw] text-[2.05cqw] md:right-[4cqw] md:top-[3cqw] md:h-[9.33cqw] md:w-[9.33cqw] md:text-[1.25cqw]">
+          <div>
+            <span className="text-[3.85cqw] md:text-[2.5cqw]">100%</span>
+            <br />
+            GRATIS
+          </div>
+        </div>
+      ),
     },
     {
       id: 'vender',
@@ -66,8 +91,17 @@ function propios(logueado: boolean, descuento: number): Propio[] {
         </>
       ),
       texto: 'Publicás en 2 minutos desde el celular y cobrás por transferencia.',
-      boton: { texto: 'Empezar a vender', href: logueado ? '/vender' : '/registro' },
-      icono: <Store className="h-14 w-14 md:h-24 md:w-24" />,
+      boton: { texto: 'Publicá gratis', href: logueado ? '/vender' : '/registro' },
+      segundo: { texto: '¿Cómo funciona?', href: '/como-funciona' },
+      foto: { src: '/portadas/vender.jpg', pos: 'object-[50%_38%] md:object-[50%_40%]' },
+      extra: (
+        <div className="pt-st pt-card bottom-[6.15cqw] right-[23.6cqw] md:bottom-[3.67cqw] md:right-[25cqw]">
+          <span className="bg-lima">✓</span>
+          <div>
+            ¡Vendiste tu remera!<small>Gs. 85.000 · hace 2 min</small>
+          </div>
+        </div>
+      ),
     },
     {
       id: 'combo',
@@ -76,31 +110,42 @@ function propios(logueado: boolean, descuento: number): Propio[] {
           Llevá más, <span className="text-lima">pagá menos.</span>
         </>
       ),
-      texto: 'Descuentos por combo en la 2ª y 3ª prenda de la misma tienda, con un solo envío.',
-      boton: { texto: 'Ver productos', href: '/buscar' },
-      icono: <Percent className="h-14 w-14 md:h-24 md:w-24" />,
+      texto: 'Descuento en la 2ª, 3ª y 4ª prenda de la misma tienda, con un solo envío.',
+      boton: { texto: 'Armá tu combo', href: '/buscar' },
+      chips: ['Hasta −15% en la 4ª', 'Un solo envío'],
+      combo: true,
     },
     {
       id: 'club',
+      antetitulo: 'Pasamanos Club',
       titulo: (
         <>
-          Pasamanos Club: <span className="text-lima">descuentos exclusivos, gratis.</span>
+          Descuentos exclusivos <span className="text-lima">y puntos en cada compra.</span>
         </>
       ),
-      texto: 'Sumate y accedé a los beneficios de las Tiendas Club.',
-      boton: { texto: 'Conocé el Club', href: '/club' },
-      icono: <Sparkles className="h-14 w-14 md:h-24 md:w-24" />,
+      texto: 'Es gratis. Sumate y accedé a los beneficios de las Tiendas Club.',
+      textoSoloMd: true,
+      boton: { texto: 'Sumate gratis', href: '/club' },
+      foto: { src: '/portadas/club.jpg', pos: 'object-[38%_25%] md:object-[40%_30%]' },
+      extra: (
+        <div className="pt-st pt-card bottom-[5.6cqw] right-[2cqw] md:bottom-[3.33cqw] md:right-[3cqw]">
+          <span className="bg-violeta-600 text-lima">★</span>
+          <div>
+            +850 puntos<small>= Gs. 850 para tu próxima compra</small>
+          </div>
+        </div>
+      ),
     },
   ];
-  // Con sesión, primero las ofertas (como en la referencia); a los visitantes primero se les cuenta qué es Pasamanos
+  // Con sesión, primero las ofertas; a los visitantes primero se les cuenta qué es Pasamanos
   return logueado ? [ofertas, ...lista] : [lista[0], ofertas, ...lista.slice(1)];
 }
 
 type Slide = { tipo: 'propio'; p: Propio } | { tipo: 'anuncio'; a: ItemAnuncio };
 
 /** Intercala los banners pagos (Pasamanos Ads, hasta 3) entre los slides propios. Uno exclusivo va primero y solo. */
-function armar(anuncios: ItemAnuncio[], logueado: boolean, descuento: number): Slide[] {
-  const lista: Slide[] = propios(logueado, descuento).map((p) => ({ tipo: 'propio', p }));
+function armar(anuncios: ItemAnuncio[], logueado: boolean): Slide[] {
+  const lista: Slide[] = propios(logueado).map((p) => ({ tipo: 'propio', p }));
   const exclusivo = anuncios.find((a) => a.exclusivo);
   if (exclusivo) return [{ tipo: 'anuncio', a: exclusivo }, ...lista];
   const out: Slide[] = [];
@@ -114,21 +159,16 @@ function armar(anuncios: ItemAnuncio[], logueado: boolean, descuento: number): S
 
 /** Carrusel principal de la portada: slides lila de Pasamanos + banners patrocinados. Se desliza con el dedo y avanza solo. */
 /** `segundos`: cada cuánto avanza solo (Admin → Ads → Parámetros, ajuste `portada_segundos`; 0 = no avanza). */
-/** `fotos`: foto de cada banner propio (clave portada-<id>, 0077). `descuento`: el mayor % de descuento real del catálogo. */
 export function CarruselPortada({
   anuncios,
   logueado = false,
   segundos = 5,
-  fotos = {},
-  descuento = 0,
 }: {
   anuncios: ItemAnuncio[];
   logueado?: boolean;
   segundos?: number;
-  fotos?: Record<string, string[]>;
-  descuento?: number;
 }) {
-  const slides = armar(anuncios, logueado, descuento);
+  const slides = armar(anuncios, logueado);
   const pista = useRef<HTMLDivElement>(null);
   const [actual, setActual] = useState(0);
   const pausa = useRef(false);
@@ -181,7 +221,7 @@ export function CarruselPortada({
             className="relative aspect-[16/11] w-full shrink-0 snap-start overflow-hidden md:aspect-[3/1]"
           >
             {s.tipo === 'propio' ? (
-              <SlidePropio p={s.p} foto={fotos[`portada-${s.p.id}`]?.[0]} primero={i === 0 || (i === 1 && slides[0].tipo === 'anuncio')} />
+              <SlidePropio p={s.p} primero={i === 0 || (i === 1 && slides[0].tipo === 'anuncio')} />
             ) : (
               <SlideAnuncio a={s.a} />
             )}
@@ -206,52 +246,59 @@ export function CarruselPortada({
   );
 }
 
-function SlidePropio({ p, foto, primero }: { p: Propio; foto?: string; primero: boolean }) {
+function SlidePropio({ p, primero }: { p: Propio; primero: boolean }) {
   const Titulo = primero ? 'h1' : 'p';
   return (
-    <div className={`relative flex h-full items-center px-5 pb-6 text-white md:px-12 md:pb-0 ${p.fondo ?? FONDO}`}>
-      {foto ? (
-        <>
-          {/* Foto a la derecha y el degradado púrpura encima, del lado del texto (referencia de Ángel) */}
-          <img src={urlFoto(foto)} alt="" className="absolute inset-y-0 right-0 h-full w-[58%] object-cover md:w-1/2" />
-          <span className="pointer-events-none absolute inset-y-0 right-0 w-[58%] bg-gradient-to-r from-[#3A0A78] via-[#3A0A78]/35 to-transparent md:w-1/2" />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#22064A]/70 to-transparent" />
-        </>
-      ) : (
-        <>
-          <span className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-white/10 md:h-80 md:w-80" />
-          <span className="pointer-events-none absolute -bottom-20 right-16 h-40 w-40 rounded-full bg-violeta-500/30 md:h-64 md:w-64" />
-          <span className="pointer-events-none absolute -right-4 top-1/2 grid h-32 w-32 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white/90 md:right-12 md:h-56 md:w-56">
-            {p.icono ?? <Figura className="h-auto w-16 md:w-28" />}
-          </span>
-        </>
+    <div className="pt pt-fondo relative h-full text-white">
+      {p.foto && (
+        <div className="pt-foto">
+          <img src={p.foto.src} alt="" className={p.foto.pos} loading={primero ? 'eager' : 'lazy'} />
+        </div>
       )}
-      <div className="relative z-10 max-w-[60%] md:max-w-xl">
-        {p.antetitulo && <p className="mb-1 whitespace-nowrap text-[10.5px] font-bold uppercase text-white/85 md:mb-2 md:text-[13px] md:tracking-wide">{p.antetitulo}</p>}
-        <Titulo className="text-[20px] font-extrabold leading-[1.12] tracking-tight md:text-[44px]">{p.titulo}</Titulo>
-        {p.oferta ? (
-          <p className="mt-2 font-extrabold leading-none md:mt-4">
-            <span className="block text-[13px] font-semibold text-white/90 md:text-xl">Hasta</span>
-            <span className="block text-[30px] tracking-tight text-lima md:text-[64px]">−{p.oferta}%</span>
-            <span className="block text-[15px] text-lima md:text-[28px]">OFF</span>
-          </p>
-        ) : (
-          <p className="mt-1 hidden text-[15px] text-white/85 md:block">{p.texto}</p>
-        )}
-        <div className={`flex flex-wrap gap-2 md:gap-3 ${p.oferta ? 'mt-2.5 md:mt-4' : 'mt-3 md:mt-6'}`}>
-          <Link
-            href={p.boton.href}
-            className="btn h-10 rounded-full bg-lima px-4 text-[14px] font-extrabold text-violeta-800 shadow-[0_6px_18px_rgba(198,243,15,0.35)] hover:bg-lima-600 md:h-12 md:px-6 md:text-base"
-          >
-            {p.boton.texto} <ArrowRight className="h-4 w-4" />
+      {p.combo && (
+        <div className="pt-prods" aria-hidden>
+          <div className="pt-prod">
+            <img src="/portadas/combo-remera.jpg" alt="" className="object-[50%_45%]" loading="lazy" />
+            <em>1ª</em>
+          </div>
+          <span className="pt-mas">+</span>
+          <div className="pt-prod">
+            <img src="/portadas/combo-championes.jpg" alt="" loading="lazy" />
+            <em>2ª −5%</em>
+          </div>
+          <span className="pt-mas">+</span>
+          <div className="pt-prod">
+            <img src="/portadas/combo-bolso.jpg" alt="" loading="lazy" />
+            <em className="pt-l">3ª −10%</em>
+          </div>
+        </div>
+      )}
+      <div className="pt-txt">
+        {p.antetitulo && <p className="pt-ante">{p.antetitulo}</p>}
+        <Titulo className="pt-h">{p.titulo}</Titulo>
+        {p.texto && <p className={`pt-sub ${p.textoSoloMd ? 'pt-solo-md' : ''}`}>{p.texto}</p>}
+        <div className="pt-fila">
+          <Link href={p.boton.href} className="pt-cta">
+            {p.boton.texto} <ArrowRight strokeWidth={2.6} />
           </Link>
           {p.segundo && (
-            <Link href={p.segundo.href} className="btn hidden h-10 rounded-full border border-white/60 px-4 text-[13px] text-white hover:bg-white/10 md:inline-flex md:h-12 md:px-5 md:text-sm">
+            <Link href={p.segundo.href} className="pt-link">
               {p.segundo.texto}
             </Link>
           )}
         </div>
+        {p.chips && (
+          <div className="pt-chips">
+            {p.chips.map((c, k) => (
+              <span key={c} className={`pt-chip ${k > 1 ? 'pt-solo-md' : ''}`}>
+                <i>✓</i>
+                {c}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
+      {p.extra && <div aria-hidden>{p.extra}</div>}
     </div>
   );
 }

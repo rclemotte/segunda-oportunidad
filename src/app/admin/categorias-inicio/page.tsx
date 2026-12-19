@@ -1,18 +1,14 @@
 import { requerirAdmin } from '@/lib/sesion';
 import { Aviso } from '@/components/ui/Aviso';
-import { consultarCategoriasInicio } from '@/lib/consultas';
 import { PRINCIPALES, ilustracionCategoria } from '@/components/inicio/CategoriasVisuales';
-import { BANNERS_PORTADA } from '@/lib/portada';
-import { EditarCategoria } from './EditarCategoria';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Categorías del inicio' };
 
-/** Admin → Marketing → Categorías del inicio: muestra las fotos fijas de las categorías y deja elegir las fotos de los banners (0076/0077) */
+/** Admin → Marketing → Categorías del inicio: muestra las fotos fijas de las categorías y de los banners */
 export default async function CategoriasInicioAdmin() {
-  const { user, supabase } = await requerirAdmin();
+  const { supabase } = await requerirAdmin();
   const { error } = await supabase.from('categorias_inicio').select('slug').limit(1);
-  const elegidas = await consultarCategoriasInicio();
 
   return (
     <div className="space-y-4">
@@ -30,23 +26,15 @@ export default async function CategoriasInicioAdmin() {
       {error && <Aviso tipo="error">Falta correr la migración 0076_fotos_categorias_inicio.sql en Supabase.</Aviso>}
 
       <div className="pt-4">
-        <h2 className="text-lg font-extrabold text-tinta">Fotos de los banners de la portada</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Banners de la portada</h2>
         <p className="text-sm text-carbon-500">
-          La foto va a la derecha del banner, con el degradado púrpura encima del lado del texto. Conviene una foto vertical o cuadrada de
-          personas o productos, con fondo limpio. Sin foto, el banner muestra un ícono.
+          Los cinco banners del carrusel (Qué es Pasamanos, Ofertas, Vender, Combo y Club) usan fotos fijas con su botón y sus sellos.
+          Para cambiarlos, pedilo en el proyecto.
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {BANNERS_PORTADA.map((b) => (
-          <EditarCategoria
-            key={b.slug}
-            slug={b.slug}
-            nombre={b.nombre}
-            usuarioId={user.id}
-            fotos={elegidas[b.slug] ?? []}
-            elegida={!!elegidas[b.slug]}
-            sinAutomatica
-          />
+        {['inicio', 'ofertas', 'vender', 'club', 'combo-bolso'].map((f) => (
+          <img key={f} src={`/portadas/${f}.jpg`} alt="" className="aspect-square w-full rounded-2xl object-cover" />
         ))}
       </div>
     </div>
