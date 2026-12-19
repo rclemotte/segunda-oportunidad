@@ -13,6 +13,7 @@ import { BarraInferior } from '@/components/BarraInferior';
 import { Pie } from '@/components/Pie';
 import { AvisoInstalarApp } from '@/components/InstalarApp';
 import { obtenerSesion } from '@/lib/sesion';
+import { MarcarVisita } from '@/components/MarcarEmbudo';
 
 export const metadata: Metadata = {
   title: { default: 'Pasamanos · Ropa nueva, outlet y de segunda mano en Paraguay', template: '%s · Pasamanos' },
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Pie />
           <BarraInferior />
           <AvisoInstalarApp />
+          <MarcarVisita />
         </TiendaProvider>
         <Analytics />
       </body>
