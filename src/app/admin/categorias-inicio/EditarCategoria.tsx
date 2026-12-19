@@ -19,6 +19,7 @@ export function EditarCategoria({
   fotos,
   elegida,
   sinAutomatica = false,
+  ilustracion,
 }: {
   slug: string;
   nombre: string;
@@ -27,6 +28,8 @@ export function EditarCategoria({
   elegida: boolean;
   /** Banners de la portada: sin foto elegida no hay automática, se muestra un ícono */
   sinAutomatica?: boolean;
+  /** Categorías del inicio: sin foto elegida se muestra esta ilustración fija (public/categorias) */
+  ilustracion?: string;
 }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
@@ -73,13 +76,15 @@ export function EditarCategoria({
       <div className="flex items-center justify-between gap-2">
         <p className="font-extrabold text-tinta">{nombre}</p>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${elegida ? 'bg-violeta-100 text-violeta-700' : 'bg-lavanda text-carbon-500'}`}>
-          {elegida ? 'Elegida' : sinAutomatica ? 'Sin foto' : 'Automática'}
+          {elegida ? 'Elegida' : ilustracion ? 'Ilustración' : sinAutomatica ? 'Sin foto' : 'Automática'}
         </span>
       </div>
       <div className="relative flex aspect-square w-full overflow-hidden rounded-2xl bg-violeta-100">
-        {fotos.map((x) => (
-          <img key={x} src={urlFoto(x)} alt="" className="h-full min-w-0 flex-1 object-cover" />
-        ))}
+        {!elegida && ilustracion ? (
+          <img src={ilustracion} alt="" className="h-full w-full object-cover" />
+        ) : (
+          fotos.map((x) => <img key={x} src={urlFoto(x)} alt="" className="h-full min-w-0 flex-1 object-cover" />)
+        )}
         {enviando && (
           <span className="absolute inset-0 grid place-items-center bg-white/60 text-violeta">
             <Loader2 className="h-6 w-6 animate-spin" />
@@ -110,7 +115,7 @@ export function EditarCategoria({
           onClick={() => guardar(null)}
           className="flex items-center justify-center gap-1 text-[12px] font-bold text-violeta hover:underline"
         >
-          <RotateCcw className="h-3.5 w-3.5" /> {sinAutomatica ? 'Quitar la foto' : 'Usar la automática'}
+          <RotateCcw className="h-3.5 w-3.5" /> {ilustracion ? 'Volver a la ilustración' : sinAutomatica ? 'Quitar la foto' : 'Usar la automática'}
         </button>
       )}
       {error && <p className="text-[12px] font-semibold text-error">{error}</p>}

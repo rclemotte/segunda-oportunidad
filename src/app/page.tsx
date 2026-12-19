@@ -4,6 +4,7 @@ import { limpiarPreferencias, nombreTipo, tienePreferencias } from '@/lib/catalo
 import {
   consultarCatalogo,
   consultarDestacados,
+  consultarCategoriasInicio,
   consultarFotosCategorias,
   consultarParaVos,
   consultarTiendas,
@@ -51,7 +52,7 @@ export default async function Inicio() {
   const conPrefs = tienePreferencias(prefs);
   // Pasamanos Ads (0065): banner principal, productos patrocinados y tiendas destacadas pagas
   const ctxAds = { departamento: sesion.perfil?.departamento || undefined };
-  const [recientes, outlet, fotosCat, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias] = await Promise.all([
+  const [recientes, outlet, fotosCat, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias, categoriasElegidas] = await Promise.all([
     consultarCatalogo({ limite: 80 }),
     consultarCatalogo({ origen: 'outlet', limite: 10 }),
     consultarFotosCategorias(),
@@ -64,6 +65,7 @@ export default async function Inicio() {
     tiendasPatrocinadas(ctxAds),
     segundosCarrusel(),
     consultarHistorias(),
+    consultarCategoriasInicio(),
   ]);
   const conAnuncios = intercalar(recientes, patro.prendas, patro.cada);
 
@@ -101,7 +103,7 @@ export default async function Inicio() {
       </div>
 
       {/* 5 · Categorías con fotos reales */}
-      <CategoriasVisuales fotos={fotosCat} />
+      <CategoriasVisuales elegidas={categoriasElegidas} />
 
       {/* 6, 7 y 8 · Filtros rápidos, Recién publicados y Más recientes */}
       <ProductosRecientes prendas={recientes} conAnuncios={conAnuncios} />

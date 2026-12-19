@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { urlFoto } from '@/lib/storage';
-import { IconoCategoria } from '@/components/IconoCategoria';
 
 export const PRINCIPALES = [
   { slug: 'mujer', nombre: 'Mujer' },
@@ -10,22 +9,23 @@ export const PRINCIPALES = [
   { slug: 'accesorios', nombre: 'Accesorios' },
 ];
 
+/** Ilustración fija de cada categoría (public/categorias/<slug>.jpg), fotos de Pexels (licencia libre) sobre fondo lila, estilo del mockup de Ángel */
+export const ilustracionCategoria = (slug: string) => `/categorias/${slug}.jpg`;
+
 /**
- * Cinco categorías principales: la foto que eligió el admin (0076) o, si no hay, una real del catálogo (consultarFotosCategorias).
- * Accesorios muestra un reloj y una cartera juntos. Sin foto, el ícono de la categoría.
+ * Cinco categorías principales: la foto que eligió el admin (0076) o, si no eligió, la ilustración de la categoría.
+ * Las fotos automáticas del catálogo ya no se usan acá (sí en el carrusel de la portada).
  */
-export function CategoriasVisuales({ fotos }: { fotos: Record<string, string[]> }) {
+export function CategoriasVisuales({ elegidas }: { elegidas: Record<string, string[]> }) {
   return (
-    <section aria-label="Categorías" className="grid grid-cols-5 gap-2.5 md:gap-4">
+    <section aria-label="Categorías" className="mx-auto grid w-full max-w-2xl grid-cols-5 gap-2.5 md:gap-4">
       {PRINCIPALES.map((c) => {
-        const f = fotos[c.slug] ?? [];
+        const f = elegidas[c.slug] ?? [];
         return (
           <Link key={c.slug} href={`/buscar?categoria=${c.slug}`} className="group flex min-w-0 flex-col items-center gap-1.5">
             <span className="relative flex aspect-square w-full overflow-hidden rounded-2xl bg-violeta-100 shadow-tarjeta ring-1 ring-violeta-100 transition group-hover:-translate-y-0.5">
               {f.length === 0 ? (
-                <span className="grid h-full w-full place-items-center text-violeta">
-                  <IconoCategoria slug={c.slug} />
-                </span>
+                <img src={ilustracionCategoria(c.slug)} alt="" className="h-full w-full object-cover" />
               ) : (
                 f.map((x) => <img key={x} src={urlFoto(x)} alt="" loading="lazy" className="h-full min-w-0 flex-1 object-cover" />)
               )}

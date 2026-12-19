@@ -1,7 +1,7 @@
 import { requerirAdmin } from '@/lib/sesion';
 import { Aviso } from '@/components/ui/Aviso';
 import { consultarCategoriasInicio, consultarFotosCategorias } from '@/lib/consultas';
-import { PRINCIPALES } from '@/components/inicio/CategoriasVisuales';
+import { PRINCIPALES, ilustracionCategoria } from '@/components/inicio/CategoriasVisuales';
 import { BANNERS_PORTADA } from '@/lib/portada';
 import { EditarCategoria } from './EditarCategoria';
 
@@ -17,9 +17,9 @@ export default async function CategoriasInicioAdmin() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-carbon-500">
-        Elegí la foto de cada categoría de la portada, de las prendas ya publicadas o subiendo una nueva. Si no elegís ninguna, se usa sola
-        la de la prenda más nueva (o destacada) de esa categoría. Podés poner una foto, o dos que se ven lado a lado. Conviene una foto
-        cuadrada, sin texto encima.
+        Cada categoría de la portada muestra una ilustración propia de Pasamanos. Si preferís una foto, elegila de las prendas ya publicadas
+        o subí una nueva: reemplaza la ilustración hasta que toques &quot;Volver a la ilustración&quot;. Podés poner una foto, o dos que se ven lado
+        a lado. Conviene una foto cuadrada, sin texto encima.
       </p>
       {error && <Aviso tipo="error">Falta correr la migración 0076_fotos_categorias_inicio.sql en Supabase.</Aviso>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -29,8 +29,9 @@ export default async function CategoriasInicioAdmin() {
             slug={c.slug}
             nombre={c.nombre}
             usuarioId={user.id}
-            fotos={actuales[c.slug] ?? []}
+            fotos={elegidas[c.slug] ?? actuales[c.slug] ?? []}
             elegida={!!elegidas[c.slug]}
+            ilustracion={ilustracionCategoria(c.slug)}
           />
         ))}
       </div>
