@@ -73,3 +73,66 @@
 .sin-scroll {
   scrollbar-width: none;
 }
+
+/* Portadas del carrusel del inicio (CarruselPortada). Las medidas van en cqw (ancho del slide) para que
+   todo escale junto: base 390 px en el celular y 1200 px desde md, como las maquetas aprobadas (2026-12-19). */
+.pt { container-type: inline-size; }
+.pt-fondo { background: linear-gradient(115deg, #6F1DBE 0%, #4A0F94 45%, #33076A 100%); }
+.pt-foto { position: absolute; top: 0; right: 0; height: 100%; width: 46%; overflow: hidden; background: #fff;
+  clip-path: ellipse(100% 140% at 100% 50%); }
+.pt-foto > img { width: 100%; height: 100%; object-fit: cover; }
+.pt-txt { position: relative; z-index: 3; display: flex; height: 100%; flex-direction: column; justify-content: center;
+  max-width: 52.5cqw; padding: 0 0 4.6cqw 4.6cqw; }
+.pt-ante { margin-bottom: 1.3cqw; font-size: 2.2cqw; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #E3CCFF; }
+.pt-h { font-size: 5cqw; font-weight: 800; line-height: 1.05; letter-spacing: -.025em; }
+.pt-sub { margin-top: 1.5cqw; font-size: 2.7cqw; line-height: 1.35; font-weight: 500; color: rgba(255,255,255,.88); }
+.pt-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 2cqw; margin-top: 2.8cqw; }
+.pt-cta { display: inline-flex; align-items: center; gap: 1.5cqw; height: 9.75cqw; padding: 0 4.1cqw; border-radius: 999px;
+  background: #C6F30F; color: #2A0560; font-size: 3.35cqw; font-weight: 800;
+  box-shadow: 0 10px 28px rgba(198,243,15,.4), inset 0 -3px 0 rgba(0,0,0,.12); transition: background .15s; }
+.pt-cta:hover { background: #B4DE00; }
+.pt-cta svg { width: 3.8cqw; height: 3.8cqw; flex: none; }
+.pt-link { display: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.pt-chips { display: flex; flex-wrap: wrap; gap: 2cqw; margin-top: 2.3cqw; }
+.pt-chip { display: flex; align-items: center; gap: .8cqw; font-size: 2.2cqw; font-weight: 600; }
+.pt-chip i { display: grid; place-items: center; width: 3.1cqw; height: 3.1cqw; border-radius: 50%; font-style: normal;
+  background: rgba(198,243,15,.2); color: #C6F30F; font-size: 2cqw; font-weight: 800; }
+.pt-solo-md { display: none !important; }
+.pt-st { position: absolute; z-index: 4; font-weight: 800; box-shadow: 0 12px 30px rgba(30,0,70,.3); }
+.pt-sello { display: grid; place-items: center; border-radius: 50%; background: #C6F30F; color: #2A0560; text-align: center;
+  line-height: 1; transform: rotate(-10deg); }
+.pt-card { display: flex; align-items: center; gap: 1.3cqw; padding: 1.5cqw 2cqw; border-radius: 2.6cqw; background: #fff; color: #2A0560; font-size: 2.3cqw; }
+.pt-card small { display: block; font-size: 1.8cqw; font-weight: 600; color: #7A6A92; }
+.pt-card > span { display: grid; place-items: center; width: 5.1cqw; height: 5.1cqw; border-radius: 50%; font-size: 2.8cqw; flex: none; }
+.pt-prods { position: absolute; top: 0; right: 0; height: 100%; width: 46%; display: flex; flex-wrap: wrap; align-content: center;
+  align-items: center; justify-content: center; gap: 1.3cqw; padding-left: 5.6cqw; background: #F3E8FD;
+  clip-path: ellipse(100% 140% at 100% 50%); }
+.pt-prod { position: relative; width: 15.9cqw; height: 19.5cqw; border-radius: 3cqw; background: #fff; box-shadow: 0 10px 24px rgba(80,20,140,.15); }
+.pt-prod img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.pt-prod em { position: absolute; left: 50%; bottom: -2cqw; transform: translateX(-50%); white-space: nowrap; border-radius: 999px;
+  padding: .8cqw 1.5cqw; background: #6F1DBE; color: #fff; font-size: 2.05cqw; font-style: normal; font-weight: 800; }
+.pt-prod em.pt-l { background: #C6F30F; color: #2A0560; }
+.pt-mas { display: none; font-weight: 800; color: #6F1DBE; }
+
+@media (min-width: 768px) {
+  .pt-foto, .pt-prods { width: 47%; clip-path: ellipse(100% 125% at 100% 50%); }
+  .pt-txt { max-width: 50cqw; padding: 0 0 0 4.67cqw; }
+  .pt-ante { margin-bottom: .83cqw; font-size: 1.08cqw; }
+  .pt-h { font-size: 3.83cqw; }
+  .pt-sub { margin-top: 1cqw; font-size: 1.42cqw; line-height: 1.4; }
+  .pt-fila { gap: 1.5cqw; margin-top: 2cqw; }
+  .pt-cta { gap: .83cqw; height: 4.83cqw; padding: 0 2.5cqw; font-size: 1.58cqw; }
+  .pt-cta svg { width: 1.83cqw; height: 1.83cqw; }
+  .pt-link { display: inline; font-size: 1.33cqw; }
+  .pt-chips { gap: 1.33cqw; margin-top: 1.67cqw; }
+  .pt-chip { gap: .5cqw; font-size: 1.17cqw; }
+  .pt-chip i { width: 1.67cqw; height: 1.67cqw; font-size: 1cqw; }
+  .pt-solo-md { display: flex !important; }
+  .pt-card { gap: 1cqw; padding: 1.17cqw 1.5cqw; border-radius: 1.5cqw; font-size: 1.42cqw; }
+  .pt-card small { font-size: 1.08cqw; }
+  .pt-card > span { width: 3.33cqw; height: 3.33cqw; font-size: 1.67cqw; }
+  .pt-prods { flex-wrap: nowrap; gap: .83cqw; padding-left: 5.33cqw; }
+  .pt-prod { width: 9.67cqw; height: 13cqw; border-radius: 1.83cqw; }
+  .pt-prod em { bottom: -1.17cqw; padding: .5cqw 1cqw; font-size: 1.25cqw; }
+  .pt-mas { display: inline; font-size: 2.5cqw; }
+}
