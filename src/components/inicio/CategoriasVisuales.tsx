@@ -9,8 +9,8 @@ export const PRINCIPALES = [
   { slug: 'accesorios', nombre: 'Accesorios' },
 ];
 
-/** Ilustración fija de cada categoría (public/categorias/<slug>.svg), estilo del mockup de Ángel */
-export const ilustracionCategoria = (slug: string) => `/categorias/${slug}.svg`;
+/** Ilustración fija de cada categoría (public/categorias/<slug>.jpg), recortada del mockup de Ángel */
+export const ilustracionCategoria = (slug: string) => `/categorias/${slug}.jpg`;
 
 /**
  * Cinco categorías principales: la foto que eligió el admin (0076) o, si no eligió, la ilustración de la categoría.
@@ -18,7 +18,7 @@ export const ilustracionCategoria = (slug: string) => `/categorias/${slug}.svg`;
  */
 export function CategoriasVisuales({ elegidas }: { elegidas: Record<string, string[]> }) {
   return (
-    <section aria-label="Categorías" className="grid grid-cols-5 gap-2.5 md:gap-4">
+    <section aria-label="Categorías" className="mx-auto grid w-full max-w-2xl grid-cols-5 gap-2.5 md:gap-4">
       {PRINCIPALES.map((c) => {
         const f = elegidas[c.slug] ?? [];
         return (
