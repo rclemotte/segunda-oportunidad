@@ -115,6 +115,7 @@ export const MENU_ADMIN: Grupo[] = [
           { href: '/admin/vendedores?ver=todos', label: 'Todos' },
           { href: '/admin/vendedores?ver=suspendidos', label: 'Suspendidos' },
           { href: '/admin/vendedores?ver=fundadoras', label: 'Tiendas Fundadoras' },
+          { href: '/admin/recordatorio', label: 'Recordatorio' },
         ],
       },
       {
