@@ -49,13 +49,13 @@ function propios(logueado: boolean): Propio[] {
     chips: ['Nuevas cada día', 'Stock único'],
     foto: { src: '/portadas/ofertas.jpg', pos: 'object-[44%_20%] md:object-[45%_30%]' },
     extra: (
-      <div className="pt-st pt-sello left-[calc(54%_-_9.74cqw)] top-1/2 -mt-[11.3cqw] h-[19.5cqw] w-[19.5cqw] md:left-[calc(53%_-_6.67cqw)] md:-mt-[6.67cqw] md:h-[13.33cqw] md:w-[13.33cqw]">
+      <div className="pt-st pt-sello right-[2.6cqw] top-[3.1cqw] h-[16.5cqw] w-[16.5cqw] text-[1.45cqw] leading-[1.05] md:right-[4cqw] md:top-[3cqw] md:h-[9.33cqw] md:w-[9.33cqw] md:text-[1cqw]">
         <div>
-          <span className="text-[2.18cqw] md:text-[1.42cqw]">LOS</span>
+          <span className="text-[1.45cqw] md:text-[1cqw]">LOS</span>
           <br />
-          <span className="text-[3.33cqw] tracking-tight md:text-[2.25cqw]">MEJORES</span>
+          <span className="text-[2.35cqw] tracking-tight md:text-[1.55cqw]">MEJORES</span>
           <br />
-          <span className="text-[2.18cqw] md:text-[1.42cqw]">DESCUENTOS</span>
+          <span className="text-[1.45cqw] md:text-[1cqw]">DESCUENTOS</span>
         </div>
       </div>
     ),
