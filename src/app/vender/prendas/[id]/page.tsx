@@ -4,6 +4,8 @@ import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormPrenda } from '../../publicar/FormPrenda';
+import { BotonRepublicar } from '../AccionesPrenda';
+import { textoVencimiento } from '@/lib/publicacion';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Editar prenda' };
@@ -27,6 +29,12 @@ export default async function EditarPrenda({ params }: { params: { id: string } 
         <Aviso tipo="alerta">Esta prenda ya está {p.estado}: no se puede editar.</Aviso>
       ) : (
         <>
+          {(p.estado === 'activa' || p.estado === 'pausada') && (
+            <BotonRepublicar
+              id={p.id}
+              texto={`${plan.vence_publicacion && p.estado === 'activa' ? `${textoVencimiento(p.publicada_en, plan.dias_publicacion)}. ` : ''}¿Sigue disponible? Republicala y sube al principio del catálogo${plan.vence_publicacion ? ` por ${plan.dias_publicacion} días más` : ''}.`}
+            />
+          )}
           {p.estado === 'vendida' && (
             <div className="mb-4">
               <Aviso tipo="info">Este producto está agotado. Cargá stock y guardá para volver a publicarlo.</Aviso>
