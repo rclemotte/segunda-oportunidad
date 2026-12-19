@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock, Shirt, Sparkles } from 'lucide-react';
 import type { Prenda } from '@/lib/tipos';
-import { GrillaPrendas } from '@/components/TarjetaPrenda';
+import { CarruselPrendas, PRENDAS_POR_FILA } from '@/components/CarruselPrendas';
 import { Vacio } from '@/components/ui/Vacio';
 import { TituloSeccion } from './Seccion';
 
@@ -25,8 +25,8 @@ const FILTROS = [
 export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]; conAnuncios: Prenda[] }) {
   const [origen, setOrigen] = useState('');
   const lista = origen ? prendas.filter((p) => (p.origen || 'segunda_mano') === origen) : conAnuncios;
-  const primeras = lista.slice(0, 10);
-  const siguientes = lista.slice(10, 20);
+  const primeras = lista.slice(0, PRENDAS_POR_FILA);
+  const siguientes = lista.slice(PRENDAS_POR_FILA, PRENDAS_POR_FILA * 2);
   const verTodo = origen ? `/buscar?origen=${origen}` : '/buscar?todo=1';
 
   return (
@@ -49,7 +49,7 @@ export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]
       <section>
         <TituloSeccion icono={Clock} titulo="Recién publicados" href={verTodo} />
         {primeras.length ? (
-          <GrillaPrendas prendas={primeras} dosFilas />
+          <CarruselPrendas prendas={primeras} href={verTodo} />
         ) : origen ? (
           <p className="tarjeta p-5 text-center text-sm text-carbon-500">Todavía no hay publicaciones de este tipo. Probá con otro filtro.</p>
         ) : (
@@ -65,8 +65,8 @@ export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]
       {siguientes.length > 0 && (
         <section>
           <TituloSeccion icono={Sparkles} titulo="Más recientes" href={verTodo} />
-          <GrillaPrendas prendas={siguientes} dosFilas />
-          <Link href={verTodo} className="btn-secundario mt-4 h-11 w-full">
+          <CarruselPrendas prendas={siguientes} href={verTodo} />
+          <Link href={verTodo} className="btn-secundario mt-3 h-11 w-full">
             Ver todos los productos <ArrowRight className="h-4 w-4" />
           </Link>
         </section>

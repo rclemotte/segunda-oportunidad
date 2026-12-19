@@ -11,7 +11,7 @@ import { precioConCampana } from '@/lib/campanas';
 import { obtenerSesion } from '@/lib/sesion';
 import { ciudadDelComprador } from '@/lib/ciudad';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { GrillaPrendas } from '@/components/TarjetaPrenda';
+import { CarruselPrendas, PRENDAS_POR_FILA } from '@/components/CarruselPrendas';
 import { intercalar, prendasPatrocinadas, servirAnuncios, tiendasPatrocinadas } from '@/lib/anuncios';
 import { CarruselPortada } from '@/components/CarruselPortada';
 import { FranjaRegistro } from '@/components/FranjaRegistro';
@@ -52,11 +52,11 @@ export default async function Inicio() {
   const ctxAds = { departamento: sesion.perfil?.departamento || undefined };
   const [recientes, outlet, tiendasCiudad, destacadas, paraVos, populares, banners, patro, tiendasAds, segundos, historias] = await Promise.all([
     consultarCatalogo({ limite: 80 }),
-    consultarCatalogo({ origen: 'outlet', limite: 10 }),
+    consultarCatalogo({ origen: 'outlet', limite: PRENDAS_POR_FILA }),
     ciudad ? consultarTiendas({ soloPremium: true, ciudad, limite: 12 }) : Promise.resolve([]),
     consultarTiendas({ soloPremium: true, limite: 12 }),
-    conPrefs ? consultarParaVos(prefs, 10) : Promise.resolve([] as Prenda[]),
-    consultarDestacados({}, 10),
+    conPrefs ? consultarParaVos(prefs, PRENDAS_POR_FILA) : Promise.resolve([] as Prenda[]),
+    consultarDestacados({}, PRENDAS_POR_FILA),
     servirAnuncios('banner_principal', { ...ctxAds, limite: 3 }),
     prendasPatrocinadas('producto', { ...ctxAds, limite: 2 }),
     tiendasPatrocinadas(ctxAds),
@@ -66,14 +66,14 @@ export default async function Inicio() {
   const conAnuncios = intercalar(recientes, patro.prendas, patro.cada);
 
   // Ofertas flash: solo si hay alguna corriendo ahora (si no, la sección no aparece)
-  const flash = recientes.filter((p) => precioConCampana(p).tipo === 'flash').slice(0, 10);
+  const flash = recientes.filter((p) => precioConCampana(p).tipo === 'flash').slice(0, PRENDAS_POR_FILA);
 
 
   // Sugerencias: según talles e intereses; sin historial, destacadas y lo más nuevo
-  const vistos = new Set(recientes.slice(0, 20).map((p) => p.id));
+  const vistos = new Set(recientes.slice(0, PRENDAS_POR_FILA * 2).map((p) => p.id));
   const sugerencias = (paraVos.length >= 4 ? paraVos : [...paraVos, ...populares, ...recientes.filter((p) => !vistos.has(p.id))])
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
-    .slice(0, 10);
+    .slice(0, PRENDAS_POR_FILA);
   const resumenPrefs = [...prefs.talles_ropa.map((t) => `Talle ${t}`), ...prefs.talles_calzado, ...prefs.intereses.slice(0, 3).map(nombreTipo)].join(' · ');
 
   // Tiendas: las patrocinadas primero; después las de tu ciudad o, si no hay, las de todo el país
@@ -99,7 +99,7 @@ export default async function Inicio() {
       {flash.length > 0 && (
         <section>
           <TituloSeccion icono={Zap} titulo="Ofertas flash" sub="Por tiempo limitado" href="/buscar?categoria=ofertas" />
-          <GrillaPrendas prendas={flash} dosFilas />
+          <CarruselPrendas prendas={flash} href="/buscar?categoria=ofertas" />
         </section>
       )}
 
@@ -115,7 +115,7 @@ export default async function Inicio() {
             sub={conPrefs ? resumenPrefs : undefined}
             href={conPrefs ? '/buscar' : '/buscar?todo=1'}
           />
-          <GrillaPrendas prendas={sugerencias} dosFilas />
+          <CarruselPrendas prendas={sugerencias} href={conPrefs ? '/buscar' : '/buscar?todo=1'} />
         </section>
       )}
       {sesion.user && !conPrefs && (
@@ -147,7 +147,7 @@ export default async function Inicio() {
       {/* 12 · Outlet Pasamanos: banner + productos de outlet con su descuento real */}
       <section className="space-y-4">
         <BannerOutlet />
-        {outlet.length > 0 && <GrillaPrendas prendas={outlet} dosFilas conPorcentaje />}
+        {outlet.length > 0 && <CarruselPrendas prendas={outlet} href="/buscar?origen=outlet" conPorcentaje />}
       </section>
 
       {/* 13 · Beneficios y confianza */}
