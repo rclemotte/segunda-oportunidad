@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ItemCarrito } from '@/lib/tipos';
 import { usePathname } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import { marcarEmbudo } from '@/lib/embudo';
 
 type Tienda = {
   carrito: ItemCarrito[];
@@ -132,6 +133,7 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
 
   const agregar = useCallback((item: ItemCarrito) => {
     setCarrito((c) => (c.some((i) => i.id === item.id) ? c : [...c, item]));
+    marcarEmbudo('carrito');
     // Pasamanos Social (0075): si llegó por un enlace compartido, cuenta el carrito para esa tienda
     const ref = document.cookie.match(/(?:^|; )pm_ref=([a-zA-Z0-9]{8})/)?.[1];
     if (ref) crearClienteNavegador().rpc('enlace_carrito', { p_codigo: ref, p_prenda: item.id }).then(() => {}, () => {});

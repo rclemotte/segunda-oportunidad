@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { marcarEmbudo } from '@/lib/embudo';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Lock, ShoppingBag, Sparkles, Tag, Ticket, Trash2, Truck } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
@@ -103,7 +104,7 @@ export function VistaCarrito() {
     <>
       <Titulo titulo="Mi carrito" subtitulo={`${carrito.length} ${carrito.length === 1 ? 'prenda' : 'prendas'}`} volver="/buscar" />
       {club.cupon && (
-        <Link href={`/checkout?cupon=${club.cupon}`} className="mb-3 flex items-center gap-3 rounded-2xl bg-lila px-4 py-3 text-violeta">
+        <Link href={`/checkout?cupon=${club.cupon}`} onClick={() => marcarEmbudo('checkout')} className="mb-3 flex items-center gap-3 rounded-2xl bg-lila px-4 py-3 text-violeta">
           <Ticket className="h-5 w-5 shrink-0" />
           <span className="flex-1 text-sm">
             <b>Te guardamos un cupón: {club.cupon}.</b> Usalo al pagar esta compra.
@@ -271,7 +272,7 @@ export function VistaCarrito() {
             Quitar las de acceso anticipado
           </button>
         ) : (
-          <Link href={club.cupon ? `/checkout?cupon=${club.cupon}` : '/checkout'} className="btn-primario mt-2 w-full">
+          <Link href={club.cupon ? `/checkout?cupon=${club.cupon}` : '/checkout'} onClick={() => marcarEmbudo('checkout')} className="btn-primario mt-2 w-full">
             Continuar a la entrega <ArrowRight className="h-4 w-4" />
           </Link>
         )}

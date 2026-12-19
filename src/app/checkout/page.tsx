@@ -1,6 +1,7 @@
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { FormCheckout } from './FormCheckout';
+import { MarcarEmbudo } from '@/components/MarcarEmbudo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Entrega y pago' };
@@ -25,6 +26,7 @@ export default async function Checkout() {
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
+      <MarcarEmbudo paso="formulario" />
       <FormCheckout
         usuarioId={user.id}
         tarifas={tarifas ?? []}
