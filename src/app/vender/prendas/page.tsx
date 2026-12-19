@@ -6,7 +6,7 @@ import { urlFoto } from '@/lib/storage';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
-import { AccionesPrenda } from './AccionesPrenda';
+import { AccionesPrenda, BotonRepublicarChico } from './AccionesPrenda';
 import { estaVencida, puedeRepublicar, textoVencimiento } from '@/lib/publicacion';
 import { planDelVendedor } from '@/lib/planes';
 
@@ -63,7 +63,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
       <p className="mb-4 text-[13px] text-carbon-500">
         {vence ? (
           <>
-            Con tu plan cada publicación se ve {dias} días. Cuando falten 2 días o menos podés republicarla: vuelve a contar {dias} días y sube al principio. Si vence, deja de verse hasta que la republiques.
+            Con tu plan cada publicación se ve {dias} días. Tocá «Republicar» cuando quieras: vuelve a contar {dias} días y la prenda sube al principio, así más compradores la ven. Si vence, deja de verse hasta que la republiques.
             {dias < 30 && (
               <>
                 {' '}
@@ -72,7 +72,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
             )}
           </>
         ) : (
-          'Con tu plan las publicaciones no vencen.'
+          'Con tu plan las publicaciones no vencen. Igual podés tocar «Republicar» cuando quieras para que la prenda suba al principio.'
         )}
         {plan.max_destacados > 0 && (
           <> Tocá la estrella para destacar un producto: aparece en la franja de Destacados de Explorar (rota entre tiendas) y primero en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
@@ -92,7 +92,8 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
           {lista.map((p) => {
             const vencida = vence && p.estado === 'activa' && estaVencida(p.publicada_en, dias);
             const estado = p.moderacion === 'revisar' && p.estado !== 'vendida' ? 'revision' : vencida ? 'vencida' : p.estado === 'vendida' && p.stock === 0 && plan.inventario ? 'agotada' : p.estado;
-            const republicar = vence && (p.estado === 'activa' || p.estado === 'pausada') && puedeRepublicar(p.publicada_en, dias);
+            const republicar = p.estado === 'activa' || p.estado === 'pausada';
+            const urgente = vence && republicar && puedeRepublicar(p.publicada_en, dias);
             return (
             <li key={p.id} className="tarjeta flex items-center gap-3 p-3">
               <Link href={`/prenda/${p.id}`} className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-lavanda">
@@ -107,14 +108,14 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Etiqueta tono={TONO[estado as keyof typeof TONO]}>{NOMBRE[estado as keyof typeof NOMBRE]}</Etiqueta>
                   {vence && p.estado === 'activa' && (
-                    <span className={`text-[11px] ${republicar ? 'font-semibold text-alerta' : 'text-carbon-500'}`}>{textoVencimiento(p.publicada_en, dias)}</span>
+                    <span className={`text-[11px] ${urgente ? 'font-semibold text-alerta' : 'text-carbon-500'}`}>{textoVencimiento(p.publicada_en, dias)}</span>
                   )}
                 </div>
+                {republicar && <BotonRepublicarChico id={p.id} urgente={urgente} />}
               </div>
               <AccionesPrenda
                 id={p.id}
                 estado={p.estado}
-                republicar={republicar}
                 destacada={p.destacada}
                 puedeDestacar={plan.max_destacados > 0}
                 editable={p.estado === 'vendida' && plan.inventario}
