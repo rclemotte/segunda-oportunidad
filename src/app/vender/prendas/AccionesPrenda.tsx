@@ -73,9 +73,15 @@ export function AccionesPrenda({
 
 /** Botón Republicar con texto, debajo del nombre de la prenda en Mis prendas.
  *  `urgente`: vence en 2 días o menos o ya venció → violeta lleno para que se vea más. */
-export function BotonRepublicarChico({ id, urgente = false }: { id: string; urgente?: boolean }) {
+export function BotonRepublicarChico({ id, urgente = false, esperaHoras = 0 }: { id: string; urgente?: boolean; esperaHoras?: number }) {
   const [pendiente, start] = useTransition();
   const router = useRouter();
+  if (esperaHoras > 0)
+    return (
+      <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-carbon-500">
+        <RefreshCw className="h-3.5 w-3.5" /> Republicada hoy · de nuevo en {esperaHoras} h
+      </p>
+    );
   return (
     <button
       className={`mt-2 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold disabled:opacity-40 ${
@@ -97,7 +103,7 @@ export function BotonRepublicarChico({ id, urgente = false }: { id: string; urge
 }
 
 /** Botón grande de Republicar para la pantalla de edición de la prenda */
-export function BotonRepublicar({ id, texto }: { id: string; texto: string }) {
+export function BotonRepublicar({ id, texto, esperaHoras = 0 }: { id: string; texto: string; esperaHoras?: number }) {
   const [pendiente, start] = useTransition();
   const router = useRouter();
   return (
@@ -105,7 +111,7 @@ export function BotonRepublicar({ id, texto }: { id: string; texto: string }) {
       <p className="min-w-0 flex-1 text-[13px] text-carbon-500">{texto}</p>
       <button
         className="btn-primario h-11 shrink-0"
-        disabled={pendiente}
+        disabled={pendiente || esperaHoras > 0}
         onClick={() =>
           start(async () => {
             const r = await republicarPrenda(id);
@@ -114,7 +120,7 @@ export function BotonRepublicar({ id, texto }: { id: string; texto: string }) {
           })
         }
       >
-        <RefreshCw className={`h-4 w-4 ${pendiente ? 'animate-spin' : ''}`} /> {pendiente ? 'Republicando…' : 'Republicar ahora'}
+        <RefreshCw className={`h-4 w-4 ${pendiente ? 'animate-spin' : ''}`} /> {pendiente ? 'Republicando…' : esperaHoras > 0 ? `Podés en ${esperaHoras} h` : 'Republicar ahora'}
       </button>
     </div>
   );

@@ -7,7 +7,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
 import { AccionesPrenda, BotonRepublicarChico } from './AccionesPrenda';
-import { estaVencida, puedeRepublicar, textoVencimiento } from '@/lib/publicacion';
+import { estaVencida, horasParaRepublicar, puedeRepublicar, textoVencimiento } from '@/lib/publicacion';
 import { planDelVendedor } from '@/lib/planes';
 
 export const dynamic = 'force-dynamic';
@@ -63,7 +63,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
       <p className="mb-4 text-[13px] text-carbon-500">
         {vence ? (
           <>
-            Con tu plan cada publicación se ve {dias} días. Tocá «Republicar» cuando quieras: vuelve a contar {dias} días y la prenda sube al principio, así más compradores la ven. Si vence, deja de verse hasta que la republiques.
+            Con tu plan cada publicación se ve {dias} días. Tocá «Republicar» cuando quieras (una vez por día por prenda): vuelve a contar {dias} días y la prenda sube al principio, así más compradores la ven. Si vence, deja de verse hasta que la republiques.
             {dias < 30 && (
               <>
                 {' '}
@@ -72,7 +72,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
             )}
           </>
         ) : (
-          'Con tu plan las publicaciones no vencen. Igual podés tocar «Republicar» cuando quieras para que la prenda suba al principio.'
+          'Con tu plan las publicaciones no vencen. Igual podés tocar «Republicar» una vez por día para que la prenda suba al principio.'
         )}
         {plan.max_destacados > 0 && (
           <> Tocá la estrella para destacar un producto: aparece en la franja de Destacados de Explorar (rota entre tiendas) y primero en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
@@ -111,7 +111,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
                     <span className={`text-[11px] ${urgente ? 'font-semibold text-alerta' : 'text-carbon-500'}`}>{textoVencimiento(p.publicada_en, dias)}</span>
                   )}
                 </div>
-                {republicar && <BotonRepublicarChico id={p.id} urgente={urgente} />}
+                {republicar && <BotonRepublicarChico id={p.id} urgente={urgente} esperaHoras={horasParaRepublicar(p.publicada_en)} />}
               </div>
               <AccionesPrenda
                 id={p.id}

@@ -27,3 +27,12 @@ export function textoVencimiento(publicadaEn: string, dias = DIAS_PUBLICACION): 
   const d = Math.ceil(ms / DIA);
   return d === 1 ? 'Vence mañana' : `Vence en ${d} días`;
 }
+
+/** Republicar (0081): se puede en cualquier momento, una vez cada 24 h por prenda. */
+export const HORAS_ENTRE_REPUBLICAR = 24;
+
+/** Horas que faltan para poder republicar de nuevo (0 = ya se puede). */
+export function horasParaRepublicar(publicadaEn: string): number {
+  const ms = new Date(publicadaEn).getTime() + HORAS_ENTRE_REPUBLICAR * 60 * 60 * 1000 - Date.now();
+  return ms > 0 ? Math.ceil(ms / (60 * 60 * 1000)) : 0;
+}
