@@ -1,9 +1,10 @@
 -- ─────────────────────────────────────────────────────────────
 -- 0081 · Republicar en cualquier momento (pedido de Riccardo, 2026-12-19)
 -- Antes la base solo dejaba republicar cuando faltaban 2 días o menos para
--- que venciera. Ahora el vendedor puede renovar cuando quiera: vuelve a contar
--- los días de su plan y la prenda sube al principio del catálogo.
--- Misma función que 0019, sin ese control. Se puede correr más de una vez.
+-- que venciera. Ahora el vendedor puede renovar cuando quiera, una vez por día
+-- por prenda (para que nadie quede siempre primero republicando seguido):
+-- vuelve a contar los días de su plan y la prenda sube al principio del catálogo.
+-- Misma función que 0019, con el tope diario en lugar del control de 2 días. Se puede correr más de una vez.
 -- ─────────────────────────────────────────────────────────────
 
 create or replace function public.proteger_estado_prenda()
@@ -28,8 +29,12 @@ begin
     end if;
 
     if new.publicada_en is distinct from old.publicada_en then
-      -- Republicar (0081): el vendedor lo puede hacer en cualquier momento.
+      -- Republicar (0081): en cualquier momento, una vez cada 24 h por prenda.
       -- Vuelve a contar los días del plan y sube al principio del catálogo.
+      if not v_sistema and old.publicada_en > now() - interval '24 hours' then
+        raise exception 'Ya la publicaste o republicaste hace menos de 24 horas. Vas a poder republicarla de nuevo en % h',
+          greatest(ceil(extract(epoch from (old.publicada_en + interval '24 hours' - now())) / 3600)::int, 1);
+      end if;
       new.publicada_en := now();
     elsif new.estado = 'activa' and old.estado is distinct from 'activa' then
       if old.estado in ('reservada', 'vendida') or v_vencida then
