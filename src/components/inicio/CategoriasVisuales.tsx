@@ -9,7 +9,7 @@ export const PRINCIPALES = [
   { slug: 'accesorios', nombre: 'Accesorios' },
 ];
 
-/** Ilustración fija de cada categoría (public/categorias/<slug>.jpg), recortada del mockup de Ángel */
+/** Ilustración fija de cada categoría (public/categorias/<slug>.jpg), fotos de Pexels (licencia libre) sobre fondo lila, estilo del mockup de Ángel */
 export const ilustracionCategoria = (slug: string) => `/categorias/${slug}.jpg`;
 
 /**
