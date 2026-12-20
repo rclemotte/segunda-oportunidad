@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cuentaTransferencia } from '@/lib/transferencia';
 import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
@@ -46,13 +47,7 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
   const pedido =
     PLANES_PAGOS.includes(searchParams.plan as PlanPago) && ofrecidos.includes(searchParams.plan as PlanPago) ? (searchParams.plan as PlanPago) : null;
 
-  const cuenta = {
-    banco: process.env.TRANSFERENCIA_BANCO ?? '',
-    titular: process.env.TRANSFERENCIA_TITULAR ?? '',
-    numero: process.env.TRANSFERENCIA_CUENTA ?? '',
-    documento: process.env.TRANSFERENCIA_DOCUMENTO ?? '',
-    alias: process.env.TRANSFERENCIA_ALIAS ?? '',
-  };
+  const cuenta = cuentaTransferencia();
 
   return (
     <div className="contenedor max-w-5xl pt-4 md:pt-8">

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { filasTransferencia } from '@/lib/transferencia';
 import { notFound } from 'next/navigation';
 import { FileText, Sparkles } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
@@ -47,13 +48,7 @@ export default async function DetalleCampana({ params }: { params: { id: string 
   const renovacion = ren as { id: string; numero: number; estado: string } | null;
   const hoy = hoyPy();
   const renovable = ['programada', 'activa', 'pausada', 'finalizada'].includes(campana.estado) && !renovacion;
-  const cuenta = [
-    ['Banco', process.env.TRANSFERENCIA_BANCO],
-    ['Titular', process.env.TRANSFERENCIA_TITULAR],
-    ['Cuenta', process.env.TRANSFERENCIA_CUENTA],
-    ['CI / RUC', process.env.TRANSFERENCIA_DOCUMENTO],
-    ['Alias', process.env.TRANSFERENCIA_ALIAS],
-  ].filter(([, v]) => v);
+  const cuenta = filasTransferencia();
   const editable = campana.estado === 'borrador' || campana.estado === 'rechazada';
   const cancelable = ['borrador', 'en_revision', 'pendiente_pago', 'rechazada'].includes(campana.estado) && pago?.estado !== 'comprobante_recibido';
   const reservaVigente = campana.reserva_hasta && new Date(campana.reserva_hasta) > new Date();

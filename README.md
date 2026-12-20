@@ -50,7 +50,8 @@ Necesitás: una cuenta de GitHub (ya está), una de **Supabase** y una de **Verc
    | `TRANSFERENCIA_TITULAR` | titular de la cuenta |
    | `TRANSFERENCIA_CUENTA` | número de cuenta |
    | `TRANSFERENCIA_DOCUMENTO` | CI o RUC del titular |
-   | `TRANSFERENCIA_ALIAS` | alias para transferencias (opcional) |
+   | `TRANSFERENCIA_ALIAS` | alias para transferencias (opcional), ej. el número de cédula |
+   | `TRANSFERENCIA_ALIAS_TIPO` | tipo de alias: Cédula de identidad (por defecto), RUC, Celular o Email |
    | `NEXT_PUBLIC_WHATSAPP_SOPORTE` | WhatsApp de soporte, ej. `595981123456` (opcional) |
 
 3. **Deploy**. Cada push a `main` vuelve a publicar solo.
