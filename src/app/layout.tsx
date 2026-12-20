@@ -39,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   let esLogistica = false;
   let esTransportadora = false;
   let avisos = 0;
+  let mensajes = 0;
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
     const { supabase, user, perfil } = await obtenerSesion();
     logueado = !!user;
@@ -48,6 +49,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       // Avisos sin leer (0037). Si la tabla no existe todavía, queda en 0.
       const { count } = await supabase.from('notificaciones').select('id', { count: 'exact', head: true }).eq('usuario_id', user.id).is('leida_en', null);
       avisos = count ?? 0;
+      // Mensajes sin leer del chat (0086). Si la migración no corrió, queda en 0.
+      const { data: nm } = await supabase.rpc('mensajes_no_leidos');
+      mensajes = typeof nm === 'number' ? nm : 0;
       // Personas de una transportadora (0039): ven el link a su panel
       const { data: tr } = await supabase.from('transportadora_usuarios').select('perfil_id').eq('perfil_id', user.id).eq('activo', true).maybeSingle();
       esTransportadora = !!tr;
@@ -59,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <TiendaProvider>
           <Suspense>
-            <Encabezado logueado={logueado} esAdmin={esAdmin} esLogistica={esLogistica} esTransportadora={esTransportadora} avisos={avisos} />
+            <Encabezado logueado={logueado} esAdmin={esAdmin} esLogistica={esLogistica} esTransportadora={esTransportadora} avisos={avisos} mensajes={mensajes} />
           </Suspense>
           <main className="pb-28 md:pb-12">{children}</main>
           <Pie />

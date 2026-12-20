@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BadgePercent, Boxes, ChevronRight, FileText, LogOut, MapPin, Package, Ruler, ShieldCheck, Store, Truck, Sparkles, Landmark } from 'lucide-react';
+import { BadgePercent, MessageCircle, Boxes, ChevronRight, FileText, LogOut, MapPin, Package, Ruler, ShieldCheck, Store, Truck, Sparkles, Landmark } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_PAGO, nombrePlan } from '@/lib/catalogo';
@@ -97,6 +97,16 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
           <span className="flex-1">
             <span className="block font-bold text-violeta">Tiendas que sigo</span>
             <span className="block text-[12px] text-carbon-500">Te avisamos cuando suben productos o historias nuevas</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-carbon-300" />
+        </Link>
+        <Link href="/mensajes" className="tarjeta flex items-center gap-3 p-4">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lavanda text-violeta">
+            <MessageCircle className="h-5 w-5" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold text-violeta">Mensajes</span>
+            <span className="block text-[12px] text-carbon-500">Tus consultas y los chats de tus compras y ventas</span>
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />
         </Link>

@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, MessageCircle, Send } from 'lucide-react';
+import { Loader2, MessageCircle, Send, ShieldAlert } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { fechaHora } from '@/lib/format';
+import { textoAviso, type ResultadoEnvio } from '@/lib/chat';
 
 export type Mensaje = { id: number; rol: string; texto: string; creado_en: string };
 
@@ -12,6 +13,7 @@ const NOMBRE: Record<string, string> = { comprador: 'Comprador', vendedor: 'Vend
 /**
  * Chat del pedido (0042): comprador, vendedor y Pasamanos. Se abre con el pago aprobado y se cierra
  * 15 días después de la entrega. Pasamanos lo puede leer.
+ * 0086: filtro de datos de contacto (chat_pedido_enviar), tiempo real y marca de leído para la bandeja Mensajes.
  */
 export function ChatPedido({
   pedidoId,
@@ -32,6 +34,7 @@ export function ChatPedido({
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState<string | null>(null);
   const [visible, setVisible] = useState(!plegado);
   const fin = useRef<HTMLDivElement>(null);
 
@@ -46,9 +49,24 @@ export function ChatPedido({
 
   useEffect(() => {
     if (!visible) return;
-    const t = setInterval(cargar, 15000);
-    return () => clearInterval(t);
-  }, [visible, cargar]);
+    const supabase = crearClienteNavegador();
+    // Marca leído (0086; si la migración no corrió, no pasa nada) y escucha mensajes nuevos en tiempo real
+    const leer = () => supabase.rpc('pedido_chat_marcar_leido', { p_pedido: pedidoId }).then(() => undefined);
+    leer();
+    const canal = supabase
+      .channel(`pedido-${pedidoId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedido_mensajes', filter: `pedido_id=eq.${pedidoId}` }, (p) => {
+        const m = p.new as Mensaje;
+        setMensajes((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        if (m.rol !== yo) leer();
+      })
+      .subscribe();
+    const t = setInterval(cargar, 20000);
+    return () => {
+      clearInterval(t);
+      supabase.removeChannel(canal);
+    };
+  }, [visible, cargar, pedidoId, yo]);
 
   useEffect(() => {
     if (visible) fin.current?.scrollIntoView({ block: 'nearest' });
@@ -58,9 +76,13 @@ export function ChatPedido({
     if (!texto.trim()) return;
     setEnviando(true);
     setError('');
-    const { error: e } = await crearClienteNavegador().rpc('chat_enviar', { p_pedido: pedidoId, p_texto: texto });
+    const supabase = crearClienteNavegador();
+    let { data, error: e } = await supabase.rpc('chat_pedido_enviar', { p_pedido: pedidoId, p_texto: texto });
+    // Sin la migración 0086 todavía: la función vieja
+    if (e && /chat_pedido_enviar/.test(e.message)) ({ data, error: e } = await supabase.rpc('chat_enviar', { p_pedido: pedidoId, p_texto: texto }));
     if (e) setError(e.message);
     else {
+      setAviso(data && typeof data === 'object' ? textoAviso({ ...(data as ResultadoEnvio), bloqueado: false }) : null);
       setTexto('');
       await cargar();
     }
@@ -115,8 +137,13 @@ export function ChatPedido({
       ) : (
         mensajes.length > 0 && <p className="mt-2 text-[12px] text-carbon-500">El chat está cerrado.</p>
       )}
+      {aviso && (
+        <p className="mt-2 flex items-start gap-2 rounded-xl bg-alerta-bg px-3 py-2 text-[13px] text-alerta">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" /> {aviso}
+        </p>
+      )}
       {error && <p className="mt-1 text-error">{error}</p>}
-      <p className="mt-2 text-[11px] text-carbon-500">Pasamanos puede leer este chat para ayudarte si hay un problema.</p>
+      <p className="mt-2 text-[11px] text-carbon-500">No compartas teléfonos ni cuentas: se tapan solos. Pasamanos puede leer este chat para ayudarte si hay un problema.</p>
     </div>
   );
 }
