@@ -219,7 +219,7 @@ export function FormCheckout({
       if (!destinatario.nombre.trim()) return `Escribí el nombre de quien ${enSucursal ? 'retira' : 'recibe'} el paquete`;
       if (!/^\d{5,9}$/.test(destinatario.ci.replace(/\D/g, ''))) return `Escribí la cédula de quien ${enSucursal ? 'retira' : 'recibe'} el paquete (solo números)`;
       if (destinatario.telefono.replace(/\D/g, '').length < 9) return `Escribí el celular de quien ${enSucursal ? 'retira' : 'recibe'} el paquete`;
-      if (!enSucursal && !ubicacion.trim()) return 'Marcá tu ubicación en el mapa (o pegá un link de Google Maps)';
+      if (!enSucursal && !ubicacion.trim()) return 'Marcá tu ubicación en el mapa';
     }
     return '';
   }
@@ -340,52 +340,54 @@ export function FormCheckout({
                 </>
               )}
             </div>
+            {(!enSucursal || hayLocales) && (
+              <div className="space-y-2 border-t border-carbon/10 pt-3">
+                <span className="etiqueta-campo">Ubicación en el mapa{enSucursal ? ' (opcional)' : ''}</span>
+                <p className="text-[12px] text-carbon-500">
+                  Marcala una sola vez: con este pin vemos qué envíos podés elegir y se lo pasamos al repartidor.
+                </p>
+                <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
+                  {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
+                </button>
+                {errUbicacion && <p className="text-[12px] text-error">{errUbicacion}</p>}
+                <MapaPin lat={coords?.lat ?? null} lng={coords?.lng ?? null} alto={240} onChange={(lat, lng) => setUbicacion(linkMapa(lat, lng))} />
+                {coords ? (
+                  <p className="flex items-center gap-1.5 text-[12px] text-carbon-500">
+                    <Check className="h-4 w-4 text-ok" /> Ubicación marcada. Si no es exacta, arrastrá el pin.
+                  </p>
+                ) : ubicacion.trim() ? (
+                  <p className="flex items-center gap-1.5 text-[12px] text-carbon-500">
+                    <Check className="h-4 w-4 text-ok" /> Guardamos tu link de Google Maps.
+                  </p>
+                ) : (
+                  <p className="text-[12px] text-carbon-500">Tocá el mapa donde querés recibirlo o usá tu ubicación.</p>
+                )}
+                {verMapa ? (
+                  <input
+                    className="campo h-10 text-sm"
+                    value={ubicacion}
+                    onChange={(e) => setUbicacion(e.target.value)}
+                    placeholder="Pegá el link de Google Maps"
+                  />
+                ) : (
+                  <button type="button" className="text-[12px] font-bold text-violeta underline" onClick={() => setVerMapa(true)}>
+                    ¿Preferís pegar un link de Google Maps?
+                  </button>
+                )}
+              </div>
+            )}
           </section>
 
           <section className="tarjeta space-y-3 p-5">
             <h2 className="font-extrabold text-tinta">¿Cómo te lo enviamos?</h2>
-            {hayLocales && (
-              <div className="rounded-2xl bg-fondo p-3 text-sm">
-                {coords && !verMapa ? (
-                  <p className="flex flex-wrap items-center gap-2">
-                    <Check className="h-4 w-4 text-ok" /> Tu ubicación está marcada.
-                    {cerca && !cerca.ok && (
-                      <span className="text-carbon-500">
-                        {cerca.vendedores_lejos
-                          ? `Estás a más de ${cerca.km_max} km ${vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}: te lo mandamos por Multienvíos.`
-                          : `${vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su ubicación: por ahora va por Multienvíos.`}
-                      </span>
-                    )}
-                    <button type="button" className="font-bold text-violeta underline" onClick={() => setVerMapa(true)}>Cambiar</button>
-                  </p>
-                ) : (
-                  <>
-                    <p className="text-carbon-500">
-                      ¿Estás cerca? Marcá dónde querés recibirlo: si estás a {cerca?.km_max ?? 40} km o menos {vendedores > 1 ? 'de los vendedores' : 'del vendedor'} podés elegir Moto Bolt, Uber Envíos o entrega en mano.
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
-                        {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
-                      </button>
-                      {!verMapa && (
-                        <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={() => setVerMapa(true)}>
-                          <MapPin className="h-4 w-4" /> Marcar en el mapa
-                        </button>
-                      )}
-                    </div>
-                    {errUbicacion && <p className="mt-1 text-[12px] text-error">{errUbicacion}</p>}
-                  </>
-                )}
-                {verMapa && (
-                  <div className="mt-2 space-y-2">
-                    <MapaPin lat={coords?.lat ?? null} lng={coords?.lng ?? null} alto={240} onChange={(lat, lng) => setUbicacion(linkMapa(lat, lng))} />
-                    <p className="text-[12px] text-carbon-500">Arrastrá el pin o tocá el mapa donde querés recibirlo.</p>
-                    {coords && (
-                      <button type="button" className="text-[12px] font-bold text-violeta underline" onClick={() => setVerMapa(false)}>Listo</button>
-                    )}
-                  </div>
-                )}
-              </div>
+            {hayLocales && (!coords || (cerca && !cerca.ok)) && (
+              <p className="rounded-2xl bg-fondo p-3 text-[12px] text-carbon-500">
+                {!coords
+                  ? `Marcá tu ubicación en el mapa de arriba: si estás a ${cerca?.km_max ?? 40} km o menos ${vendedores > 1 ? 'de los vendedores' : 'del vendedor'} también podés elegir Moto Bolt, Uber Envíos o entrega en mano.`
+                  : cerca?.vendedores_lejos
+                    ? `Estás a más de ${cerca.km_max} km ${vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}: te lo mandamos por Multienvíos.`
+                    : `${vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su ubicación: por ahora va por Multienvíos.`}
+              </p>
             )}
             {disponibles.map((t) => {
               const Icono = ICONOS[t.codigo] ?? Truck;
@@ -504,29 +506,6 @@ export function FormCheckout({
                   <input className="campo" value={recibe.ci} onChange={(e) => setRecibe({ ...recibe, ci: e.target.value })} inputMode="numeric" placeholder="Ej. 4567890" />
                 </Campo>
               </div>
-              {!enSucursal && (
-                <div className="space-y-2">
-                  <span className="etiqueta-campo">Ubicación en el mapa</span>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <button type="button" className="btn-secundario h-11 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
-                      {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
-                    </button>
-                    <input
-                      className="campo h-11 sm:flex-1"
-                      value={ubicacion}
-                      onChange={(e) => setUbicacion(e.target.value)}
-                      placeholder="o pegá un link de Google Maps"
-                    />
-                  </div>
-                  {ubicacion.startsWith('http') && (
-                    <a href={ubicacion} target="_blank" rel="noreferrer" className="text-[12px] font-bold text-violeta underline">
-                      Ver en el mapa
-                    </a>
-                  )}
-                  {errUbicacion && <p className="text-[12px] text-error">{errUbicacion}</p>}
-                  <p className="text-[12px] text-carbon-500">Si estás en otro lugar, abrí Google Maps, marcá tu casa y tocá Compartir → Copiar enlace.</p>
-                </div>
-              )}
               {!enSucursal && (
                 <Campo label="Observaciones para el repartidor (opcional)">
                   <input
