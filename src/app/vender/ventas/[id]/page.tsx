@@ -63,7 +63,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
   const abierto = ABIERTOS.includes(v.estado);
   // Chat del pedido (0042)
   const [{ data: msgs, error: errChat }, { data: chatAbierto }] = await Promise.all([
-    supabase.from('pedido_mensajes').select('id, rol, texto, creado_en').eq('pedido_id', v.id).order('creado_en'),
+    supabase.from('pedido_mensajes').select('*').eq('pedido_id', v.id).order('creado_en'),
     supabase.rpc('chat_abierto', { p_pedido: v.id }),
   ]);
   const puedeInformar = abierto && (!entrega || ['informada', 'pendiente', 'escalada'].includes(entrega.estado));
@@ -149,7 +149,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
 
       {!errChat && (
         <div className="mt-4">
-          <ChatPedido pedidoId={v.id} yo="vendedor" inicial={(msgs ?? []) as Mensaje[]} abierto={!!chatAbierto} titulo="Chat con el comprador" />
+          <ChatPedido pedidoId={v.id} yo="vendedor" inicial={(msgs ?? []) as Mensaje[]} abierto={!!chatAbierto} titulo="Chat con el comprador" metodo={v.metodo_envio} />
         </div>
       )}
 

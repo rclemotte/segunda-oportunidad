@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2, Send, ShieldAlert, X } from 'lucide-react';
+import { Flag, ImagePlus, Loader2, Send, ShieldAlert, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import {
@@ -55,6 +55,8 @@ export function ChatConsulta({
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   const [bloq, setBloq] = useState(bloqueado);
+  const [reporte, setReporte] = useState<null | 'abierto' | 'enviado'>(null);
+  const [motivo, setMotivo] = useState('');
   const caja = useRef<HTMLDivElement>(null);
   const elegir = useRef<HTMLInputElement>(null);
   const supabase = useRef(crearClienteNavegador()).current;
@@ -254,6 +256,30 @@ export function ChatConsulta({
         </div>
       )}
       {error && <p className="px-3 pb-3 text-[13px] text-error">{error}</p>}
+      {yo !== 'pasamanos' && (
+        <div className="px-3 pb-3 text-[12px] text-carbon-500">
+          {reporte === 'enviado' ? (
+            <span className="font-semibold text-ok">Reporte enviado. Lo revisamos.</span>
+          ) : reporte === 'abierto' ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const { error: er } = await supabase.rpc('chat_reportar', { p_origen: 'consulta', p_ref: consultaId, p_motivo: motivo });
+                if (er) setError(er.message);
+                else setReporte('enviado');
+              }}
+              className="flex gap-2"
+            >
+              <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} className="campo h-9 min-w-0 flex-1" placeholder="¿Qué pasó? Ej.: me pidió pagar por fuera" />
+              <button className="btn-secundario h-9 shrink-0 px-3 text-[12px]" disabled={motivo.trim().length < 3}>Reportar</button>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setReporte('abierto')} className="inline-flex items-center gap-1 font-semibold underline">
+              <Flag className="h-3 w-3" /> Reportar esta conversación
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

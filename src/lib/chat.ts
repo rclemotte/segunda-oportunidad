@@ -84,3 +84,16 @@ export function horaMensaje(iso: string) {
   if (dia(d) === dia(ayer)) return `ayer ${hora}`;
   return `${d.toLocaleDateString('es-PY', { day: '2-digit', month: '2-digit', timeZone: 'America/Asuncion' })} ${hora}`;
 }
+
+/** Envíos que comprador y vendedor coordinan solos por el chat del pedido (0087) */
+export const ENVIOS_LOCALES = ['moto_bolt', 'uber_envios', 'entrega_en_mano'];
+export const esEnvioLocal = (metodo?: string | null) => !!metodo && ENVIOS_LOCALES.includes(metodo);
+
+export type Lugar = { lat: number | null; lng: number | null; direccion?: string | null; barrio?: string | null; ciudad?: string | null; referencia?: string | null };
+/** Lo que devuelve pedido_ubicaciones: el comprador ve el retiro, el vendedor la entrega, Pasamanos los dos */
+export type Ubicaciones = { retiro?: Lugar; entrega?: Lugar; metodo: string; estado: string; rol: string };
+
+export const linkMapa = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+
+/** Horas sin horario confirmado antes de que Logística reciba el aviso (igual que el ajuste chat_horas_sin_acuerdo de la 0087) */
+export const HORAS_SIN_ACUERDO = 6;

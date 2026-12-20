@@ -88,7 +88,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
   // Chat de cada pedido (0042)
   const [{ data: msgs, error: errChat }, abiertos] = ids.length
     ? await Promise.all([
-        supabase.from('pedido_mensajes').select('id, pedido_id, rol, texto, creado_en').in('pedido_id', ids).order('creado_en'),
+        supabase.from('pedido_mensajes').select('*').in('pedido_id', ids).order('creado_en'),
         Promise.all(ids.map((id) => supabase.rpc('chat_abierto', { p_pedido: id }).then((r) => [id, !!r.data] as const))),
       ])
     : [{ data: [], error: null }, [] as (readonly [string, boolean])[]];
@@ -188,7 +188,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
               })()}
               {!errChat && compra.estado_pago === 'aprobado' && (
                 <div className="mt-3">
-                  <ChatPedido pedidoId={p.id} yo="comprador" inicial={msgsDe(p.id)} abierto={!!chatAbierto.get(p.id)} plegado={!msgsDe(p.id).length} titulo="Chat con el vendedor" />
+                  <ChatPedido pedidoId={p.id} yo="comprador" inicial={msgsDe(p.id)} abierto={!!chatAbierto.get(p.id)} plegado={!msgsDe(p.id).length} titulo="Chat con el vendedor" metodo={compra.metodo_envio} />
                 </div>
               )}
               {(incsDe(p.id).length > 0 || envioDe.get(p.id)) && (

@@ -17,6 +17,7 @@ import type { PedidoLogistica } from './tipos';
 import { BloqueEntrega } from './BloqueEntrega';
 import { SolicitudMultienvios } from './SolicitudMultienvios';
 import { solicitudEntrega, solicitudRetiro } from './solicitud';
+import { HORAS_SIN_ACUERDO, esEnvioLocal } from '@/lib/chat';
 
 export function TarjetaLogistica({
   pedido: p,
@@ -57,6 +58,10 @@ export function TarjetaLogistica({
   const mapaVendedor = p.vendedor_ubicacion && /^https?:\/\//i.test(p.vendedor_ubicacion) ? p.vendedor_ubicacion : null;
   const mapa = d.ubicacion && /^https?:\/\//i.test(d.ubicacion) ? d.ubicacion : null;
   const enCurso = indice >= 0;
+  // Moto Bolt, Uber y entrega en mano (0087): coordinan solos por el chat; Logística mira y entra si se traban
+  const porChat = esEnvioLocal(p.metodo_envio) && enCurso;
+  const horasEsperando = (Date.now() - new Date(p.estado_desde).getTime()) / 3600000;
+  const sinAcuerdo = porChat && ['coordinar_vendedor', 'coordinar_comprador'].includes(p.estado) && horasEsperando >= HORAS_SIN_ACUERDO;
 
   const msjVendedor =
     p.estado === 'coordinar_vendedor'
@@ -100,8 +105,17 @@ export function TarjetaLogistica({
           Compra #{p.compra_numero} · {envio}
         </h2>
         <Etiqueta tono={e?.tono}>{e?.nombre ?? p.estado}</Etiqueta>
-        {enCurso && !envioTr && <Semaforo desde={p.estado_desde} />}
+        {enCurso && !envioTr && !porChat && <Semaforo desde={p.estado_desde} />}
+        {porChat && <Etiqueta tono={sinAcuerdo ? 'error' : 'violeta'}>{sinAcuerdo ? `Sin acuerdo hace ${Math.floor(horasEsperando)} h` : 'Coordinan por chat'}</Etiqueta>}
       </div>
+
+      {porChat && (
+        <p className={`mt-2 rounded-xl px-3 py-2 text-sm ${sinAcuerdo ? 'bg-error-bg text-error' : 'bg-lavanda text-violeta'}`}>
+          {sinAcuerdo
+            ? 'Pasaron más de ' + HORAS_SIN_ACUERDO + ' h y no confirmaron horario. Escribiles en el chat o por WhatsApp para ayudarlos.'
+            : 'Comprador y vendedor coordinan solos por el chat: el horario confirmado pasa el pedido a "Generar el delivery" y "Ya pedí el Bolt/Uber" o "Estoy saliendo" a "En camino". Mirá el chat y entrá solo si se traban.'}
+        </p>
+      )}
 
       {envioTr && (
         <p className="mt-2 rounded-xl bg-lavanda px-3 py-2 text-sm text-violeta">
@@ -322,7 +336,7 @@ export function TarjetaLogistica({
         </details>
       )}
       <div className="mt-3">
-        <ChatPedido pedidoId={p.id} yo="pasamanos" inicial={mensajes} abierto plegado titulo="Chat comprador ↔ vendedor" />
+        <ChatPedido pedidoId={p.id} yo="pasamanos" inicial={mensajes} abierto plegado titulo="Chat comprador ↔ vendedor" metodo={p.metodo_envio} />
       </div>
     </article>
   );
