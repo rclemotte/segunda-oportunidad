@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Bell, Heart, LayoutGrid, Search, ShoppingBag, User } from 'lucide-react';
+import { Bell, Heart, LayoutGrid, MessageCircle, Search, ShoppingBag, User } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CATEGORIAS } from '@/lib/catalogo';
 import { Logo } from './Logo';
@@ -14,12 +14,14 @@ export function Encabezado({
   esLogistica,
   esTransportadora = false,
   avisos = 0,
+  mensajes = 0,
 }: {
   logueado: boolean;
   esAdmin: boolean;
   esLogistica: boolean;
   esTransportadora?: boolean;
   avisos?: number;
+  mensajes?: number;
 }) {
   const { carrito, favoritos } = useTienda();
   const router = useRouter();
@@ -62,6 +64,12 @@ export function Encabezado({
         </form>
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
+          {logueado && (
+            <Link href="/mensajes" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda" aria-label="Mensajes">
+              <MessageCircle className="h-[22px] w-[22px] text-violeta" />
+              {mensajes > 0 && <Punto n={mensajes} />}
+            </Link>
+          )}
           {logueado && (
             <Link href="/cuenta/avisos" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda" aria-label="Avisos">
               <Bell className="h-[22px] w-[22px] text-violeta" />

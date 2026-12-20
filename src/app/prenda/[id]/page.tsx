@@ -9,6 +9,7 @@ import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
 import { PanelOferta } from './PanelOferta';
+import { BotonPreguntar } from './BotonPreguntar';
 import type { Oferta } from '@/lib/ofertas';
 import { BotonFavorito } from '@/components/BotonFavorito';
 import { urlFoto } from '@/lib/storage';
@@ -291,6 +292,8 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
             url={urlVendedor}
             ind={indicadores[prenda.vendedor_id]}
           />
+          {/* Chat antes de comprar (0086): consulta privada con el vendedor */}
+          {!esMia && ['activa', 'reservada'].includes(prenda.estado) && <BotonPreguntar prendaId={prenda.id} logueado={!!user} />}
 
 
           <Detalles detalles={prenda.detalles ?? []} nota={prenda.detalles_nota ?? ''} />
@@ -327,7 +330,9 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
 
           {/* Ofertas apagadas: solo se muestra si ya tiene una oferta aceptada (se respeta) */}
           {!esMia && prenda.estado === 'activa' && (ofertasActivas || ofertas[0]?.estado === 'aceptada') && (
-            <PanelOferta prenda={itemCarrito} ultima={ofertas[0] ?? null} hechas={ofertas.length} logueado={!!user} />
+            <div id="oferta" className="scroll-mt-24">
+              <PanelOferta prenda={itemCarrito} ultima={ofertas[0] ?? null} hechas={ofertas.length} logueado={!!user} />
+            </div>
           )}
           {esMia && ofertasActivas && pendientesVendedor > 0 && (
             <Link href="/vender/ofertas" className="flex items-center justify-between rounded-2xl bg-lila px-4 py-3 text-sm font-bold text-violeta">
@@ -350,6 +355,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
               <p className="text-center text-[12px] text-carbon-500">Desde el {hastaCorto(prenda.club_anticipado_hasta!)} la puede comprar cualquiera.</p>
             </div>
           ) : (
+          <div id="comprar" className="scroll-mt-24">
           <BotonComprar
             prenda={itemCarrito}
             disponible={prenda.estado === 'activa'}
@@ -358,6 +364,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
             escalones={aportePm && escalones ? { ...escalones, pct_2: escalones.pct_2 + aportePm.pct_2, pct_3: escalones.pct_3 + aportePm.pct_3, pct_4: (escalones.pct_4 ?? 0) + aportePm.pct_4 } : escalones}
             tienda={prenda.vendedor_alias ? `/tienda/${prenda.vendedor_slug || prenda.vendedor_id}` : null}
           />
+          </div>
           )}
         </div>
       </div>
