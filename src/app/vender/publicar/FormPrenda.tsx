@@ -18,6 +18,8 @@ type Foto = { path: string; subiendo?: boolean; local?: string; dudosa?: boolean
 // Fotos livianas para la web: lado mayor 1280 px, JPEG al 75% (suele quedar en 150–300 KB)
 const LADO_FOTO = 1280;
 const CALIDAD_FOTO = 0.75;
+// Fotos ya subidas que pesan más que esto se vuelven a comprimir al guardar cambios
+const PESO_MAX_GUARDADA = 600 * 1024;
 
 export function FormPrenda({
   usuarioId,
@@ -154,6 +156,37 @@ export function FormPrenda({
     );
   }
 
+  /**
+   * Fotos que ya estaban subidas y pesan mucho (de antes de la compresión, o subidas sin comprimir):
+   * se bajan, se comprimen y se suben de nuevo. Si algo falla, queda la foto original.
+   */
+  async function aligerarFotos(): Promise<{ paths: string[]; viejas: string[] }> {
+    const supabase = crearClienteNavegador();
+    const viejas: string[] = [];
+    const paths = await Promise.all(
+      fotos.map(async (f) => {
+        if (f.local || f.subiendo || f.path.startsWith('http')) return f.path;
+        try {
+          const cab = await fetch(urlFoto(f.path), { method: 'HEAD', cache: 'no-store' });
+          if (Number(cab.headers.get('content-length')) <= PESO_MAX_GUARDADA) return f.path;
+          const res = await fetch(urlFoto(f.path), { cache: 'no-store' });
+          if (!res.ok) return f.path;
+          const original = await res.blob();
+          const blob = await comprimirImagen(new File([original], 'foto.jpg', { type: original.type || 'image/jpeg' }), LADO_FOTO, CALIDAD_FOTO);
+          if (blob.size >= original.size) return f.path;
+          const destino = `${usuarioId}/${idAleatorio()}.jpg`;
+          const { error } = await supabase.storage.from('prendas').upload(destino, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+          if (error) return f.path;
+          viejas.push(f.path);
+          return destino;
+        } catch {
+          return f.path;
+        }
+      }),
+    );
+    return { paths, viejas };
+  }
+
   async function publicar() {
     setError('');
     if (!fotos.length) return setError('Subí al menos una foto.');
@@ -175,6 +208,7 @@ export function FormPrenda({
       return;
     }
     setGuardando(true);
+    const { paths, viejas } = inicial?.id ? await aligerarFotos() : { paths: fotos.map((f) => f.path), viejas: [] as string[] };
     const r = await guardarPrenda({
       id: inicial?.id,
       titulo,
@@ -194,17 +228,21 @@ export function FormPrenda({
       descuentoPct: pctNum,
       descuentoActivo: conDescuento,
       multiplica,
-      fotos: fotos.map((f) => f.path),
+      fotos: paths,
       revisarFotos: dudosas.length > 0,
       motivoRevision: dudosas.map((f) => f.motivo).filter(Boolean)[0] ?? '',
       stock: inventario ? stockNum : inicial?.stock ?? 1,
       ...(inventario && !modoAdmin ? { sku, costoGs: costoNum || null } : {}),
     });
     if (!r.ok) {
+      // Las fotos ya achicadas quedan en el formulario para no repetir el trabajo al reintentar
+      if (viejas.length) setFotos((f) => f.map((x, i) => ({ ...x, path: paths[i] ?? x.path })));
       setError(r.error);
       setGuardando(false);
       return;
     }
+    // Borra las versiones pesadas (si no se puede, por ejemplo siendo admin, quedan sin uso)
+    if (viejas.length) crearClienteNavegador().storage.from('prendas').remove(viejas).catch(() => {});
     router.push(modoAdmin ? '/admin/prendas?editada=1' : r.enRevision ? '/vender/prendas?revision=1' : `/prenda/${r.id}`);
     router.refresh();
   }
