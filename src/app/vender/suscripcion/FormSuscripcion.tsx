@@ -7,6 +7,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { beneficiosPlan, diaMesPromo, type CodigoPlan, type Plan, type PlanPago } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
+import { etiquetaAlias, type CuentaTransferencia } from '@/lib/transferencia';
 import { Aviso } from '@/components/ui/Aviso';
 import { activarPlanGratis, solicitarSuscripcion } from './actions';
 
@@ -31,7 +32,7 @@ const COMPARAR: { nombre: string; valor: (p: Plan, diasPrueba: number) => string
   { nombre: 'Prueba gratis', valor: (_p, d) => (d ? `${d} días` : false) },
 ];
 
-type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
+type Cuenta = CuentaTransferencia;
 
 export function FormSuscripcion({
   usuarioId,
@@ -199,14 +200,15 @@ export function FormSuscripcion({
         </h2>
         <p className="text-sm text-carbon-500">
           Transferí <b className="text-violeta">{gs(precio)}</b> para el plan {planes[plan].nombre} y adjuntá el comprobante. Lo activamos apenas validamos el pago.
+          {cuenta.alias && ' Desde tu banco o billetera podés transferir directo al alias.'}
         </p>
         <dl className="divide-y divide-carbon/5 rounded-2xl bg-fondo px-4 text-sm">
           {[
+            [etiquetaAlias(cuenta), cuenta.alias],
             ['Banco', cuenta.banco],
             ['Titular', cuenta.titular],
             ['Número de cuenta', cuenta.numero],
             ['CI / RUC', cuenta.documento],
-            ['Alias', cuenta.alias],
             ['Monto', gs(precio)],
           ]
             .filter(([, v]) => v)

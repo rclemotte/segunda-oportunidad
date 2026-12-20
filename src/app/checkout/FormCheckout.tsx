@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { etiquetaAlias, type CuentaTransferencia } from '@/lib/transferencia';
 import { useRouter } from 'next/navigation';
 import { Bike, Car, Check, Coins, Handshake, Copy, FileCheck2, Gift, IdCard, Landmark, LocateFixed, Loader2, Lock, MapPin, Package, Phone, Store, Ticket, Truck, Upload, X } from 'lucide-react';
 import { pts } from '@/lib/club';
@@ -31,7 +32,7 @@ type Tarifa = {
   aliado?: string | null;
   requiere_sucursal?: boolean;
 };
-type Cuenta = { banco: string; titular: string; numero: string; documento: string; alias: string };
+type Cuenta = CuentaTransferencia;
 
 const ICONOS: Record<string, typeof Truck> = {
   entrega_en_mano: Handshake,
@@ -629,13 +630,14 @@ export function FormCheckout({
             </h2>
             <p className="text-sm text-carbon-500">
               Transferí <b className="text-violeta">{gs(total)}</b> a esta cuenta de Pasamanos y adjuntá el comprobante.
+              {cuenta.alias && ' Desde tu banco o billetera podés transferir directo al alias.'}
             </p>
             <dl className="divide-y divide-carbon/5 rounded-2xl bg-fondo px-4 text-sm">
+              {cuenta.alias && <DatoCuenta k={etiquetaAlias(cuenta)} v={cuenta.alias} copiable />}
               <DatoCuenta k="Banco" v={cuenta.banco} />
               <DatoCuenta k="Titular" v={cuenta.titular} />
               <DatoCuenta k="Número de cuenta" v={cuenta.numero} copiable />
               <DatoCuenta k="CI / RUC" v={cuenta.documento} copiable />
-              {cuenta.alias && <DatoCuenta k="Alias" v={cuenta.alias} copiable />}
               <DatoCuenta k="Monto" v={String(total)} mostrar={gs(total)} copiable />
             </dl>
 

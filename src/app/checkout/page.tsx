@@ -1,4 +1,5 @@
 import { requerirSesion } from '@/lib/sesion';
+import { cuentaTransferencia } from '@/lib/transferencia';
 import { requerirContrato } from '@/lib/contrato';
 import { FormCheckout } from './FormCheckout';
 import { MarcarEmbudo } from '@/components/MarcarEmbudo';
@@ -16,13 +17,7 @@ export default async function Checkout() {
     .eq('activo', true)
     .order('orden');
 
-  const cuenta = {
-    banco: process.env.TRANSFERENCIA_BANCO ?? '',
-    titular: process.env.TRANSFERENCIA_TITULAR ?? '',
-    numero: process.env.TRANSFERENCIA_CUENTA ?? '',
-    documento: process.env.TRANSFERENCIA_DOCUMENTO ?? '',
-    alias: process.env.TRANSFERENCIA_ALIAS ?? '',
-  };
+  const cuenta = cuentaTransferencia();
 
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">

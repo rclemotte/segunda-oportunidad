@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { filasTransferencia } from '@/lib/transferencia';
 import { fechaHora, gs } from '@/lib/format';
 import { ESTADOS_PAGO_PE, type EnvioPe, type PagoPe } from '@/lib/enviosPropios';
 import { Aviso } from '@/components/ui/Aviso';
@@ -18,13 +19,7 @@ export default async function PagosEnvios({ searchParams }: { searchParams: { nu
   ]);
   const pagos = (ps ?? []) as PagoPe[];
   const envios = (es ?? []) as Pick<EnvioPe, 'id' | 'codigo' | 'pedido_externo' | 'dest_nombre' | 'tarifa_gs' | 'pago_id'>[];
-  const cuenta = [
-    ['Banco', process.env.TRANSFERENCIA_BANCO],
-    ['Titular', process.env.TRANSFERENCIA_TITULAR],
-    ['Cuenta', process.env.TRANSFERENCIA_CUENTA],
-    ['CI / RUC', process.env.TRANSFERENCIA_DOCUMENTO],
-    ['Alias', process.env.TRANSFERENCIA_ALIAS],
-  ].filter(([, v]) => v);
+  const cuenta = filasTransferencia();
 
   return (
     <>

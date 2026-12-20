@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { filasTransferencia } from '@/lib/transferencia';
 import { Boxes } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, fechaHora, gs } from '@/lib/format';
@@ -20,13 +21,7 @@ export default async function PedidosLoteComprador({ searchParams }: { searchPar
   const { supabase, user } = await requerirSesion('/mayoristas/lotes/pedidos');
   const { data } = await supabase.rpc('mis_pedidos_lote');
   const pedidos = (data ?? []) as PedidoLote[];
-  const cuenta = [
-    ['Banco', process.env.TRANSFERENCIA_BANCO],
-    ['Titular', process.env.TRANSFERENCIA_TITULAR],
-    ['Cuenta', process.env.TRANSFERENCIA_CUENTA],
-    ['CI / RUC', process.env.TRANSFERENCIA_DOCUMENTO],
-    ['Alias', process.env.TRANSFERENCIA_ALIAS],
-  ].filter(([, v]) => v);
+  const cuenta = filasTransferencia();
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
