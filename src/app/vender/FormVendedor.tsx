@@ -93,7 +93,8 @@ export function FormVendedor({
   async function subir(archivo: File | null, lado: string) {
     if (!archivo) return null;
     const supabase = crearClienteNavegador();
-    const blob = await comprimirImagen(archivo, 1800, 0.85);
+    // Cédula: 1400 px y calidad 0,7 alcanza para leer números y la zona MRZ (~150-250 KB por foto)
+    const blob = await comprimirImagen(archivo, 1400, 0.7);
     const path = `${usuarioId}/ci-${lado}-${idAleatorio()}.jpg`;
     const { error } = await supabase.storage.from('documentos').upload(path, blob, { contentType: 'image/jpeg' });
     if (error) throw new Error('No pudimos subir la foto de la cédula: ' + error.message);

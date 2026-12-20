@@ -25,6 +25,7 @@ export const MENU_ADMIN: Grupo[] = [
       { label: 'Tareas', href: '/admin/tareas' },
       { label: 'Actividad', href: '/admin/actividad' },
       { label: 'Embudo de compra', href: '/admin/embudo' },
+      { label: 'Espacio', href: '/admin/espacio' },
       {
         label: 'Alertas',
         href: '/admin/promociones?tab=alertas',
