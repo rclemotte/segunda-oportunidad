@@ -9,7 +9,7 @@ import { GrillaPrendas } from '@/components/TarjetaPrenda';
 import { Vacio } from '@/components/ui/Vacio';
 import { BuscadorMovil } from './BuscadorMovil';
 import { PanelFiltros } from './PanelFiltros';
-import { armarUrl, type ParamsBusqueda } from './filtros';
+import { armarUrl, sinValor, unir, valores, type ParamsBusqueda } from './filtros';
 import { intercalar, prendasPatrocinadas, servirAnuncios } from '@/lib/anuncios';
 import { BannerAds } from '@/components/ads/BannerAds';
 
@@ -82,17 +82,18 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
 
   const titulo = sp.q
     ? `“${sp.q}”`
-    : [club ? 'Pasamanos Club' : null, tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) + (genero ? ` de ${genero === 'ninos' ? 'niños' : genero}` : '') : null, sp.marca].filter(Boolean).join(' · ') || 'Explorar';
+    : [club ? 'Pasamanos Club' : null, tipo ? nombreTipo(tipo) : null, sp.categoria ? nombreCategoria(sp.categoria) + (genero ? ` de ${genero === 'ninos' ? 'niños' : genero}` : '') : null, valores(sp.marca).join(', ')].filter(Boolean).join(' · ') || 'Explorar';
 
   // Filtros aplicados desde el panel, para mostrarlos como pastillas que se pueden quitar
   const pastillas: { texto: string; quitar: Partial<ParamsBusqueda> }[] = [];
   if (sp.vendedor) pastillas.push({ texto: tiendasClub.find((t) => t.vendedor_id === sp.vendedor)?.alias ?? 'De un mismo vendedor', quitar: { vendedor: undefined } });
   if (sp.ciudad) pastillas.push({ texto: sp.ciudad, quitar: { ciudad: undefined } });
-  if (sp.marca) pastillas.push({ texto: sp.marca, quitar: { marca: undefined } });
-  if (sp.talle) pastillas.push({ texto: `Talle ${sp.talle}`, quitar: { talle: undefined } });
-  if (sp.color) pastillas.push({ texto: COLORES.find((c) => c.valor === sp.color)?.nombre ?? sp.color, quitar: { color: undefined } });
-  if (sp.origen) pastillas.push({ texto: nombreOrigen(sp.origen), quitar: { origen: undefined } });
-  if (sp.estado) pastillas.push({ texto: nombreEstadoPrenda(sp.estado), quitar: { estado: undefined } });
+  // Con varias opciones elegidas en un filtro, una pastilla por opción (cada una se quita sola)
+  valores(sp.marca).forEach((m) => pastillas.push({ texto: m, quitar: { marca: sinValor(sp.marca, m) } }));
+  valores(sp.talle).forEach((t) => pastillas.push({ texto: `Talle ${t}`, quitar: { talle: sinValor(sp.talle, t) } }));
+  valores(sp.color).forEach((c) => pastillas.push({ texto: COLORES.find((x) => x.valor === c)?.nombre ?? c, quitar: { color: sinValor(sp.color, c) } }));
+  valores(sp.origen).forEach((o) => pastillas.push({ texto: nombreOrigen(o), quitar: { origen: sinValor(sp.origen, o) } }));
+  valores(sp.estado).forEach((e) => pastillas.push({ texto: nombreEstadoPrenda(e), quitar: { estado: sinValor(sp.estado, e) } }));
   if (sp.sin_detalles === '1') pastillas.push({ texto: 'Sin detalles', quitar: { sin_detalles: undefined } });
   if (sp.min || sp.max) {
     const texto = sp.min && sp.max ? `${gs(Number(sp.min))} a ${gs(Number(sp.max))}` : sp.min ? `Desde ${gs(Number(sp.min))}` : `Hasta ${gs(Number(sp.max))}`;
@@ -117,7 +118,7 @@ export default async function Buscar({ searchParams }: { searchParams: ParamsBus
                 categoria: c.slug,
                 genero: c.slug === 'calzados' ? genero : undefined,
                 // Talle y tipo dependen de la categoría: se conservan solo si siguen valiendo
-                talle: sp.talle && tallesPara(c.slug).includes(sp.talle) ? sp.talle : undefined,
+                talle: unir(valores(sp.talle).filter((t) => tallesPara(c.slug).includes(t))),
                 tipo: tipo && tiposPara(c.slug).some((t) => t.valor === tipo) ? tipo : undefined,
               })}
               activo={sp.categoria === c.slug}

@@ -6,15 +6,17 @@ import { COLORES, GENEROS_PERFIL, tienePreferencias, type Preferencias } from '@
 export type FiltrosCatalogo = {
   q?: string;
   categoria?: string;
+  /** Uno o varios talles separados por coma */
   talle?: string;
   /** Tipo de prenda (remera, jean, championes…), ver TIPOS_PRENDA */
   tipo?: string;
-  /** Marca exacta, sin distinguir mayúsculas */
+  /** Marca exacta, sin distinguir mayúsculas (varias separadas por coma) */
   marca?: string;
-  /** Uno de COLORES[].valor */
+  /** Uno o varios de COLORES[].valor, separados por coma */
   color?: string;
+  /** Uno o varios estados, separados por coma */
   estado?: string;
-  /** Uno de ORIGENES_PRENDA[].valor (nuevo, outlet, segunda_mano…) */
+  /** Uno o varios de ORIGENES_PRENDA[].valor (nuevo, outlet, segunda_mano…), separados por coma */
   origen?: string;
   /** Calzado de 'mujer' u 'hombre' (incluye los unisex) */
   genero?: string;
@@ -71,9 +73,13 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa');
   if (f.vendedor) consulta = consulta.eq('vendedor_id', f.vendedor);
   if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
-  if (f.talle) consulta = consulta.eq('talle', f.talle);
-  if (f.estado) consulta = consulta.eq('estado_prenda', f.estado);
-  if (f.origen) consulta = consulta.eq('origen', f.origen);
+  // Talle, estado, origen, marca y color admiten varias opciones a la vez (separadas por coma): alcanza con una
+  const talles = valoresFiltro(f.talle);
+  const estados = valoresFiltro(f.estado);
+  const origenes = valoresFiltro(f.origen);
+  if (talles.length) consulta = consulta.in('talle', talles);
+  if (estados.length) consulta = consulta.in('estado_prenda', estados);
+  if (origenes.length) consulta = consulta.in('origen', origenes);
   if (f.genero === 'mujer' || f.genero === 'hombre') consulta = consulta.in('genero', [f.genero, 'unisex']);
   if (f.genero === 'ninos') consulta = consulta.eq('genero', 'ninos');
   if (f.club) consulta = consulta.eq('tienda_club', true);
@@ -82,7 +88,8 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
   if (f.ciudad) consulta = consulta.ilike('vendedor_ciudad', escaparLike(f.ciudad.trim()));
   if (f.sinDetalles) consulta = consulta.contains('detalles', ['sin_detalles']);
   if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
-  if (f.marca) consulta = consulta.ilike('marca', escaparLike(f.marca.trim()));
+  const marcas = valoresFiltro(f.marca);
+  if (marcas.length === 1) consulta = consulta.ilike('marca', escaparLike(marcas[0]));
   if (f.precioMin) consulta = consulta.gte('precio_gs', f.precioMin);
   if (f.precioMax) consulta = consulta.lte('precio_gs', f.precioMax);
   // Texto libre y color se combinan en un solo `or` (PostgREST no admite dos)
@@ -91,8 +98,10 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
     const t = f.q.replace(/[%,()*\\]/g, ' ').trim();
     if (t) grupos.push(`titulo.ilike.%${t}%,marca.ilike.%${t}%,descripcion.ilike.%${t}%,color.ilike.%${t}%`);
   }
-  const color = COLORES.find((c) => c.valor === f.color);
-  if (color) grupos.push(color.raices.map((r) => `color.ilike.%${r}%`).join(','));
+  // Varias marcas: cualquiera de ellas (entre comillas, por si traen espacios o paréntesis)
+  if (marcas.length > 1) grupos.push(marcas.map((m) => `marca.ilike."${escaparLike(m).replace(/[\\"]/g, (c) => `\\${c}`)}"`).join(','));
+  const colores = COLORES.filter((c) => valoresFiltro(f.color).includes(c.valor));
+  if (colores.length) grupos.push(colores.flatMap((c) => c.raices).map((r) => `color.ilike.%${r}%`).join(','));
   if (grupos.length === 1) consulta = consulta.or(grupos[0]);
   else if (grupos.length > 1) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
   if (f.orden === 'menor') consulta = consulta.order('precio_gs', { ascending: true });
@@ -108,6 +117,11 @@ export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda
     return [];
   }
   return (data ?? []) as Prenda[];
+}
+
+/** "S,M" → ['S', 'M'] (los filtros de Explorar admiten varias opciones separadas por coma) */
+function valoresFiltro(v?: string) {
+  return (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 }
 
 /** Escapa % y _ para que ilike compare el texto tal cual */

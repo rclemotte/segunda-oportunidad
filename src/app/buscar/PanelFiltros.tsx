@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
 import { COLORES, ESTADOS_PRENDA, ORIGENES_PRENDA, SISTEMAS_CALZADO, sistemaDeTalle } from '@/lib/catalogo';
 import { parseGs } from '@/lib/format';
-import { armarUrl, type ParamsBusqueda } from './filtros';
+import { armarUrl, unir, valores, type ClaveMultiple, type ParamsBusqueda } from './filtros';
 
 const ORDENES = [
   { valor: '', nombre: 'Más nuevos' },
@@ -31,7 +31,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
   const [buscaMarca, setBuscaMarca] = useState('');
   // Calzados: los talles van por numeración (US, EUR, BR, CM)
   const esCalzado = talles.some((t) => sistemaDeTalle(t));
-  const [sistema, setSistema] = useState(sistemaDeTalle(actual.talle) ?? 'US');
+  const [sistema, setSistema] = useState(sistemaDeTalle(valores(actual.talle)[0] ?? '') ?? 'US');
   const tallesVisibles = esCalzado ? talles.filter((t) => sistemaDeTalle(t) === sistema) : talles;
 
   // Bloquea el scroll de la página mientras está abierto
@@ -50,17 +50,27 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
   const listaMarcas = useMemo(() => {
     const t = buscaMarca.trim().toLowerCase();
     const base = marcas.filter((m) => !t || m.marca.toLowerCase().includes(t));
-    // La marca elegida siempre visible, aunque no esté entre las más publicadas
-    if (f.marca && !base.some((m) => m.marca.toLowerCase() === f.marca!.toLowerCase())) return [{ marca: f.marca, cantidad: 0 }, ...base];
-    return base;
+    // Las marcas elegidas siempre visibles, aunque no estén entre las más publicadas
+    const faltan = valores(f.marca)
+      .filter((e) => !base.some((m) => m.marca.toLowerCase() === e.toLowerCase()))
+      .map((marca) => ({ marca, cantidad: 0 }));
+    return [...faltan, ...base];
   }, [marcas, buscaMarca, f.marca]);
 
   const alternar = (k: keyof ParamsBusqueda, v: string) => setF((x) => ({ ...x, [k]: x[k] === v ? undefined : v }));
+  // Marca, talle, color, estado y origen: se pueden marcar varias opciones a la vez
+  const elegido = (k: ClaveMultiple, v: string) => valores(f[k]).some((x) => x.toLowerCase() === v.toLowerCase());
+  const alternarVarios = (k: ClaveMultiple, v: string) =>
+    setF((x) => {
+      const lista = valores(x[k]);
+      const sigue = lista.filter((y) => y.toLowerCase() !== v.toLowerCase());
+      return { ...x, [k]: unir(sigue.length < lista.length ? sigue : [...lista, v]) };
+    });
 
   function aplicar() {
     const min = parseGs(f.min ?? '');
     const max = parseGs(f.max ?? '');
-    const marcaLibre = !f.marca && buscaMarca.trim() ? buscaMarca.trim() : f.marca;
+    const marcaLibre = !f.marca && buscaMarca.trim() ? buscaMarca.trim().replace(/,/g, ' ') : f.marca;
     router.push(
       armarUrl(f, {
         marca: marcaLibre || undefined,
@@ -96,7 +106,10 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
           <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-carbon/40" onClick={() => setAbierto(false)} />
           <div className="relative flex max-h-[88vh] w-full flex-col rounded-t-3xl bg-white md:h-full md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-3xl">
             <div className="flex items-center justify-between border-b border-carbon/5 px-5 py-4">
-              <h2 className="text-lg font-extrabold text-tinta">Filtros</h2>
+              <div>
+                <h2 className="text-lg font-extrabold text-tinta">Filtros</h2>
+                <p className="text-[12px] text-carbon-500">Podés marcar varias opciones en cada filtro</p>
+              </div>
               <button type="button" onClick={() => setAbierto(false)} className="grid h-9 w-9 place-items-center rounded-full bg-lavanda/60" aria-label="Cerrar">
                 <X className="h-5 w-5" />
               </button>
@@ -124,7 +137,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
                 </label>
                 <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto">
                   {listaMarcas.map((m) => (
-                    <Chip key={m.marca} activo={f.marca?.toLowerCase() === m.marca.toLowerCase()} onClick={() => alternar('marca', m.marca)}>
+                    <Chip key={m.marca} activo={elegido('marca', m.marca)} onClick={() => alternarVarios('marca', m.marca)}>
                       {m.marca}
                       {m.cantidad > 0 && <span className="text-[11px] opacity-60">{m.cantidad}</span>}
                     </Chip>
@@ -153,13 +166,13 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
                   </div>
                 )}
                 {tallesVisibles.map((t) => (
-                  <Chip key={t} activo={f.talle === t} onClick={() => alternar('talle', t)}>{t}</Chip>
+                  <Chip key={t} activo={elegido('talle', t)} onClick={() => alternarVarios('talle', t)}>{t}</Chip>
                 ))}
               </Seccion>
 
               <Seccion titulo="Nuevo o usado">
                 {ORIGENES_PRENDA.map((o) => (
-                  <Chip key={o.valor} activo={f.origen === o.valor} onClick={() => alternar('origen', o.valor)}>{o.nombre}</Chip>
+                  <Chip key={o.valor} activo={elegido('origen', o.valor)} onClick={() => alternarVarios('origen', o.valor)}>{o.nombre}</Chip>
                 ))}
               </Seccion>
 
@@ -170,8 +183,8 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
                     <button
                       key={c.valor}
                       type="button"
-                      onClick={() => alternar('color', c.valor)}
-                      className={`chip gap-2 pl-2 ${f.color === c.valor ? 'chip-activo' : ''}`}
+                      onClick={() => alternarVarios('color', c.valor)}
+                      className={`chip gap-2 pl-2 ${elegido('color', c.valor) ? 'chip-activo' : ''}`}
                     >
                       <span className="h-5 w-5 rounded-full border border-carbon/15" style={{ background: c.hex }} />
                       {c.nombre}
@@ -182,7 +195,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
 
               <Seccion titulo="Estado">
                 {ESTADOS_PRENDA.map((e) => (
-                  <Chip key={e.valor} activo={f.estado === e.valor} onClick={() => alternar('estado', e.valor)}>{e.nombre}</Chip>
+                  <Chip key={e.valor} activo={elegido('estado', e.valor)} onClick={() => alternarVarios('estado', e.valor)}>{e.nombre}</Chip>
                 ))}
                 <Chip activo={f.sin_detalles === '1'} onClick={() => alternar('sin_detalles', '1')}>
                   {f.sin_detalles === '1' && <Check className="h-4 w-4" />} Sin detalles

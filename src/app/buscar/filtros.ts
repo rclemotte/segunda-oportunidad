@@ -38,6 +38,25 @@ export function armarUrl(actual: ParamsBusqueda, cambio: Partial<ParamsBusqueda>
     const v = todo[k];
     if (v) p.set(k, v);
   });
-  const s = p.toString();
+  // Las comas de los filtros múltiples quedan legibles (talle=S,M en vez de S%2CM)
+  const s = p.toString().replace(/%2C/gi, ',');
   return s ? `/buscar?${s}` : '/buscar';
+}
+
+/** Filtros que admiten varias opciones a la vez; en la URL van separadas por coma (talle=S,M) */
+export type ClaveMultiple = 'marca' | 'talle' | 'color' | 'estado' | 'origen';
+
+/** "S,M" → ['S', 'M'] */
+export function valores(v?: string): string[] {
+  return (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+/** Lista → valor de la URL (undefined si queda vacía) */
+export function unir(xs: string[]): string | undefined {
+  return xs.length ? xs.join(',') : undefined;
+}
+
+/** Saca una opción de un filtro múltiple (para las pastillas que se pueden quitar) */
+export function sinValor(v: string | undefined, quitar: string): string | undefined {
+  return unir(valores(v).filter((x) => x.toLowerCase() !== quitar.toLowerCase()));
 }
