@@ -72,7 +72,7 @@ export function RechazarPrenda({ id, titulo }: { id: string; titulo: string }) {
         onChange={(e) => setMotivo(e.target.value)}
         placeholder="Elegí un motivo o escribilo. Esto es lo que lee el vendedor."
       />
-      <p className="text-[11px] text-carbon-500">La publicación deja de verse y el vendedor recibe este mensaje en sus avisos y en Mis prendas.</p>
+      <p className="text-[11px] text-carbon-500">La publicación deja de verse y el vendedor recibe este mensaje por email, en sus avisos y en Mis prendas.</p>
       <div className="flex gap-2">
         <button
           type="button"

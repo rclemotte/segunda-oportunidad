@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { enviarEmailRechazo } from '@/lib/emailRechazo';
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const supabase = crearClienteServidor();
@@ -71,7 +72,17 @@ export async function rechazarPrenda(prendaId: string, motivo: string) {
   revalidatePath('/admin/prendas');
   revalidatePath('/');
   if (error && /admin_rechazar_prenda/.test(error.message)) return { error: 'Falta correr la migración 0085_rechazo_prendas.sql en Supabase.' };
-  return { error: error?.message };
+  if (error) return { error: error.message };
+  // Email al vendedor con el mismo motivo (además del aviso en la campanita)
+  const { data: prenda } = await supabase.from('prendas').select('titulo, vendedor_id, rechazo_motivo').eq('id', prendaId).maybeSingle();
+  if (prenda) {
+    const { data: perfil } = await supabase.from('perfiles').select('nombre, email').eq('id', prenda.vendedor_id).maybeSingle();
+    if (perfil?.email) {
+      const nombre = (perfil.nombre || '').trim().split(/\s+/)[0] || '';
+      await enviarEmailRechazo(perfil.email, nombre, prenda.titulo, prenda.rechazo_motivo ?? motivo);
+    }
+  }
+  return {};
 }
 
 /** Admin → Prendas → A revisar: las fotos están bien, la publicación pasa a verse */
