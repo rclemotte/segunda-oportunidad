@@ -64,6 +64,16 @@ export async function retirarPrenda(prendaId: string) {
   return { error: error?.message };
 }
 
+/** Admin → Prendas: rechazar con motivo. La prenda se retira y el vendedor recibe el aviso (0085). */
+export async function rechazarPrenda(prendaId: string, motivo: string) {
+  const supabase = crearClienteServidor();
+  const { error } = await supabase.rpc('admin_rechazar_prenda', { p_prenda: prendaId, p_motivo: motivo });
+  revalidatePath('/admin/prendas');
+  revalidatePath('/');
+  if (error && /admin_rechazar_prenda/.test(error.message)) return { error: 'Falta correr la migración 0085_rechazo_prendas.sql en Supabase.' };
+  return { error: error?.message };
+}
+
 /** Admin → Prendas → A revisar: las fotos están bien, la publicación pasa a verse */
 export async function aprobarFotosPrenda(prendaId: string) {
   const supabase = crearClienteServidor();

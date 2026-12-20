@@ -18,7 +18,7 @@ const NOMBRE = { revision: 'En revisión', vencida: 'Vencida', activa: 'Publicad
 
 export default async function MisPrendas({ searchParams }: { searchParams: { revision?: string; ver?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/prendas');
-  const [{ data: prendas }, { data: vendedor }] = await Promise.all([
+  const [{ data: prendas }, { data: vendedor }, { data: rechazadas }] = await Promise.all([
     supabase
       .from('prendas')
       .select('id, titulo, talle, precio_gs, fotos, estado, publicada_en, stock, destacada, moderacion')
@@ -26,6 +26,15 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
       .neq('estado', 'retirada')
       .order('publicada_en', { ascending: false }),
     supabase.from('vendedores').select('plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
+    // Rechazadas por el equipo en los últimos 30 días, con el motivo (0085). Sin la migración viene vacío.
+    supabase
+      .from('prendas')
+      .select('id, titulo, fotos, rechazo_motivo, rechazada_en')
+      .eq('vendedor_id', user.id)
+      .eq('estado', 'retirada')
+      .not('rechazo_motivo', 'is', null)
+      .gte('rechazada_en', new Date(Date.now() - 30 * 864e5).toISOString())
+      .order('rechazada_en', { ascending: false }),
   ]);
   const { plan } = await planDelVendedor(supabase, vendedor);
   const vence = plan.vence_publicacion;
@@ -42,6 +51,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
     vendidas: { nombre: 'Vendidas', ok: (p: Fila) => p.estado === 'vendida' },
   } as const;
   type Fila = NonNullable<typeof prendas>[number];
+  const verRechazadas = searchParams.ver === 'rechazadas' && !!rechazadas?.length;
   const ver = (searchParams.ver && searchParams.ver in FILTROS ? searchParams.ver : 'todas') as keyof typeof FILTROS;
   const lista = (prendas ?? []).filter((p) => FILTROS[ver].ok(p));
 
@@ -84,8 +94,36 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
             {FILTROS[k].nombre}
           </Link>
         ))}
+        {!!rechazadas?.length && (
+          <Link href="/vender/prendas?ver=rechazadas" className={`chip shrink-0 ${verRechazadas ? 'chip-activo' : ''}`}>
+            Rechazadas ({rechazadas.length})
+          </Link>
+        )}
       </div>
-      {!lista.length && !!prendas?.length ? (
+      {!!rechazadas?.length && !verRechazadas && (
+        <Link href="/vender/prendas?ver=rechazadas" className="mb-4 block rounded-2xl bg-error-bg p-3 text-[13px] font-semibold text-error">
+          {rechazadas.length === 1 ? 'Rechazamos 1 publicación' : `Rechazamos ${rechazadas.length} publicaciones`}. Tocá para ver el motivo →
+        </Link>
+      )}
+      {verRechazadas ? (
+        <ul className="space-y-3">
+          {rechazadas!.map((p) => (
+            <li key={p.id} className="tarjeta flex gap-3 p-3">
+              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-lavanda">
+                <img src={urlFoto(p.fotos[0])} alt="" className="h-full w-full object-cover" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold">{p.titulo}</p>
+                <div className="mt-1">
+                  <Etiqueta tono="error">Rechazada</Etiqueta>
+                </div>
+                <p className="mt-2 text-[13px] text-tinta">{p.rechazo_motivo}</p>
+                <Link href="/vender/publicar" className="mt-2 inline-flex text-[13px] font-bold text-violeta underline">Publicar de nuevo →</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : !lista.length && !!prendas?.length ? (
         <p className="tarjeta p-5 text-sm text-carbon-500">No tenés prendas en «{FILTROS[ver].nombre}».</p>
       ) : lista.length ? (
         <ul className="space-y-3">
