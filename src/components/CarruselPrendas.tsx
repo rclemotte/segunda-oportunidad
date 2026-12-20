@@ -6,25 +6,28 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Prenda } from '@/lib/tipos';
 import { TarjetaPrenda } from './TarjetaPrenda';
 
-/** Cuántas prendas trae cada fila de la portada antes de la tarjeta "Ver más". */
-export const PRENDAS_POR_FILA = 20;
-
 /**
- * Fila de prendas deslizable (portada): con el dedo en el celular, arrastrando con el mouse o con las
- * flechas en la computadora. Al final, una tarjeta "Ver más" que lleva al listado completo.
- * En el celular se asoma la tarjeta siguiente para que se note que se puede deslizar.
+ * Carrusel de prendas de la portada: dos hileras que se deslizan juntas (pedido de Ángel: "2 y 2"),
+ * con el dedo en el celular, arrastrando con el mouse o con las flechas en la computadora.
+ * Las prendas se ordenan por columna (1ª arriba, 2ª abajo, 3ª arriba…), así lo más nuevo queda
+ * a la izquierda. Al final, una tarjeta "Ver más" de dos hileras de alto que lleva al listado completo.
+ * En el celular se asoma la columna siguiente para que se note que se puede deslizar.
+ * Con menos de 4 prendas va en una sola hilera (dos hileras con 2 prendas quedaría una columna sola).
  */
 export function CarruselPrendas({
   prendas,
   href,
   conPorcentaje = false,
   verMas = 'Ver más',
+  filas = 2,
 }: {
   prendas: Prenda[];
   href: string;
   conPorcentaje?: boolean;
   verMas?: string;
+  filas?: 1 | 2;
 }) {
+  const dos = filas === 2 && prendas.length >= 4;
   const pista = useRef<HTMLDivElement>(null);
   const [puedeIzq, setPuedeIzq] = useState(false);
   const [puedeDer, setPuedeDer] = useState(false);
@@ -50,7 +53,8 @@ export function CarruselPrendas({
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
   };
 
-  const tarjeta = 'w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18.4%]';
+  // Ancho de cada columna: 2 y un poco en el celular, 3 en tablet, 4 y 5 en computadora
+  const columnas = 'auto-cols-[44%] sm:auto-cols-[30%] md:auto-cols-[23%] lg:auto-cols-[18.4%]';
 
   return (
     <div className="group/carrusel relative">
@@ -87,18 +91,18 @@ export function CarruselPrendas({
           arrastre.current = null;
         }}
         onDragStart={(e) => e.preventDefault()}
-        className={`sin-scroll -mx-4 flex gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 pt-1 md:mx-0 md:scroll-px-0 md:gap-4 md:px-0 ${
+        className={`sin-scroll -mx-4 grid grid-flow-col ${dos ? 'grid-rows-2' : 'grid-rows-1'} ${columnas} gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 pt-1 md:mx-0 md:scroll-px-0 md:gap-4 md:px-0 ${
           arrastrando ? 'cursor-grabbing select-none' : 'snap-x snap-mandatory md:cursor-grab'
         }`}
       >
         {prendas.map((p) => (
-          <div key={p.patrocinado ? `ad-${p.id}` : p.id} className={tarjeta}>
+          <div key={p.patrocinado ? `ad-${p.id}` : p.id} className="min-w-0 snap-start">
             <TarjetaPrenda prenda={p} conPorcentaje={conPorcentaje} />
           </div>
         ))}
         <Link
           href={href}
-          className={`${tarjeta} flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-violeta-100 bg-lavanda p-4 text-center text-violeta transition hover:border-violeta hover:bg-white`}
+          className={`${dos ? 'row-span-2' : ''} flex min-h-[220px] min-w-0 snap-start flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-violeta-100 bg-lavanda p-4 text-center text-violeta transition hover:border-violeta hover:bg-white`}
         >
           <span className="grid h-14 w-14 place-items-center rounded-full bg-violeta text-white shadow-tarjeta">
             <ArrowRight className="h-6 w-6" />
@@ -114,7 +118,7 @@ export function CarruselPrendas({
           type="button"
           aria-label="Ver anteriores"
           onClick={() => mover(-1)}
-          className="absolute -left-4 top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-violeta-100 bg-white text-violeta shadow-flotante transition hover:bg-lavanda md:grid"
+          className={`absolute -left-4 ${dos ? 'top-1/2' : 'top-[38%]'} z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-violeta-100 bg-white text-violeta shadow-flotante transition hover:bg-lavanda md:grid`}
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -124,7 +128,7 @@ export function CarruselPrendas({
           type="button"
           aria-label="Ver más prendas"
           onClick={() => mover(1)}
-          className="absolute -right-4 top-[38%] z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-violeta-100 bg-white text-violeta shadow-flotante transition hover:bg-lavanda md:grid"
+          className={`absolute -right-4 ${dos ? 'top-1/2' : 'top-[38%]'} z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-violeta-100 bg-white text-violeta shadow-flotante transition hover:bg-lavanda md:grid`}
         >
           <ChevronRight className="h-5 w-5" />
         </button>

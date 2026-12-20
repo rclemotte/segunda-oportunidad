@@ -11,7 +11,8 @@ import { precioConCampana } from '@/lib/campanas';
 import { obtenerSesion } from '@/lib/sesion';
 import { ciudadDelComprador } from '@/lib/ciudad';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { CarruselPrendas, PRENDAS_POR_FILA } from '@/components/CarruselPrendas';
+import { CarruselPrendas } from '@/components/CarruselPrendas';
+import { PRENDAS_POR_FILA } from '@/lib/filas';
 import { intercalar, prendasPatrocinadas, servirAnuncios, tiendasPatrocinadas } from '@/lib/anuncios';
 import { CarruselPortada } from '@/components/CarruselPortada';
 import { FranjaRegistro } from '@/components/FranjaRegistro';
@@ -37,7 +38,7 @@ async function segundosCarrusel() {
 /**
  * Portada (rediseño 2.0 de Ángel, 5 pantallas de referencia):
  * carrusel único de anuncios → beneficios → categorías con fotos → filtros rápidos → recién publicados →
- * más recientes → ofertas flash (solo si hay) → Club → sugerencias para vos → tiendas en formato historias →
+ * para vos → ofertas flash (solo si hay) → Club → tiendas en formato historias →
  * outlet → beneficios y confianza. Todo con datos reales; lo que no tiene datos no se muestra.
  */
 export default async function Inicio() {
@@ -45,7 +46,7 @@ export default async function Inicio() {
     ciudadDelComprador(),
     process.env.NEXT_PUBLIC_SUPABASE_URL ? obtenerSesion() : Promise.resolve({ user: null, perfil: null }),
   ]);
-  // Talles e intereses del perfil (0025): "Sugerencias para vos"
+  // Talles e intereses del perfil (0025): fila "Para vos"
   const prefs = limpiarPreferencias(sesion.perfil);
   const conPrefs = tienePreferencias(prefs);
   // Pasamanos Ads (0065): banner principal, productos patrocinados y tiendas destacadas pagas
@@ -69,7 +70,7 @@ export default async function Inicio() {
   const flash = recientes.filter((p) => precioConCampana(p).tipo === 'flash').slice(0, PRENDAS_POR_FILA);
 
 
-  // Sugerencias: según talles e intereses; sin historial, destacadas y lo más nuevo
+  // Para vos: según talles e intereses; sin preferencias, destacadas y lo que no entró en Recién publicados
   const vistos = new Set(recientes.slice(0, PRENDAS_POR_FILA * 2).map((p) => p.id));
   const sugerencias = (paraVos.length >= 4 ? paraVos : [...paraVos, ...populares, ...recientes.filter((p) => !vistos.has(p.id))])
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
@@ -92,27 +93,16 @@ export default async function Inicio() {
       {/* 5 · Categorías con fotos reales */}
       <CategoriasVisuales />
 
-      {/* 6, 7 y 8 · Filtros rápidos, Recién publicados y Más recientes */}
+      {/* 6 y 7 · Filtros rápidos y Recién publicados (40, en dos hileras) */}
       <ProductosRecientes prendas={recientes} conAnuncios={conAnuncios} />
 
-      {/* Ofertas flash de las tiendas: se oculta si no hay ninguna activa */}
-      {flash.length > 0 && (
-        <section>
-          <TituloSeccion icono={Zap} titulo="Ofertas flash" sub="Por tiempo limitado" href="/buscar?categoria=ofertas" />
-          <CarruselPrendas prendas={flash} href="/buscar?categoria=ofertas" />
-        </section>
-      )}
-
-      {/* 9 · Pasamanos Club */}
-      <BannerClub />
-
-      {/* 10 · Sugerencias para vos */}
+      {/* Para vos: según sus talles e intereses, justo debajo de lo recién publicado (pedido de Ángel) */}
       {sugerencias.length > 0 && (
         <section>
           <TituloSeccion
             icono={Target}
-            titulo="Sugerencias para vos"
-            sub={conPrefs ? resumenPrefs : undefined}
+            titulo="Para vos"
+            sub={conPrefs ? resumenPrefs : 'Elegidas de nuestras tiendas'}
             href={conPrefs ? '/buscar' : '/buscar?todo=1'}
           />
           <CarruselPrendas prendas={sugerencias} href={conPrefs ? '/buscar' : '/buscar?todo=1'} />
@@ -130,6 +120,17 @@ export default async function Inicio() {
           <ArrowRight className="h-5 w-5 text-violeta" />
         </Link>
       )}
+
+      {/* Ofertas flash de las tiendas: se oculta si no hay ninguna activa */}
+      {flash.length > 0 && (
+        <section>
+          <TituloSeccion icono={Zap} titulo="Ofertas flash" sub="Por tiempo limitado" href="/buscar?categoria=ofertas" />
+          <CarruselPrendas prendas={flash} href="/buscar?categoria=ofertas" />
+        </section>
+      )}
+
+      {/* 9 · Pasamanos Club */}
+      <BannerClub />
 
       {/* 11 · Historias de tiendas (24 h, 0072) y tiendas destacadas en el mismo formato */}
       {(tiendas.length > 0 || historias.length > 0) && (

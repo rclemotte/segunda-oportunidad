@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock, Shirt, Sparkles } from 'lucide-react';
+import { ArrowRight, Clock, Shirt } from 'lucide-react';
 import type { Prenda } from '@/lib/tipos';
-import { CarruselPrendas, PRENDAS_POR_FILA } from '@/components/CarruselPrendas';
+import { CarruselPrendas } from '@/components/CarruselPrendas';
+import { PRENDAS_POR_FILA } from '@/lib/filas';
 import { Vacio } from '@/components/ui/Vacio';
 import { TituloSeccion } from './Seccion';
 
@@ -17,16 +18,17 @@ const FILTROS = [
 ];
 
 /**
- * Filtros rápidos + "Recién publicados" + "Más recientes" (rediseño 2.0).
+ * Filtros rápidos + "Recién publicados" (rediseño 2.0).
  * Los filtros cambian los productos al instante, sin recargar la página.
- * "Más recientes" sigue donde termina "Recién publicados", sin repetir.
+ * Antes había además una fila "Más recientes" que era la continuación de esta (mismo orden, mismas
+ * prendas más viejas) y se veía igual: Ángel pidió no repetir, así que ahora es un solo carrusel de
+ * dos hileras con las 40 últimas publicaciones.
  * Los patrocinados (Pasamanos Ads) solo van intercalados en "Todo".
  */
 export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]; conAnuncios: Prenda[] }) {
   const [origen, setOrigen] = useState('');
   const lista = origen ? prendas.filter((p) => (p.origen || 'segunda_mano') === origen) : conAnuncios;
-  const primeras = lista.slice(0, PRENDAS_POR_FILA);
-  const siguientes = lista.slice(PRENDAS_POR_FILA, PRENDAS_POR_FILA * 2);
+  const primeras = lista.slice(0, PRENDAS_POR_FILA * 2);
   const verTodo = origen ? `/buscar?origen=${origen}` : '/buscar?todo=1';
 
   return (
@@ -49,7 +51,12 @@ export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]
       <section>
         <TituloSeccion icono={Clock} titulo="Recién publicados" href={verTodo} />
         {primeras.length ? (
-          <CarruselPrendas prendas={primeras} href={verTodo} />
+          <>
+            <CarruselPrendas prendas={primeras} href={verTodo} />
+            <Link href={verTodo} className="btn-secundario mt-3 h-11 w-full">
+              Ver todos los productos <ArrowRight className="h-4 w-4" />
+            </Link>
+          </>
         ) : origen ? (
           <p className="tarjeta p-5 text-center text-sm text-carbon-500">Todavía no hay publicaciones de este tipo. Probá con otro filtro.</p>
         ) : (
@@ -61,16 +68,6 @@ export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]
           />
         )}
       </section>
-
-      {siguientes.length > 0 && (
-        <section>
-          <TituloSeccion icono={Sparkles} titulo="Más recientes" href={verTodo} />
-          <CarruselPrendas prendas={siguientes} href={verTodo} />
-          <Link href={verTodo} className="btn-secundario mt-3 h-11 w-full">
-            Ver todos los productos <ArrowRight className="h-4 w-4" />
-          </Link>
-        </section>
-      )}
     </>
   );
 }
