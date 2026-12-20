@@ -26,7 +26,9 @@ type V = {
 
 const TONO = { pendiente: 'alerta', aprobado: 'ok', rechazado: 'error' } as const;
 
-export default async function VendedoresAdmin({ searchParams }: { searchParams: { ver?: string; q?: string } }) {
+const POR_PAGINA = 20;
+
+export default async function VendedoresAdmin({ searchParams }: { searchParams: { ver?: string; q?: string; pag?: string } }) {
   const { supabase } = await requerirAdmin();
   let q = supabase
     .from('vendedores')
@@ -35,8 +37,18 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
   if (searchParams.ver === 'suspendidos') q = q.or(`suspension_definitiva.eq.true,suspendido_hasta.gt.${new Date().toISOString()}`);
   else if (searchParams.ver === 'fundadoras') q = q.not('fundadora_desde', 'is', null);
   else if (searchParams.ver !== 'todos') q = q.eq('estado_kyc', 'pendiente');
-  const { data } = await q;
-  const vendedores = (data ?? []) as unknown as V[];
+  // De a 20 por página: así no se piden las fotos de cédula de todos los vendedores juntos
+  const pag = Math.max(1, Number(searchParams.pag) || 1);
+  const { data } = await q.range((pag - 1) * POR_PAGINA, pag * POR_PAGINA);
+  const hayMas = (data ?? []).length > POR_PAGINA;
+  const vendedores = ((data ?? []) as unknown as V[]).slice(0, POR_PAGINA);
+  const linkPagina = (n: number) => {
+    const u = new URLSearchParams();
+    if (searchParams.ver) u.set('ver', searchParams.ver);
+    if (n > 1) u.set('pag', String(n));
+    const t = u.toString();
+    return `/admin/vendedores${t ? `?${t}` : ''}`;
+  };
 
   // Faltas (0030): si la migración no corrió, la consulta falla y no se muestran
   const { data: faltasData } = vendedores.length
@@ -44,16 +56,17 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
     : { data: [] };
   const faltasDe = (id: string) => ((faltasData ?? []) as Falta[]).filter((f) => f.vendedor_id === id);
 
-  // Fotos de cédula: URLs firmadas de 10 minutos; cada apertura queda en auditoría
-  const urls = await Promise.all(
-    vendedores.map(async (v) => {
-      const paths = [v.vendedores_privado?.ci_frente_path, v.vendedores_privado?.ci_dorso_path].filter(Boolean) as string[];
-      if (!paths.length) return [];
-      const { data } = await supabase.storage.from('documentos').createSignedUrls(paths, 600);
-      await supabase.rpc('registrar_auditoria', { p_accion: 'ver_kyc', p_entidad: 'vendedores', p_entidad_id: v.perfil_id });
-      return (data ?? []).map((d) => d.signedUrl).filter(Boolean) as string[];
-    }),
-  );
+  // Fotos de cédula: URLs firmadas de 10 minutos, todas en un solo pedido; cada apertura queda en auditoría
+  const pathsDe = (v: V) => [v.vendedores_privado?.ci_frente_path, v.vendedores_privado?.ci_dorso_path].filter(Boolean) as string[];
+  const todos = vendedores.flatMap(pathsDe);
+  const [{ data: firmadas }] = await Promise.all([
+    todos.length ? supabase.storage.from('documentos').createSignedUrls(todos, 600) : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
+    ...vendedores
+      .filter((v) => pathsDe(v).length)
+      .map((v) => supabase.rpc('registrar_auditoria', { p_accion: 'ver_kyc', p_entidad: 'vendedores', p_entidad_id: v.perfil_id })),
+  ]);
+  const urlDe = new Map((firmadas ?? []).filter((f) => f.path && f.signedUrl).map((f) => [f.path as string, f.signedUrl]));
+  const urls = vendedores.map((v) => pathsDe(v).map((p) => urlDe.get(p)).filter(Boolean) as string[]);
 
   return (
     <div className="space-y-3">
@@ -139,13 +152,20 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
             <div className="grid grid-cols-2 gap-2">
               {urls[i].length ? urls[i].map((u, k) => (
                 <a key={u} href={u} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-carbon/10">
-                  <img src={u} alt={k === 0 ? 'Cédula frente' : 'Cédula dorso'} className="aspect-[3/2] w-full object-cover" />
+                  <img src={u} alt={k === 0 ? 'Cédula frente' : 'Cédula dorso'} loading="lazy" decoding="async" className="aspect-[3/2] w-full object-cover" />
                 </a>
               )) : <p className="col-span-2 text-sm text-error">Sin fotos de cédula</p>}
             </div>
           </article>
         );
       })}
+      {(pag > 1 || hayMas) && (
+        <nav className="flex items-center justify-center gap-3 pt-2 text-sm">
+          {pag > 1 && <a href={linkPagina(pag - 1)} className="btn-secundario h-10 px-4">← Anteriores</a>}
+          <span className="text-carbon-500">Página {pag}</span>
+          {hayMas && <a href={linkPagina(pag + 1)} className="btn-secundario h-10 px-4">Siguientes →</a>}
+        </nav>
+      )}
     </div>
   );
 }
