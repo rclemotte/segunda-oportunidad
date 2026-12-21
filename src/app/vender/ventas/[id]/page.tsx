@@ -107,7 +107,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
               {privado && (!privado.direccion_retiro || !privado.horarios_retiro || (privado.lat_retiro == null && !privado.ubicacion_retiro)) ? (
                 <div className="mt-3">
                   <Aviso tipo="alerta">
-                    Antes completá tu dirección, tus horarios y el punto en el mapa para el retiro en <Link href="/vender/datos" className="font-bold underline">Mis datos</Link>.
+                    Antes completá tu dirección, tus horarios y el punto en el mapa para el retiro: <Link href={`/vender/ubicacion?volver=/vender/ventas/${v.id}`} className="font-bold underline">marcar mi ubicación</Link>.
                   </Aviso>
                 </div>
               ) : (

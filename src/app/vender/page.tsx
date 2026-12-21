@@ -15,6 +15,7 @@ import { FormVendedor } from './FormVendedor';
 import { SubirDePlan } from './SubirDePlan';
 import { estadoSuspension, NOMBRE_SANCION, type Falta } from '@/lib/faltas';
 import { TarjetaFundadora } from './TarjetaFundadora';
+import { PedirUbicacion } from './PedirUbicacion';
 import { Indicadores, type PedidoIndicador, type PrendaIndicador } from './Indicadores';
 
 export const dynamic = 'force-dynamic';
@@ -42,7 +43,7 @@ type Venta = {
   pedido_items: { id: string; titulo: string; talle: string; foto: string | null }[];
 };
 
-export default async function Vender({ searchParams }: { searchParams: { guardado?: string; plan?: string; periodo?: string } }) {
+export default async function Vender({ searchParams }: { searchParams: { guardado?: string; ubicacion?: string; plan?: string; periodo?: string } }) {
   // Plan elegido al registrarse: viene en el link o quedó guardado en la cuenta
   const pedido = searchParams.plan ?? null;
   const { supabase, user, perfil } = await requerirSesion(pedido ? `/vender?plan=${encodeURIComponent(pedido)}` : '/vender');
@@ -75,6 +76,8 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     data: { direccion_retiro?: string | null; horarios_retiro?: string | null; ubicacion_retiro?: string | null; lat_retiro?: number | null } | null;
   };
   const privadoRetiroCol = privadoRetiro && 'direccion_retiro' in privadoRetiro ? privadoRetiro : null;
+  // Sin el pin no aparecen Moto Bolt, Uber ni Entrega en mano (0042 exige lat/lng de retiro): se le pide con ventana + aviso fijo
+  const faltaPin = !!privadoRetiroCol && 'lat_retiro' in privadoRetiroCol && privadoRetiroCol.lat_retiro == null;
   const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }, infoPlan] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
     supabase
@@ -131,6 +134,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
+      {faltaPin && <PedirUbicacion />}
       <section className="rounded-[28px] bg-degrade-violeta p-5 text-white md:p-7">
         <div className="flex items-start justify-between">
           <div className="flex min-w-0 items-center gap-3">
@@ -171,6 +175,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <div className="mt-4 space-y-3">
         {searchParams.guardado && <Aviso tipo="ok">Guardamos tus datos.</Aviso>}
+        {searchParams.ubicacion && !faltaPin && <Aviso tipo="ok">¡Gracias! Guardamos tu ubicación de retiro: tus compradores cercanos ya pueden elegir Moto Bolt, Uber o Entrega en mano.</Aviso>}
         {susp.suspendido ? (
           <Aviso tipo="error">
             <b>{susp.definitiva ? 'Tu cuenta de vendedor está suspendida de forma definitiva.' : `Tu cuenta de vendedor está suspendida hasta el ${fecha(susp.hasta)}.`}</b>{' '}
@@ -192,13 +197,19 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
             </Aviso>
           </Link>
         )}
-        {privadoRetiroCol &&
-          (!privadoRetiroCol.direccion_retiro ||
-            ('horarios_retiro' in privadoRetiroCol && !privadoRetiroCol.horarios_retiro) ||
-            ('lat_retiro' in privadoRetiroCol && privadoRetiroCol.lat_retiro == null && !privadoRetiroCol.ubicacion_retiro)) && (
-          <Aviso tipo="alerta">
-            <Link href="/vender/datos" className="underline">Completá la dirección, los horarios y el punto en el mapa</Link> para que el envío pase a buscar tus ventas.
-          </Aviso>
+        {faltaPin ? (
+          <Link href="/vender/ubicacion" className="block">
+            <Aviso tipo="alerta" titulo="Marcá en el mapa dónde retiramos tus ventas">
+              Sin ese punto, los compradores cerca de vos no ven Moto Bolt, Uber Envíos ni Entrega en mano. <span className="font-bold underline">Marcar mi ubicación (1 minuto)</span>
+            </Aviso>
+          </Link>
+        ) : (
+          privadoRetiroCol &&
+          (!privadoRetiroCol.direccion_retiro || ('horarios_retiro' in privadoRetiroCol && !privadoRetiroCol.horarios_retiro)) && (
+            <Aviso tipo="alerta">
+              <Link href="/vender/ubicacion" className="underline">Completá la dirección y los horarios de retiro</Link> para que el envío pase a buscar tus ventas.
+            </Aviso>
+          )
         )}
         {!vendedor.departamento && (
           <Aviso tipo="alerta">

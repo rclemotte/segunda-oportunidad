@@ -10,26 +10,36 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormPrenda } from './FormPrenda';
 import { GuiaPublicar } from './GuiaPublicar';
+import { PedirUbicacion } from '../PedirUbicacion';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Publicar prenda' };
 
-export default async function Publicar({ searchParams }: { searchParams: { bienvenida?: string } }) {
+export default async function Publicar({ searchParams }: { searchParams: { bienvenida?: string; ubicacion?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/publicar');
   await requerirContrato(supabase, '/vender/publicar');
   const { data: vendedor } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
-  const [{ plan, comision }, { count: publicados }, { count: historicas }] = await Promise.all([
+  const [{ plan, comision }, { count: publicados }, { count: historicas }, { data: retiro }] = await Promise.all([
     planDelVendedor(supabase, vendedor),
     supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id).in('estado', ['activa', 'pausada', 'reservada']),
     supabase.from('prendas').select('id', { count: 'exact', head: true }).eq('vendedor_id', user.id),
+    supabase.from('vendedores_privado').select('lat_retiro').eq('perfil_id', user.id).maybeSingle(),
   ]);
+  // Vendedores anteriores al pin de retiro (0039): se les pide marcarlo (no bloquea publicar)
+  const faltaPin = !!retiro && retiro.lat_retiro == null;
   const susp = estadoSuspension(vendedor);
   const lleno = plan.max_productos !== null && (publicados ?? 0) >= plan.max_productos;
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
       <Titulo titulo="Publicar prenda" subtitulo="En menos de dos minutos" volver="/vender" />
+      {faltaPin && !searchParams.bienvenida && <PedirUbicacion volver="/vender/publicar" />}
+      {searchParams.ubicacion && !faltaPin && (
+        <div className="mb-4">
+          <Aviso tipo="ok">¡Gracias! Guardamos tu ubicación de retiro.</Aviso>
+        </div>
+      )}
       {searchParams.bienvenida && (
         <div className="mb-4">
           <Aviso tipo="ok">¡Listo, ya sos vendedor! Publicá tu primera prenda.</Aviso>
