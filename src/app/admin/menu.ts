@@ -23,6 +23,17 @@ export const MENU_ADMIN: Grupo[] = [
         ],
       },
       { label: 'Tareas', href: '/admin/tareas' },
+      {
+        label: 'Análisis del negocio',
+        href: '/admin/analisis',
+        subs: [
+          { href: '/admin/analisis', label: 'Compras' },
+          { href: '/admin/analisis?ver=ventas', label: 'Ventas' },
+          { href: '/admin/analisis?ver=personas', label: 'Personas' },
+          { href: '/admin/analisis?ver=vendedores', label: 'Tiendas' },
+          { href: '/admin/analisis?ver=publicaciones', label: 'Publicaciones' },
+        ],
+      },
       { label: 'Actividad', href: '/admin/actividad' },
       {
         label: 'Usuarios',
