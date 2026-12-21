@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { limpiarFechaNacimiento } from '@/lib/edad';
+import { limpiarGenero } from '@/lib/genero';
 import { headers } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { registrarAceptacion } from '@/lib/contrato';
@@ -67,6 +68,7 @@ export async function registrarse(_: unknown, fd: FormData) {
         departamento,
         ciudad,
         ...(fechaNacimiento ? { fecha_nacimiento: fechaNacimiento } : {}),
+        ...(limpiarGenero(fd.get('genero')) ? { genero: limpiarGenero(fd.get('genero')) } : {}),
         ...preferencias,
         // Pasamanos Club y avisos por WhatsApp (0036): el perfil los toma de acá
         club: fd.get('club') === 'on',

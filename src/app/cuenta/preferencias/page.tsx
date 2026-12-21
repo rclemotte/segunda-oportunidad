@@ -15,6 +15,7 @@ export default async function Preferencias() {
         departamento={perfil?.departamento ?? ''}
         ciudad={perfil?.ciudad ?? ''}
         fechaNacimiento={perfil?.fecha_nacimiento ?? ''}
+        genero={perfil?.genero_origen === 'estimado' ? '' : perfil?.genero ?? ''}
         inicial={limpiarPreferencias(perfil)} />
     </div>
   );
