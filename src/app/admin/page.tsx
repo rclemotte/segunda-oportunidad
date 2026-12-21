@@ -8,6 +8,7 @@ import { AutoRefresco, Semaforo } from '@/components/Semaforo';
 import { nombreEnvio } from '@/lib/catalogo';
 import { textoDireccion } from '@/lib/multienvios';
 import { BotonAccion } from './Boton';
+import { PedidosTrabados } from './PedidosTrabados';
 import { aprobarPago, rechazarPago } from './actions';
 
 type Compra = {
@@ -43,11 +44,12 @@ export default async function PagosPorValidar() {
     }),
   );
 
-  if (!compras.length) return <><AutoRefresco /><Vacio icono={Inbox} titulo="No hay pagos por validar" texto="Cuando alguien compre y adjunte su comprobante, aparece acá." /></>;
+  if (!compras.length) return <><AutoRefresco /><PedidosTrabados /><Vacio icono={Inbox} titulo="No hay pagos por validar" texto="Cuando alguien compre y adjunte su comprobante, aparece acá." /></>;
 
   return (
     <div className="space-y-4">
       <AutoRefresco />
+      <PedidosTrabados />
       <p className="text-sm text-carbon-500">
         Revisá en la banca web que la transferencia haya entrado por el monto exacto. Al aprobar, las prendas pasan a vendidas y el pedido cae en la bandeja de Logística. Máximo 10 minutos por pago: el semáforo se pone amarillo a los 5 y rojo a los 10.
       </p>
