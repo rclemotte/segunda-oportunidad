@@ -5,6 +5,7 @@ import { urlFoto } from '@/lib/storage';
 import { horaMensaje, type Conversacion } from '@/lib/chat';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { ActivarNotificaciones } from '@/components/chat/ActivarNotificaciones';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mensajes' };
@@ -23,6 +24,7 @@ export default async function Mensajes({ searchParams }: { searchParams: { ver?:
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
       <Titulo titulo="Mensajes" subtitulo="Tus consultas y los chats de tus compras y ventas" volver="/cuenta" />
+      <ActivarNotificaciones />
       {hayVentas && (
         <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {[
