@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Bike, CalendarClock, Check, ExternalLink, Flag, Loader2, MapPin, MessageCircle, Phone, Send, ShieldAlert } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { fechaHora } from '@/lib/format';
@@ -58,6 +59,7 @@ export function ChatPedido({
   const [pin, setPin] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [reportado, setReportado] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const local = esEnvioLocal(metodo);
   const participa = yo !== 'pasamanos';
 
@@ -70,7 +72,7 @@ export function ChatPedido({
     if (!visible) return;
     const supabase = crearClienteNavegador();
     // Marca leído (0086; si la migración no corrió, no pasa nada) y escucha mensajes nuevos o cambios en tiempo real
-    const leer = () => supabase.rpc('pedido_chat_marcar_leido', { p_pedido: pedidoId }).then(() => undefined);
+    const leer = () => supabase.rpc('pedido_chat_marcar_leido', { p_pedido: pedidoId }).then(() => router.refresh());
     leer();
     const canal = supabase
       .channel(`pedido-${pedidoId}`)
@@ -86,7 +88,7 @@ export function ChatPedido({
       clearInterval(t);
       supabase.removeChannel(canal);
     };
-  }, [visible, cargar, pedidoId, yo]);
+  }, [visible, cargar, pedidoId, yo, router]);
 
   // Ubicaciones para coordinar (solo envíos locales con el chat abierto)
   useEffect(() => {
