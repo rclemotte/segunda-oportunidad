@@ -10,8 +10,12 @@ export default async function Preferencias() {
   const { perfil } = await requerirSesion('/cuenta/preferencias');
   return (
     <div className="contenedor max-w-xl pt-4 md:pt-8">
-      <Titulo titulo="Mis talles e intereses" subtitulo="Te mostramos primero lo que es de tu talle y cerca tuyo." volver="/cuenta" />
-      <FormPreferencias departamento={perfil?.departamento ?? ''} ciudad={perfil?.ciudad ?? ''} inicial={limpiarPreferencias(perfil)} />
+      <Titulo titulo="Mis datos y talles" subtitulo="Te mostramos primero lo que es de tu talle y cerca tuyo." volver="/cuenta" />
+      <FormPreferencias
+        departamento={perfil?.departamento ?? ''}
+        ciudad={perfil?.ciudad ?? ''}
+        fechaNacimiento={perfil?.fecha_nacimiento ?? ''}
+        inicial={limpiarPreferencias(perfil)} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { Logo } from '@/components/Logo';
 import { ingresar, registrarse } from './actions';
 import { ElegirPerfil, type OpcionesPerfil, type Uso } from './ElegirPerfil';
 import { CamposUbicacion, ElegirPreferencias } from '@/components/ElegirPreferencias';
+import { limitesFecha } from '@/lib/edad';
 import { PREFERENCIAS_VACIAS, type Preferencias } from '@/lib/catalogo';
 
 type Estado = { error?: string; ok?: string } | undefined;
@@ -118,6 +119,13 @@ export function FormAcceso({
               <input name="email" type="email" className="campo" autoComplete="email" required />
             </label>
             {conPasos && <CamposUbicacion />}
+            {conPasos && (
+              <label className="block">
+                <span className="etiqueta-campo">Fecha de nacimiento (opcional)</span>
+                <input name="fecha_nacimiento" type="date" className="campo" autoComplete="bday" min={limitesFecha().min} max={limitesFecha().max} />
+                <span className="mt-1 block text-[12px] text-carbon-500">Nos ayuda a mostrarte lo que más te sirve. No la ve nadie más.</span>
+              </label>
+            )}
             <label className="block">
               <span className="etiqueta-campo">Contraseña</span>
               <input

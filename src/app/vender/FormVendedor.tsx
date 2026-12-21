@@ -10,6 +10,7 @@ import { DEPARTAMENTOS } from '@/lib/catalogo';
 import { guardarVendedor, type DatosVendedor } from './actions';
 import { MapaPin } from '@/components/envios/Mapa';
 import { coordsDeLink, linkMapa } from '@/lib/envios';
+import { limitesFecha, limpiarFechaNacimiento } from '@/lib/edad';
 
 type Inicial = Partial<Omit<DatosVendedor, 'ciFrentePath' | 'ciDorsoPath'>> & { tieneCi?: boolean };
 
@@ -36,6 +37,7 @@ export function FormVendedor({
     nombreCompleto: inicial.nombreCompleto ?? '',
     ciNumero: inicial.ciNumero ?? '',
     whatsapp: inicial.whatsapp ?? '',
+    fechaNacimiento: inicial.fechaNacimiento ?? '',
     direccionRetiro: inicial.direccionRetiro ?? '',
     referenciaRetiro: inicial.referenciaRetiro ?? '',
     ubicacionRetiro: inicial.ubicacionRetiro ?? '',
@@ -78,6 +80,8 @@ export function FormVendedor({
   function validar(p: number) {
     if (p === 1) {
       if (!d.nombreCompleto.trim() || !d.ciNumero.trim() || !d.whatsapp.trim()) return 'Completá nombre, cédula y WhatsApp.';
+      if (!d.fechaNacimiento) return 'Completá tu fecha de nacimiento (como figura en la cédula).';
+      if (limpiarFechaNacimiento(d.fechaNacimiento) === 'invalida') return 'Revisá tu fecha de nacimiento: tiene que ser como figura en la cédula.';
       if (!d.alias.trim() || !d.ciudad.trim() || !d.departamento) return 'Elegí un nombre de tienda, tu departamento y tu ciudad.';
       if (!d.direccionRetiro.trim()) return 'Escribí la dirección donde retiramos tus ventas.';
       if (!d.horariosRetiro.trim()) return 'Contanos qué días y en qué horario pueden pasar a retirar.';
@@ -135,6 +139,9 @@ export function FormVendedor({
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Número de cédula"><input className="campo" value={d.ciNumero} onChange={set('ciNumero')} inputMode="numeric" /></Campo>
             <Campo label="Celular (WhatsApp)"><input className="campo" value={d.whatsapp} onChange={set('whatsapp')} inputMode="tel" placeholder="0981 123 456" /></Campo>
+            <Campo label="Fecha de nacimiento (como en la cédula)">
+              <input className="campo" type="date" value={d.fechaNacimiento} onChange={set('fechaNacimiento')} autoComplete="bday" min={limitesFecha().min} max={limitesFecha().max} />
+            </Campo>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Nombre de tu tienda (lo ven los compradores)"><input className="campo" value={d.alias} onChange={set('alias')} placeholder="Ej. El ropero de Mari" maxLength={30} /></Campo>

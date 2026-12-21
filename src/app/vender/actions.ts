@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { limpiarFechaNacimiento } from '@/lib/edad';
 import { avisarAdmins } from '@/lib/avisos';
 
 export type DatosVendedor = {
@@ -11,6 +12,8 @@ export type DatosVendedor = {
   nombreCompleto: string;
   ciNumero: string;
   whatsapp: string;
+  /** 0090: AAAA-MM-DD, obligatoria para vendedores (va a perfiles.fecha_nacimiento) */
+  fechaNacimiento?: string;
   /** Dónde se retiran sus ventas (Multienvíos lo pide para el retiro a domicilio) */
   direccionRetiro: string;
   referenciaRetiro: string;
@@ -40,6 +43,9 @@ export async function guardarVendedor(d: DatosVendedor) {
 
   const req = [d.alias, d.ciudad, d.departamento, d.nombreCompleto, d.ciNumero, d.whatsapp, d.direccionRetiro, d.banco, d.numeroCuenta, d.titular, d.ciTitular];
   if (req.some((v) => !v?.trim())) return { error: 'Completá todos los campos.' };
+  const fechaNacimiento = limpiarFechaNacimiento(d.fechaNacimiento);
+  if (!fechaNacimiento) return { error: 'Completá tu fecha de nacimiento (como figura en la cédula).' };
+  if (fechaNacimiento === 'invalida') return { error: 'Revisá tu fecha de nacimiento: tiene que ser como figura en la cédula.' };
   if (/\d{6,}|@|https?:/i.test(d.alias)) return { error: 'El alias no puede tener teléfonos, emails ni links.' };
 
   const { data: existe } = await supabase.from('vendedores').select('perfil_id').eq('perfil_id', user.id).maybeSingle();
@@ -91,7 +97,9 @@ export async function guardarVendedor(d: DatosVendedor) {
     : await supabase.from('cuentas_cobro').insert(cuenta);
   if (r3.error) return { error: r3.error.message };
 
-  await supabase.from('perfiles').update({ telefono: d.whatsapp.trim() }).eq('id', user.id);
+  const rp = await supabase.from('perfiles').update({ telefono: d.whatsapp.trim(), fecha_nacimiento: fechaNacimiento }).eq('id', user.id);
+  // Si la migración 0090 todavía no corrió, se guarda sin la fecha
+  if (rp.error) await supabase.from('perfiles').update({ telefono: d.whatsapp.trim() }).eq('id', user.id);
 
   if (!existe) {
     await avisarAdmins({
