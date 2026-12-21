@@ -44,6 +44,7 @@ export const MENU_ADMIN: Grupo[] = [
           { href: '/admin/usuarios?ver=estimado', label: 'Género estimado' },
           { href: '/admin/usuarios?ver=sin_genero', label: 'Sin género' },
           { href: '/admin/usuarios?ver=sin_edad', label: 'Sin fecha de nacimiento' },
+          { href: '/admin/usuarios?ver=sin_cedula', label: 'Sin cédula' },
         ],
       },
       { label: 'Embudo de compra', href: '/admin/embudo' },

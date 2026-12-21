@@ -8,6 +8,7 @@ import { FechaNacimiento } from '../vendedores/FechaNacimiento';
 import { BotonEstimar, GeneroAdmin } from './GeneroAdmin';
 import { MasActivos } from './MasActivos';
 import { VerCedula } from './VerCedula';
+import { CedulaAdmin } from './CedulaAdmin';
 import { diasValidos } from '@/lib/usuariosActivos';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,7 @@ const FILTROS = [
   { ver: 'estimado', nombre: 'Género estimado (revisar)' },
   { ver: 'sin_genero', nombre: 'Sin género' },
   { ver: 'sin_edad', nombre: 'Sin fecha de nacimiento' },
+  { ver: 'sin_cedula', nombre: 'Sin cédula' },
 ] as const;
 
 type U = {
@@ -30,6 +32,7 @@ type U = {
   fecha_nacimiento: string | null;
   genero: string | null;
   genero_origen: string | null;
+  ci_numero?: string | null;
 };
 
 /** Admin → Usuarios (0091): revisar y corregir género y fecha de nacimiento de cada persona */
@@ -44,21 +47,29 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
   }
   const pag = Math.max(1, Number(searchParams.pag) || 1);
 
-  let q = supabase
-    .from('perfiles')
-    .select('id, nombre, email, ciudad, creado_en, fecha_nacimiento, genero, genero_origen', { count: 'exact' })
-    .eq('rol', 'usuario')
-    .order('creado_en', { ascending: false });
-  if (ver === 'estimado') q = q.eq('genero_origen', 'estimado');
-  else if (ver === 'sin_genero') q = q.is('genero', null);
-  else if (ver === 'sin_edad') q = q.is('fecha_nacimiento', null);
-  if (texto) {
-    const t = texto.replace(/[%,()]/g, ' ');
-    q = q.or(`nombre.ilike.%${t}%,email.ilike.%${t}%`);
-  }
-  const { data, error, count } = await q.range((pag - 1) * POR_PAGINA, pag * POR_PAGINA - 1);
+  const consultar = (conCedula: boolean) => {
+    let q = supabase
+      .from('perfiles')
+      .select(`id, nombre, email, ciudad, creado_en, fecha_nacimiento, genero, genero_origen${conCedula ? ', ci_numero' : ''}`, { count: 'exact' })
+      .eq('rol', 'usuario')
+      .order('creado_en', { ascending: false });
+    if (ver === 'estimado') q = q.eq('genero_origen', 'estimado');
+    else if (ver === 'sin_genero') q = q.is('genero', null);
+    else if (ver === 'sin_edad') q = q.is('fecha_nacimiento', null);
+    else if (ver === 'sin_cedula' && conCedula) q = q.is('ci_numero', null);
+    if (texto) {
+      const t = texto.replace(/[%,()]/g, ' ');
+      const ci = t.replace(/\D/g, '');
+      q = q.or(`nombre.ilike.%${t}%,email.ilike.%${t}%${conCedula && ci.length >= 4 ? `,ci_numero.like.%${ci}%` : ''}`);
+    }
+    return q.range((pag - 1) * POR_PAGINA, pag * POR_PAGINA - 1);
+  };
+  // Cédula (0097): si la migración no corrió, la lista sigue andando sin esa columna
+  let { data, error, count } = await consultar(true);
+  const hayCedula = !(error && /ci_numero/.test(error.message));
+  if (!hayCedula) ({ data, error, count } = await consultar(false));
   if (error) return <Aviso tipo="alerta">Falta correr las migraciones 0090 y 0091 en Supabase. ({error.message})</Aviso>;
-  const usuarios = (data ?? []) as U[];
+  const usuarios = (data ?? []) as unknown as U[];
   const total = count ?? usuarios.length;
   // Quién tiene cédula cargada (solo los que se registraron como vendedores); las fotos se piden recién al tocar "Ver cédula"
   const { data: conCedula } = usuarios.length
@@ -91,7 +102,7 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
 
       <form className="flex gap-2" action="/admin/usuarios">
         {ver && <input type="hidden" name="ver" value={ver} />}
-        <input name="q" defaultValue={texto} className="campo h-10 flex-1" placeholder="Buscar por nombre o email" />
+        <input name="q" defaultValue={texto} className="campo h-10 flex-1" placeholder="Buscar por nombre, email o cédula" />
         <button className="btn-secundario h-10 px-4 text-sm">Buscar</button>
       </form>
 
@@ -109,6 +120,7 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
                   {u.email || 'sin email'}
                   {u.ciudad ? ` · ${u.ciudad}` : ''} · desde {fecha(u.creado_en)}
                 </p>
+                {hayCedula && <CedulaAdmin key={`${u.id}-${u.ci_numero}`} perfilId={u.id} inicial={u.ci_numero ?? null} />}
               </div>
               <GeneroAdmin key={`${u.id}-${u.genero}-${u.genero_origen}`} perfilId={u.id} genero={u.genero} origen={u.genero_origen} />
               <FechaNacimiento key={`${u.id}-${u.fecha_nacimiento}`} perfilId={u.id} inicial={u.fecha_nacimiento} />

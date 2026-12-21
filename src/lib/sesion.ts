@@ -19,6 +19,8 @@ export type Perfil = {
   /** 0091: 'mujer' | 'hombre' | 'otro' | 'no_decir' y de dónde salió */
   genero?: string | null;
   genero_origen?: string | null;
+  /** 0097: número de cédula confirmado (solo números); la persona no lo puede cambiar, un admin sí */
+  ci_numero?: string | null;
 };
 
 export async function obtenerSesion() {

@@ -115,6 +115,18 @@ export function FormAcceso({
                 <input name="nombre" className="campo" autoComplete="name" required />
               </label>
             )}
+            {modo === 'registro' && (
+              <div className="space-y-2">
+                <label className="block">
+                  <span className="etiqueta-campo">Número de cédula</span>
+                  <input name="ci_numero" className="campo" inputMode="numeric" required pattern="[0-9.\s]{5,12}" title="Solo números, por ejemplo 4567890" placeholder="Ej. 4567890" />
+                </label>
+                <label className="flex items-start gap-2.5 text-[13px]">
+                  <input type="checkbox" name="ci_confirmo" required className="mt-0.5 h-4 w-4 shrink-0 accent-violeta" />
+                  <span>Confirmo que este es mi número de cédula. Queda guardado en mi cuenta y no lo ve nadie más.</span>
+                </label>
+              </div>
+            )}
             <label className="block">
               <span className="etiqueta-campo">Email</span>
               <input name="email" type="email" className="campo" autoComplete="email" required />

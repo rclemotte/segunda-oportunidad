@@ -29,6 +29,7 @@ export default async function Checkout() {
         cuenta={cuenta}
         nombreInicial={perfil?.nombre ?? ''}
         telefonoInicial={perfil?.telefono ?? ''}
+        cedulaGuardada={perfil?.ci_numero ?? null}
         departamentoInicial={perfil?.departamento || 'Central'}
         ciudadInicial={perfil?.ciudad ?? ''}
       />
