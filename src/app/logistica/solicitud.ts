@@ -7,7 +7,13 @@ import type { PedidoLogistica } from './tipos';
  * en línea ("Pasamos a buscar tu encomienda" y "Te llevamos tu paquete hasta tu puerta").
  * Multienvíos pide expresamente no escribir el número de cédula en la solicitud: no se incluye.
  */
-export type CampoSolicitud = { etiqueta: string; valor: string; obligatorio: boolean };
+export type CampoSolicitud = {
+  etiqueta: string;
+  valor: string;
+  obligatorio: boolean;
+  /** Qué mostrar mientras el campo está vacío (en vez de "Falta" o "—") */
+  pendiente?: string;
+};
 
 const unir = (...xs: (string | null | undefined)[]) => xs.map((x) => (x ?? '').trim()).filter(Boolean).join(', ');
 
@@ -47,11 +53,20 @@ export function solicitudRetiro(p: PedidoLogistica): CampoSolicitud[] {
   ];
 }
 
-/** Entrega a domicilio: lo que Multienvíos pide para llevar el paquete a la casa del comprador. */
-export function solicitudEntrega(p: PedidoLogistica): CampoSolicitud[] {
+/**
+ * Entrega a domicilio: lo que Multienvíos pide para llevar el paquete a la casa del comprador.
+ * En el paso 3 la guía todavía no existe: se pasa la que Logística va escribiendo y no se marca como faltante.
+ */
+export function solicitudEntrega(p: PedidoLogistica, guiaEnCurso?: string): CampoSolicitud[] {
   const d = p.direccion ?? {};
+  const generando = guiaEnCurso !== undefined;
   return [
-    { etiqueta: 'Número de guía', valor: (p.guia ?? '').trim(), obligatorio: true },
+    {
+      etiqueta: 'Número de guía',
+      valor: (generando ? guiaEnCurso : p.guia ?? '').trim(),
+      obligatorio: !generando,
+      pendiente: generando ? 'Se completa cuando escribas abajo la guía que te da Multienvíos' : undefined,
+    },
     { etiqueta: 'Nombre de quien recibe', valor: (d.recibe_nombre || p.comprador_nombre || '').trim(), obligatorio: true },
     { etiqueta: 'Teléfono (WhatsApp)', valor: (d.recibe_telefono || p.comprador_telefono || '').trim(), obligatorio: true },
     { etiqueta: 'Ciudad / zona de la entrega', valor: unir(d.ciudad, d.departamento), obligatorio: true },

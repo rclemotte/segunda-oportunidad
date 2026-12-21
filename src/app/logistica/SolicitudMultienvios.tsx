@@ -52,7 +52,7 @@ export function SolicitudMultienvios({
                 {c.etiqueta}
                 {!c.obligatorio && <span className="font-normal normal-case"> (opcional)</span>}
               </dt>
-              <dd className={`break-words ${c.valor ? 'text-carbon' : c.obligatorio ? 'font-bold text-error' : 'text-carbon-300'}`}>
+              <dd className={`break-words ${c.valor ? 'text-carbon' : c.obligatorio && !c.pendiente ? 'font-bold text-error' : 'text-carbon-300'}`}>
                 {c.valor ? (
                   /^https?:\/\//.test(c.valor) ? (
                     <a href={c.valor} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">
@@ -61,6 +61,8 @@ export function SolicitudMultienvios({
                   ) : (
                     c.valor
                   )
+                ) : c.pendiente ? (
+                  <span className="text-[12px] font-normal italic text-carbon-500">{c.pendiente}</span>
                 ) : c.obligatorio ? (
                   'Falta'
                 ) : (

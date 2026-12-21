@@ -236,7 +236,8 @@ export function TarjetaLogistica({
           {p.estado === 'generar_envio' && (
             <div className="space-y-2">
               <p className="text-sm font-bold text-violeta">
-                3. Generá el pedido en {envioMsj}: retiro {p.horario_vendedor}, {enSucursal ? `destino sucursal ${d.sucursal ?? ''}` : `entrega ${p.horario_comprador}`}
+                3. Generá el pedido en {envioMsj}: retiro {p.horario_vendedor || 'horario a confirmar'},{' '}
+                {enSucursal ? `destino sucursal ${d.sucursal ?? ''}` : `entrega ${p.horario_comprador || 'horario a confirmar'}`}
               </p>
               {camposRetiro && (
                 <SolicitudMultienvios
@@ -245,6 +246,15 @@ export function TarjetaLogistica({
                   whatsapp={MULTIENVIOS.whatsappRetiros}
                   corte={`Lo pedido hasta las ${MULTIENVIOS.horaCorteRetiro} se retira en el día.`}
                   boton="Pedir retiro por WhatsApp"
+                />
+              )}
+              {camposEntrega && (
+                <SolicitudMultienvios
+                  titulo="Queremos pedir una entrega a domicilio"
+                  campos={solicitudEntrega(p, texto)}
+                  whatsapp={MULTIENVIOS.whatsappEntregas}
+                  corte={`Lo pedido antes de las ${MULTIENVIOS.horaCorteEntrega} entra al reparto del día.`}
+                  boton="Pedir entrega por WhatsApp"
                 />
               )}
               <div className="flex flex-col gap-2 sm:flex-row">
