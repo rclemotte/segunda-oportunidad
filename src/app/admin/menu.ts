@@ -29,6 +29,7 @@ export const MENU_ADMIN: Grupo[] = [
         href: '/admin/usuarios',
         subs: [
           { href: '/admin/usuarios', label: 'Todos' },
+          { href: '/admin/usuarios?ver=activos', label: 'Más activos' },
           { href: '/admin/usuarios?ver=estimado', label: 'Género estimado' },
           { href: '/admin/usuarios?ver=sin_genero', label: 'Sin género' },
           { href: '/admin/usuarios?ver=sin_edad', label: 'Sin fecha de nacimiento' },
