@@ -6,12 +6,15 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Vacio } from '@/components/ui/Vacio';
 import { FechaNacimiento } from '../vendedores/FechaNacimiento';
 import { BotonEstimar, GeneroAdmin } from './GeneroAdmin';
+import { MasActivos } from './MasActivos';
+import { diasValidos } from '@/lib/usuariosActivos';
 
 export const dynamic = 'force-dynamic';
 
 const POR_PAGINA = 40;
 const FILTROS = [
   { ver: '', nombre: 'Todos' },
+  { ver: 'activos', nombre: 'Más activos' },
   { ver: 'estimado', nombre: 'Género estimado (revisar)' },
   { ver: 'sin_genero', nombre: 'Sin género' },
   { ver: 'sin_edad', nombre: 'Sin fecha de nacimiento' },
@@ -29,10 +32,24 @@ type U = {
 };
 
 /** Admin → Usuarios (0091): revisar y corregir género y fecha de nacimiento de cada persona */
-export default async function UsuariosAdmin({ searchParams }: { searchParams: { ver?: string; q?: string; pag?: string } }) {
+export default async function UsuariosAdmin({ searchParams }: { searchParams: { ver?: string; q?: string; pag?: string; dias?: string } }) {
   const { supabase } = await requerirAdmin();
   const ver = FILTROS.some((f) => f.ver === searchParams.ver) ? searchParams.ver! : '';
   const texto = (searchParams.q ?? '').trim().slice(0, 60);
+  if (ver === 'activos') {
+    return (
+      <div className="space-y-4">
+        <nav className="flex flex-wrap gap-2">
+          {FILTROS.map((f) => (
+            <Link key={f.ver} href={f.ver ? `/admin/usuarios?ver=${f.ver}` : '/admin/usuarios'} className={`chip ${f.ver === ver ? 'chip-activo' : ''}`}>
+              {f.nombre}
+            </Link>
+          ))}
+        </nav>
+        <MasActivos dias={diasValidos(searchParams.dias)} />
+      </div>
+    );
+  }
   const pag = Math.max(1, Number(searchParams.pag) || 1);
 
   let q = supabase
