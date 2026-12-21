@@ -14,12 +14,15 @@ export type Destinatario = {
   por_vencer: number;
   vendidas: number;
   ultima_publicacion: string | null;
+  /** Sin el pin de retiro en el mapa (0089): no le aparecen Bolt/Uber/Entrega en mano */
+  sin_ubicacion?: boolean;
 };
 
 export const SEGMENTOS = {
   todos: { nombre: 'Todos los vendedores', nota: 'Vendedores aprobados y no suspendidos.' },
   renovar: { nombre: 'Tienen algo para renovar', nota: 'Con al menos una publicación vencida o que vence en 2 días o menos.' },
   sin_activas: { nombre: 'Sin publicaciones a la vista', nota: 'No tienen ninguna prenda visible hoy en Pasamanos.' },
+  sin_ubicacion: { nombre: 'Sin ubicación de retiro', nota: 'No marcaron en el mapa dónde retiramos sus ventas: no les aparecen Bolt, Uber ni Entrega en mano.' },
 } as const;
 export type Segmento = keyof typeof SEGMENTOS;
 
@@ -27,6 +30,27 @@ export const ASUNTO_PREDETERMINADO = 'Gracias por confiar en Pasamanos 💜';
 export const MENSAJE_PREDETERMINADO =
   'Queremos agradecerte por confiar en nosotros y ser parte de Pasamanos. Cada prenda que publicás le da una nueva oportunidad a alguien más.\n\n' +
   'Te recordamos seguir publicando y renovar tus publicaciones si todavía están disponibles: al renovarlas vuelven al principio y más compradores las ven.';
+
+/** Textos de cada grupo: el de ubicación pide marcar el pin; los demás, seguir publicando y renovar. */
+export function textosSegmento(seg: Segmento) {
+  if (seg === 'sin_ubicacion')
+    return {
+      asunto: 'Marcá dónde retiramos tus ventas 📍',
+      mensaje:
+        'Sumamos envíos más rápidos en Pasamanos: Moto Bolt, Uber Envíos y Entrega en mano. Para que los compradores que están cerca de vos puedan elegirlos, necesitamos que marques en el mapa dónde retiramos tus ventas.\n\n' +
+        'Lleva un minuto: entrá a Vender, tocá "Marcar mi ubicación", mové el pin hasta tu puerta y guardá. Tu dirección queda con nosotros; el comprador solo ve el punto de retiro después de pagar.',
+      tituloCampanita: 'Marcá dónde retiramos tus ventas',
+      textoCampanita: 'Sin el punto en el mapa, tus compradores cercanos no ven Moto Bolt, Uber ni Entrega en mano. Lleva un minuto.',
+      ruta: '/vender/ubicacion',
+    };
+  return {
+    asunto: ASUNTO_PREDETERMINADO,
+    mensaje: MENSAJE_PREDETERMINADO,
+    tituloCampanita: '¡Gracias por confiar en Pasamanos!',
+    textoCampanita: 'Seguí publicando y renová tus publicaciones si siguen disponibles: vuelven al principio y más compradores las ven.',
+    ruta: '/vender/prendas',
+  };
+}
 
 export function sitio(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.pasamanos.com.py').replace(/\/$/, '');
@@ -43,7 +67,13 @@ export function primerNombre(d: Pick<Destinatario, 'nombre' | 'alias'>): string 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
 /** Frase personal según cómo está su tienda hoy (también para la campanita y WhatsApp). */
-export function situacion(d: Destinatario): { texto: string; ruta: string; boton: string } {
+export function situacion(d: Destinatario, seg?: Segmento): { texto: string; ruta: string; boton: string } {
+  if (seg === 'sin_ubicacion')
+    return {
+      texto: 'Todavía no marcaste en el mapa dónde retiramos tus ventas. Sin ese punto, los compradores cerca de vos no pueden elegir Moto Bolt, Uber Envíos ni Entrega en mano.',
+      ruta: '/vender/ubicacion',
+      boton: 'Marcar mi ubicación',
+    };
   const renovar = d.vencidas + d.por_vencer;
   if (d.vencidas > 0)
     return {
@@ -70,8 +100,8 @@ export function situacion(d: Destinatario): { texto: string; ruta: string; boton
   };
 }
 
-export function htmlRecordatorio(d: Destinatario, mensaje: string): string {
-  const s = situacion(d);
+export function htmlRecordatorio(d: Destinatario, mensaje: string, seg?: Segmento): string {
+  const s = situacion(d, seg);
   const nombre = primerNombre(d);
   const parrafos = mensaje
     .split(/\n{2,}/)
@@ -103,12 +133,14 @@ export function htmlRecordatorio(d: Destinatario, mensaje: string): string {
 }
 
 /** Texto para mandar por WhatsApp a mano desde el panel. */
-export function textoWhatsapp(d: Destinatario): string {
-  const s = situacion(d);
+export function textoWhatsapp(d: Destinatario, seg?: Segmento): string {
+  const s = situacion(d, seg);
   const nombre = primerNombre(d);
   return [
     `¡Hola${nombre ? ` ${nombre}` : ''}! Te escribimos de Pasamanos 💜`,
-    'Gracias por confiar en nosotros. Te recordamos seguir publicando y renovar tus publicaciones si siguen disponibles.',
+    seg === 'sin_ubicacion'
+      ? 'Sumamos Moto Bolt, Uber Envíos y Entrega en mano. Para que tus compradores cercanos puedan elegirlos, marcá en el mapa dónde retiramos tus ventas (lleva un minuto).'
+      : 'Gracias por confiar en nosotros. Te recordamos seguir publicando y renovar tus publicaciones si siguen disponibles.',
     s.texto,
     `${sitio()}${s.ruta}`,
   ].join('\n\n');
@@ -120,6 +152,7 @@ export async function enviarRecordatorios(
   asunto: string,
   mensaje: string,
   paraPrueba?: string,
+  seg?: Segmento,
 ): Promise<{ enviados: number; error?: string }> {
   const clave = process.env.RESEND_API_KEY;
   if (!clave) return { enviados: 0, error: 'Falta RESEND_API_KEY en Vercel: no se mandaron emails.' };
@@ -131,7 +164,7 @@ export async function enviarRecordatorios(
       to: [paraPrueba || d.email!],
       reply_to: 'info@pasamanos.com.py',
       subject: paraPrueba ? `[Prueba] ${asunto}` : asunto,
-      html: htmlRecordatorio(d, mensaje),
+      html: htmlRecordatorio(d, mensaje, seg),
     }));
   let enviados = 0;
   for (let i = 0; i < emails.length; i += 100) {

@@ -2,10 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requerirAdmin } from '@/lib/sesion';
-import { enviarRecordatorios, SEGMENTOS, type Destinatario, type Segmento } from '@/lib/recordatorio';
-
-const TITULO_CAMPANITA = '¡Gracias por confiar en Pasamanos!';
-const TEXTO_CAMPANITA = 'Seguí publicando y renová tus publicaciones si siguen disponibles: vuelven al principio y más compradores las ven.';
+import { enviarRecordatorios, SEGMENTOS, textosSegmento, type Destinatario, type Segmento } from '@/lib/recordatorio';
 
 function limpiar(segmento: string, asunto: string, mensaje: string) {
   const seg = (segmento in SEGMENTOS ? segmento : 'todos') as Segmento;
@@ -32,7 +29,7 @@ export async function enviarPrueba(segmento: string, asunto: string, mensaje: st
       id: user.id, alias: 'Tu tienda', nombre: '', email: user.email, telefono: null,
       activas: 0, vencidas: 2, por_vencer: 1, vendidas: 0, ultima_publicacion: null,
     };
-    const r = await enviarRecordatorios([ejemplo], a, m, user.email);
+    const r = await enviarRecordatorios([ejemplo], a, m, user.email, seg);
     if (r.error) return { error: r.error };
     return { ok: `Te mandamos la prueba a ${user.email} (con los datos de ${ejemplo.alias}).` };
   } catch (e) {
@@ -46,15 +43,17 @@ export async function enviarRecordatorio(segmento: string, asunto: string, mensa
     const { seg, a, m } = limpiar(segmento, asunto, mensaje);
     const { lista, supabase } = await destinatarios(seg);
     if (!lista.length) return { error: 'No hay vendedores en este grupo' };
-    const r = await enviarRecordatorios(lista, a, m);
+    const r = await enviarRecordatorios(lista, a, m, undefined, seg);
+    const t = textosSegmento(seg);
     const { error } = await supabase.rpc('admin_recordatorio_registrar', {
       p_segmento: seg,
       p_asunto: a,
       p_mensaje: m,
-      p_titulo: TITULO_CAMPANITA,
-      p_texto: TEXTO_CAMPANITA,
+      p_titulo: t.tituloCampanita,
+      p_texto: t.textoCampanita,
       p_ids: lista.map((d) => d.id),
       p_emails_enviados: r.enviados,
+      p_ruta: t.ruta,
     });
     revalidatePath('/admin/recordatorio');
     if (error) return { error: `Se mandaron ${r.enviados} emails pero no se pudo anotar el envío: ${error.message}` };

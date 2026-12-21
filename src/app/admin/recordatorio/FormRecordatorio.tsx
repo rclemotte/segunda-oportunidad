@@ -25,7 +25,7 @@ export function FormRecordatorio({
   const [mensaje, setMensaje] = useState(mensajeInicial);
   const [resultado, setResultado] = useState<{ ok?: string; error?: string } | null>(null);
   const [pendiente, start] = useTransition();
-  const html = useMemo(() => (mensaje === mensajeInicial ? vistaPrevia : htmlRecordatorio(ejemplo, mensaje)), [mensaje, mensajeInicial, vistaPrevia, ejemplo]);
+  const html = useMemo(() => (mensaje === mensajeInicial ? vistaPrevia : htmlRecordatorio(ejemplo, mensaje, segmento)), [mensaje, mensajeInicial, vistaPrevia, ejemplo, segmento]);
 
   function prueba() {
     setResultado(null);
