@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Flag, ImagePlus, Loader2, Send, ShieldAlert, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
@@ -60,6 +61,12 @@ export function ChatConsulta({
   const caja = useRef<HTMLDivElement>(null);
   const elegir = useRef<HTMLInputElement>(null);
   const supabase = useRef(crearClienteNavegador()).current;
+  const router = useRouter();
+  // Marca leída la conversación y sus avisos, y actualiza los contadores del encabezado
+  const leer = useCallback(
+    () => supabase.rpc('consulta_marcar_leida', { p_consulta: consultaId }).then(() => router.refresh()),
+    [supabase, consultaId, router],
+  );
 
   const fotosHoy = mensajes.filter((m) => m.autor === uid && diaPy(m.creado_en) === diaPy(new Date())).reduce((n, m) => n + m.fotos.length, 0);
   const quedanFotos = Math.max(FOTOS_POR_DIA - fotosHoy, 0);
@@ -90,7 +97,7 @@ export function ChatConsulta({
         const m = p.new as MensajeConsulta;
         setMensajes((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
         if (m.fotos?.length) firmar([m]);
-        if (m.autor !== uid) supabase.rpc('consulta_marcar_leida', { p_consulta: consultaId });
+        if (m.autor !== uid) leer();
       })
       .subscribe();
     const t = setInterval(recargar, 20000);
@@ -102,8 +109,8 @@ export function ChatConsulta({
   }, [consultaId]);
 
   useEffect(() => {
-    supabase.rpc('consulta_marcar_leida', { p_consulta: consultaId });
-  }, [supabase, consultaId]);
+    leer();
+  }, [leer]);
 
   // Baja al último mensaje dentro de la caja del chat (sin mover la página)
   useEffect(() => {
