@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { DEPARTAMENTOS, limpiarPreferencias } from '@/lib/catalogo';
 import { limpiarFechaNacimiento } from '@/lib/edad';
+import { limpiarGenero } from '@/lib/genero';
 
 export async function guardarPreferencias(_: unknown, fd: FormData): Promise<{ ok?: boolean; error?: string }> {
   const supabase = crearClienteServidor();
@@ -22,9 +23,18 @@ export async function guardarPreferencias(_: unknown, fd: FormData): Promise<{ o
   } catch {
     /* vacío */
   }
-  let { error } = await supabase.from('perfiles').update({ departamento, ciudad, ...prefs, fecha_nacimiento: fechaNacimiento }).eq('id', user.id);
-  // Si la migración 0090 todavía no corrió, se guarda sin la fecha
-  if (error && /fecha_nacimiento/.test(error.message)) ({ error } = await supabase.from('perfiles').update({ departamento, ciudad, ...prefs }).eq('id', user.id));
+  // Género (0091): si eligió uno queda como declarado (lo pone la base). Si lo deja vacío y
+  // lo que había era una estimación del admin, no se toca.
+  const genero = limpiarGenero(fd.get('genero'));
+  const { data: actual } = await supabase.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+  const generoCambio =
+    actual && 'genero' in actual && (genero ? genero !== actual.genero || actual.genero_origen !== 'declarado' : actual.genero_origen === 'declarado');
+  let { error } = await supabase
+    .from('perfiles')
+    .update({ departamento, ciudad, ...prefs, fecha_nacimiento: fechaNacimiento, ...(generoCambio ? { genero, genero_origen: genero ? 'declarado' : null } : {}) })
+    .eq('id', user.id);
+  // Si las migraciones 0090/0091 todavía no corrieron, se guarda sin esos datos
+  if (error && /fecha_nacimiento|genero/.test(error.message)) ({ error } = await supabase.from('perfiles').update({ departamento, ciudad, ...prefs }).eq('id', user.id));
   if (error) return { error: 'No pudimos guardar. Probá de nuevo.' };
   revalidatePath('/');
   return { ok: true };

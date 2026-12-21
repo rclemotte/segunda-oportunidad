@@ -24,6 +24,16 @@ export const MENU_ADMIN: Grupo[] = [
       },
       { label: 'Tareas', href: '/admin/tareas' },
       { label: 'Actividad', href: '/admin/actividad' },
+      {
+        label: 'Usuarios',
+        href: '/admin/usuarios',
+        subs: [
+          { href: '/admin/usuarios', label: 'Todos' },
+          { href: '/admin/usuarios?ver=estimado', label: 'Género estimado' },
+          { href: '/admin/usuarios?ver=sin_genero', label: 'Sin género' },
+          { href: '/admin/usuarios?ver=sin_edad', label: 'Sin fecha de nacimiento' },
+        ],
+      },
       { label: 'Embudo de compra', href: '/admin/embudo' },
       { label: 'Espacio', href: '/admin/espacio' },
       {

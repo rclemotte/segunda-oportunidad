@@ -16,6 +16,9 @@ export type Perfil = {
   intereses?: string[];
   /** 0090: AAAA-MM-DD, solo la ven la persona y los admins */
   fecha_nacimiento?: string | null;
+  /** 0091: 'mujer' | 'hombre' | 'otro' | 'no_decir' y de dónde salió */
+  genero?: string | null;
+  genero_origen?: string | null;
 };
 
 export async function obtenerSesion() {

@@ -6,6 +6,7 @@ import { crearClienteServidor } from '@/lib/supabase/server';
 import { enviarEmailRechazo } from '@/lib/emailRechazo';
 import { requerirAdmin } from '@/lib/sesion';
 import { limpiarFechaNacimiento } from '@/lib/edad';
+import { limpiarGenero } from '@/lib/genero';
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const supabase = crearClienteServidor();
@@ -443,4 +444,25 @@ export async function guardarFechaNacimiento(perfilId: string, valor: string) {
   revalidatePath('/admin/vendedores');
   revalidatePath('/admin/actividad');
   return {};
+}
+
+/** Género cargado o corregido por un admin (0091). Vacío = sin dato. */
+export async function guardarGenero(perfilId: string, valor: string) {
+  const { supabase } = await requerirAdmin();
+  const g = limpiarGenero(valor);
+  const { error } = await supabase.from('perfiles').update({ genero: g, genero_origen: g ? 'admin' : null }).eq('id', perfilId);
+  if (error) return { error: /genero/.test(error.message) ? 'Falta correr la migración 0091 en Supabase.' : error.message };
+  revalidatePath('/admin/usuarios');
+  revalidatePath('/admin/actividad');
+  return {};
+}
+
+/** Estima por el nombre el género de quien no tiene dato (no toca lo declarado ni lo cargado por admin). */
+export async function estimarGeneros() {
+  const { supabase } = await requerirAdmin();
+  const { data, error } = await supabase.rpc('admin_estimar_genero');
+  if (error) return { error: /admin_estimar_genero/.test(error.message) ? 'Falta correr la migración 0091 en Supabase.' : error.message };
+  revalidatePath('/admin/usuarios');
+  revalidatePath('/admin/actividad');
+  return { cambiados: Number(data) || 0 };
 }

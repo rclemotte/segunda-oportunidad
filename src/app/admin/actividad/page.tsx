@@ -3,12 +3,22 @@ import { requerirAdmin } from '@/lib/sesion';
 import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
 import { RANGOS_EDAD } from '@/lib/edad';
+import { GENEROS } from '@/lib/genero';
 
 export const dynamic = 'force-dynamic';
 
 const PERIODOS = [7, 14, 30, 90] as const;
 
-type GrupoEdad = { grupo: 'todos' | 'compradores' | 'vendedores'; total: number; sin_dato: number; promedio: number | null; rangos: Record<string, number> };
+type GrupoEdad = {
+  grupo: 'todos' | 'compradores' | 'vendedores';
+  total: number;
+  sin_dato: number;
+  promedio: number | null;
+  rangos: Record<string, number>;
+  /** 0091 (si la migración no corrió, no viene) */
+  generos?: Record<string, number>;
+  genero_estimado?: number;
+};
 const NOMBRE_GRUPO = { todos: 'Todos los usuarios', compradores: 'Compradores', vendedores: 'Vendedores' } as const;
 
 type Dia = { dia: string; registros: number; ingresaron: number; vendedores: number; publicaciones: number; compras: number; compras_aprobadas: number };
@@ -153,6 +163,47 @@ export default async function ActividadAdmin({ searchParams }: { searchParams: {
           </div>
         )}
       </section>
+      {edades.some((g) => g.generos) && (
+        <section className="tarjeta space-y-4 p-5">
+          <div>
+            <h2 className="text-lg font-extrabold text-tinta">Género</h2>
+            <p className="text-[12px] text-carbon-500">
+              Opcional al registrarse y en Mi cuenta. A los que ya estaban se les estimó por el nombre: revisalos en{' '}
+              <Link href="/admin/usuarios?ver=estimado" className="font-bold text-violeta underline">Usuarios → Género estimado</Link>.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {edades.map((g) => {
+              const gen = g.generos ?? {};
+              const total = Math.max(1, n(g.total));
+              return (
+                <div key={g.grupo} className="rounded-2xl border border-violeta-100 p-4">
+                  <p className="font-extrabold text-tinta">{NOMBRE_GRUPO[g.grupo] ?? g.grupo}</p>
+                  <p className="text-[12px] text-carbon-500">
+                    {mil(n(g.total))} personas{n(g.genero_estimado) > 0 ? ` · ${mil(n(g.genero_estimado))} estimados por el nombre` : ''}
+                  </p>
+                  <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-carbon/5">
+                    <span className="bg-violeta" style={{ width: `${(n(gen.mujer) / total) * 100}%` }} />
+                    <span className="bg-violeta-300" style={{ width: `${(n(gen.hombre) / total) * 100}%` }} />
+                    <span className="bg-lima" style={{ width: `${((n(gen.otro) + n(gen.no_decir)) / total) * 100}%` }} />
+                  </div>
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {[...GENEROS.map((x) => ({ clave: x.valor as string, nombre: x.nombre })), { clave: 'sin_dato', nombre: 'Sin dato' }].map((x) => (
+                      <li key={x.clave} className="flex justify-between">
+                        <span className="text-carbon-500">{x.nombre}</span>
+                        <span className="font-semibold">
+                          {n(gen[x.clave]) || '·'}
+                          {n(gen[x.clave]) > 0 && <span className="text-[11px] font-normal text-carbon-500"> {Math.round((n(gen[x.clave]) / total) * 100)}%</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
