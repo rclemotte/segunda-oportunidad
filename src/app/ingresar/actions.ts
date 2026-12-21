@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { limpiarFechaNacimiento } from '@/lib/edad';
 import { limpiarGenero } from '@/lib/genero';
+import { limpiarCedula } from '@/lib/cedula';
 import { headers } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { registrarAceptacion } from '@/lib/contrato';
@@ -35,6 +36,10 @@ export async function registrarse(_: unknown, fd: FormData) {
   const email = String(fd.get('email') ?? '').trim();
   const password = String(fd.get('password') ?? '');
   if (!nombre) return { error: 'Escribí tu nombre.' };
+  // Cédula (0097): el perfil la toma de user_metadata y queda fija
+  const ciNumero = limpiarCedula(fd.get('ci_numero'));
+  if (!ciNumero) return { error: 'Escribí tu número de cédula (solo números, de 5 a 9 cifras).' };
+  if (fd.get('ci_confirmo') !== 'on') return { error: 'Confirmá que ese es tu número de cédula.' };
   if (password.length < 8) return { error: 'La contraseña debe tener al menos 8 caracteres.' };
   if (fd.get('acepto') !== 'on') return { error: 'Para crear tu cuenta tenés que aceptar el contrato de adhesión.' };
   // Ubicación (paso 1) y talles e intereses (paso 3, opcional). El perfil los toma de user_metadata (0025).
@@ -65,6 +70,7 @@ export async function registrarse(_: unknown, fd: FormData) {
       // plan_elegido queda en la cuenta por si confirma el email en otro dispositivo o entra por /ingresar
       data: {
         nombre,
+        ci_numero: ciNumero,
         departamento,
         ciudad,
         ...(fechaNacimiento ? { fecha_nacimiento: fechaNacimiento } : {}),

@@ -488,3 +488,14 @@ export async function verCedula(perfilId: string) {
     dorso: data.ci_dorso_path ? urlDe.get(data.ci_dorso_path) ?? null : null,
   };
 }
+
+/** Número de cédula cargado o corregido por un admin (0097). Vacío = borrarlo. */
+export async function guardarCedula(perfilId: string, valor: string) {
+  const { supabase } = await requerirAdmin();
+  const limpio = valor.replace(/\D/g, '');
+  if (limpio && !/^\d{5,9}$/.test(limpio)) return { error: 'La cédula tiene que tener entre 5 y 9 números.' };
+  const { error } = await supabase.from('perfiles').update({ ci_numero: limpio || null }).eq('id', perfilId);
+  if (error) return { error: /ci_numero/.test(error.message) ? 'Falta correr la migración 0097 en Supabase.' : error.message };
+  revalidatePath('/admin/usuarios');
+  return {};
+}

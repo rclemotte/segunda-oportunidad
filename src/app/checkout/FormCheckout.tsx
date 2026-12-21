@@ -20,6 +20,7 @@ import { MapaPin } from '@/components/envios/Mapa';
 import { coordsDeLink, linkMapa } from '@/lib/envios';
 import { calcularGrupos } from '@/lib/descuentos';
 import { useCotizacion, useDescuentos } from '@/lib/useDescuentos';
+import { formatearCedula, limpiarCedula } from '@/lib/cedula';
 
 type Tarifa = {
   codigo: string;
@@ -55,6 +56,7 @@ export function FormCheckout({
   telefonoInicial,
   departamentoInicial = 'Central',
   ciudadInicial = '',
+  cedulaGuardada = null,
 }: {
   usuarioId: string;
   tarifas: Tarifa[];
@@ -64,6 +66,8 @@ export function FormCheckout({
   telefonoInicial: string;
   departamentoInicial?: string;
   ciudadInicial?: string;
+  /** Cédula ya confirmada (0097); si no hay, se pide una sola vez acá */
+  cedulaGuardada?: string | null;
 }) {
   const { carrito, vaciar, listo } = useTienda();
   const router = useRouter();
@@ -75,7 +79,9 @@ export function FormCheckout({
   const [sucursalId, setSucursalId] = useState('');
   // Datos que pide Multienvíos para admitir y entregar el paquete
   const [reciboYo, setReciboYo] = useState(true);
-  const [recibe, setRecibe] = useState({ nombre: '', ci: '', telefono: '' });
+  const [recibe, setRecibe] = useState({ nombre: '', ci: cedulaGuardada ?? '', telefono: '' });
+  const [miCedula, setMiCedula] = useState('');
+  const [confirmoCedula, setConfirmoCedula] = useState(false);
   // Observaciones para el repartidor de Multienvíos (las pide su formulario de entrega)
   const [observaciones, setObservaciones] = useState('');
   const [ubicacion, setUbicacion] = useState('');
@@ -210,6 +216,10 @@ export function FormCheckout({
   function validarPaso1() {
     if (!nombre.trim()) return 'Escribí tu nombre';
     if (telefono.replace(/\D/g, '').length < 9) return 'Escribí un celular válido (ej. 0981 123 456)';
+    if (!cedulaGuardada) {
+      if (!limpiarCedula(miCedula)) return 'Escribí tu número de cédula (solo números)';
+      if (!confirmoCedula) return 'Confirmá que ese es tu número de cédula';
+    }
     if (!metodo) return 'Elegí cómo querés recibirlo';
     if (enSucursal) {
       if (!sucursal) return 'Elegí la sucursal de Multienvíos donde vas a retirar';
@@ -267,6 +277,7 @@ export function FormCheckout({
         metodoEnvio: metodo,
         nombre,
         telefono,
+        ...(!cedulaGuardada ? { ci: limpiarCedula(miCedula) ?? '' } : {}),
         direccion: {
           ...(enSucursal && sucursal
             ? { ...dir, barrio: '', calle: '', ciudad: sucursal.ciudad, departamento: sucursal.departamento, sucursal_id: sucursal.id }
@@ -479,6 +490,31 @@ export function FormCheckout({
               </Campo>
             </div>
             <p className="text-[12px] text-carbon-500">Te escribimos a este número para confirmar el pago y coordinar la entrega.</p>
+            {cedulaGuardada ? (
+              <p className="text-sm">
+                <span className="text-carbon-500">Tu cédula:</span> <b>{formatearCedula(cedulaGuardada)}</b>
+              </p>
+            ) : (
+              <div className="space-y-2 rounded-2xl bg-lavanda/50 p-3">
+                <Campo label="Tu número de cédula">
+                  <input
+                    className="campo"
+                    value={miCedula}
+                    onChange={(e) => {
+                      setMiCedula(e.target.value);
+                      // Si lo recibe la misma persona, la cédula de quien recibe es la suya
+                      if (reciboYo) setRecibe((r) => ({ ...r, ci: e.target.value }));
+                    }}
+                    inputMode="numeric"
+                    placeholder="Ej. 4567890"
+                  />
+                </Campo>
+                <label className="flex items-start gap-2.5 text-[13px]">
+                  <input type="checkbox" checked={confirmoCedula} onChange={(e) => setConfirmoCedula(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-violeta" />
+                  <span>Confirmo que este es mi número de cédula. Se guarda en mi cuenta y no lo vuelvo a escribir.</span>
+                </label>
+              </div>
+            )}
           </section>
 
           {multi && (

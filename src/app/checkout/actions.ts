@@ -5,12 +5,15 @@ import { cookies } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
 import { gs } from '@/lib/format';
+import { limpiarCedula } from '@/lib/cedula';
 
 export type DatosCompra = {
   prendas: string[];
   metodoEnvio: string;
   nombre: string;
   telefono: string;
+  /** Cédula del comprador (0097): solo si todavía no la tenía; queda fija en su perfil */
+  ci?: string;
   direccion: { departamento: string; ciudad: string; barrio: string; calle: string; referencia: string;
     sucursal_id?: string;
     recibe_nombre?: string;
@@ -51,6 +54,9 @@ export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: strin
 
   // Guarda nombre y celular en el perfil para la próxima compra
   await supabase.from('perfiles').update({ nombre: d.nombre.trim(), telefono: d.telefono.trim() }).eq('id', user.id);
+  // Cédula confirmada por el comprador (0097): se guarda una sola vez (si ya tenía, no se toca)
+  const ci = limpiarCedula(d.ci);
+  if (ci) await supabase.from('perfiles').update({ ci_numero: ci }).eq('id', user.id).is('ci_numero', null).then(() => {}, () => {});
 
   const { data: compra } = await supabase.from('compras').select('total_gs, envio_gs').eq('id', data as string).maybeSingle();
   await avisarAdmins({
