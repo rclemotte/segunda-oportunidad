@@ -6,6 +6,7 @@ import { gs } from '@/lib/format';
 import { ESTADO_CONSULTA, type DetalleConsulta, type MensajeConsulta } from '@/lib/chat';
 import { Titulo } from '@/components/ui/Titulo';
 import { ChatConsulta } from '@/components/chat/ChatConsulta';
+import { ActivarNotificaciones } from '@/components/chat/ActivarNotificaciones';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Consulta' };
@@ -55,6 +56,7 @@ export default async function Consulta({ params }: { params: { id: string } }) {
         <p className="mb-3 rounded-2xl bg-alerta-bg px-4 py-3 text-[13px] text-alerta">Esta prenda está reservada por otra compra en curso.</p>
       )}
 
+      <ActivarNotificaciones compacto />
       <ChatConsulta
         consultaId={d.id}
         uid={user.id}

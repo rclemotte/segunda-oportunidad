@@ -31,3 +31,39 @@ self.addEventListener('fetch', (e) => {
     );
   }
 });
+
+// Notificaciones push del chat (0088): las manda /api/push
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch (err) {
+    d = { titulo: 'Pasamanos', texto: e.data ? e.data.text() : '' };
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.titulo || 'Pasamanos', {
+      body: d.texto || 'Tenés un mensaje nuevo',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: d.ruta || 'pasamanos-chat',
+      renotify: true,
+      data: { ruta: d.ruta || '/mensajes' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.ruta) || '/mensajes', self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+      for (const v of ventanas) {
+        if (v.url.startsWith(self.location.origin) && 'focus' in v) {
+          v.navigate(url);
+          return v.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
