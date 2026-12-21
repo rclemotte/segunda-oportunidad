@@ -7,6 +7,7 @@ import { Vacio } from '@/components/ui/Vacio';
 import { FechaNacimiento } from '../vendedores/FechaNacimiento';
 import { BotonEstimar, GeneroAdmin } from './GeneroAdmin';
 import { MasActivos } from './MasActivos';
+import { VerCedula } from './VerCedula';
 import { diasValidos } from '@/lib/usuariosActivos';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,11 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
   if (error) return <Aviso tipo="alerta">Falta correr las migraciones 0090 y 0091 en Supabase. ({error.message})</Aviso>;
   const usuarios = (data ?? []) as U[];
   const total = count ?? usuarios.length;
+  // Quién tiene cédula cargada (solo los que se registraron como vendedores); las fotos se piden recién al tocar "Ver cédula"
+  const { data: conCedula } = usuarios.length
+    ? await supabase.from('vendedores_privado').select('perfil_id').in('perfil_id', usuarios.map((u) => u.id))
+    : { data: [] };
+  const tieneCedula = new Set(((conCedula ?? []) as { perfil_id: string }[]).map((x) => x.perfil_id));
 
   const link = (cambios: Record<string, string | number | undefined>) => {
     const u = new URLSearchParams();
@@ -74,8 +80,8 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
     <div className="space-y-4">
       <p className="text-sm text-carbon-500">
         Género y fecha de nacimiento de cada persona. Lo que eligió la persona dice &quot;lo eligió&quot; y siempre gana. El género &quot;estimado por el nombre&quot; es una
-        suposición: revisalo y tocá Confirmar o corregilo. A los vendedores podés mirarles la cédula en{' '}
-        <Link href="/admin/vendedores?ver=sin_edad" className="font-bold text-violeta underline">Vendedores → Sin edad</Link>.
+        suposición: revisalo y tocá Confirmar o corregilo. Si la persona cargó su cédula (los vendedores), tocá &quot;Ver cédula&quot; para
+        mirarla y corregir los datos a mano.
       </p>
 
       {/* Los filtros (Todos, Más activos, Género estimado…) son las sub-pestañas del menú de admin */}
@@ -106,6 +112,7 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
               </div>
               <GeneroAdmin key={`${u.id}-${u.genero}-${u.genero_origen}`} perfilId={u.id} genero={u.genero} origen={u.genero_origen} />
               <FechaNacimiento key={`${u.id}-${u.fecha_nacimiento}`} perfilId={u.id} inicial={u.fecha_nacimiento} />
+              {tieneCedula.has(u.id) && <VerCedula perfilId={u.id} />}
             </li>
           ))}
         </ul>

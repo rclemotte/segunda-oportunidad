@@ -466,3 +466,25 @@ export async function estimarGeneros() {
   revalidatePath('/admin/actividad');
   return { cambiados: Number(data) || 0 };
 }
+
+/** Fotos de la cédula de una persona (vendedores), para Admin → Usuarios: URLs firmadas de 10 minutos y queda en auditoría. */
+export async function verCedula(perfilId: string) {
+  const { supabase } = await requerirAdmin();
+  const { data, error } = await supabase
+    .from('vendedores_privado')
+    .select('nombre_completo, ci_numero, ci_frente_path, ci_dorso_path')
+    .eq('perfil_id', perfilId)
+    .maybeSingle();
+  if (error) return { error: error.message };
+  if (!data) return { error: 'Esta persona no cargó su cédula (solo la piden al registrarse como vendedor).' };
+  const paths = [data.ci_frente_path, data.ci_dorso_path].filter(Boolean) as string[];
+  const { data: firmadas } = paths.length ? await supabase.storage.from('documentos').createSignedUrls(paths, 600) : { data: [] };
+  await supabase.rpc('registrar_auditoria', { p_accion: 'ver_kyc', p_entidad: 'vendedores', p_entidad_id: perfilId });
+  const urlDe = new Map((firmadas ?? []).filter((f) => f.path && f.signedUrl).map((f) => [f.path as string, f.signedUrl]));
+  return {
+    nombre: data.nombre_completo as string,
+    numero: data.ci_numero as string,
+    frente: data.ci_frente_path ? urlDe.get(data.ci_frente_path) ?? null : null,
+    dorso: data.ci_dorso_path ? urlDe.get(data.ci_dorso_path) ?? null : null,
+  };
+}
