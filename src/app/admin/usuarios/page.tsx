@@ -38,16 +38,7 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
   const texto = (searchParams.q ?? '').trim().slice(0, 60);
   if (ver === 'activos') {
     return (
-      <div className="space-y-4">
-        <nav className="flex flex-wrap gap-2">
-          {FILTROS.map((f) => (
-            <Link key={f.ver} href={f.ver ? `/admin/usuarios?ver=${f.ver}` : '/admin/usuarios'} className={`chip ${f.ver === ver ? 'chip-activo' : ''}`}>
-              {f.nombre}
-            </Link>
-          ))}
-        </nav>
-        <MasActivos dias={diasValidos(searchParams.dias)} />
-      </div>
+      <MasActivos dias={diasValidos(searchParams.dias)} />
     );
   }
   const pag = Math.max(1, Number(searchParams.pag) || 1);
@@ -87,13 +78,8 @@ export default async function UsuariosAdmin({ searchParams }: { searchParams: { 
         <Link href="/admin/vendedores?ver=sin_edad" className="font-bold text-violeta underline">Vendedores → Sin edad</Link>.
       </p>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {FILTROS.map((f) => (
-          <Link key={f.ver} href={link({ ver: f.ver, pag: 1 })} className={`chip ${f.ver === ver ? 'chip-activo' : ''}`}>
-            {f.nombre}
-          </Link>
-        ))}
-        <span className="flex-1" />
+      {/* Los filtros (Todos, Más activos, Género estimado…) son las sub-pestañas del menú de admin */}
+      <div className="flex justify-end">
         <BotonEstimar />
       </div>
 
