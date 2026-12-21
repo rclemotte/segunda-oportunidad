@@ -33,7 +33,7 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
     : { data: [] };
   // Chat del pedido (0042)
   const { data: msgs } = pedidos.length
-    ? await supabase.from('pedido_mensajes').select('id, pedido_id, rol, texto, creado_en').in('pedido_id', pedidos.map((p) => p.id)).order('creado_en')
+    ? await supabase.from('pedido_mensajes').select('*').in('pedido_id', pedidos.map((p) => p.id)).order('creado_en')
     : { data: [] };
   const msgsDe = (id: string) => ((msgs ?? []) as { id: number; pedido_id: string; rol: string; texto: string; creado_en: string }[]).filter((m) => m.pedido_id === id);
   const envioDe = new Map(((envios ?? []) as { pedido_id: string; codigo: string; estado: string; retiro_programado_para: string | null }[]).map((e) => [e.pedido_id, e]));

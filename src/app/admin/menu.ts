@@ -121,6 +121,18 @@ export const MENU_ADMIN: Grupo[] = [
       },
       { label: 'Recordatorio a vendedores', href: '/admin/recordatorio' },
       {
+        label: 'Mensajes',
+        href: '/admin/mensajes',
+        subs: [
+          { href: '/admin/mensajes', label: 'Todas' },
+          { href: '/admin/mensajes?tab=consultas', label: 'Consultas' },
+          { href: '/admin/mensajes?tab=pedidos', label: 'Pedidos' },
+          { href: '/admin/mensajes?tab=tapados', label: 'Con datos tapados' },
+          { href: '/admin/mensajes?tab=personas', label: 'Intentos y bloqueos' },
+          { href: '/admin/mensajes?tab=reportes', label: 'Reportes' },
+        ],
+      },
+      {
         label: 'Prendas',
         href: '/admin/prendas',
         subs: [
