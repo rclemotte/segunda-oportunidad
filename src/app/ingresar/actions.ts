@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { limpiarFechaNacimiento } from '@/lib/edad';
 import { headers } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { registrarAceptacion } from '@/lib/contrato';
@@ -39,6 +40,9 @@ export async function registrarse(_: unknown, fd: FormData) {
   const departamento = String(fd.get('departamento') ?? '');
   const ciudad = String(fd.get('ciudad') ?? '').trim().slice(0, 60);
   if (!DEPARTAMENTOS.includes(departamento) || !ciudad) return { error: 'Elegí tu departamento y escribí tu ciudad.' };
+  // Fecha de nacimiento opcional (0090): el perfil la toma de user_metadata
+  const fechaNacimiento = limpiarFechaNacimiento(fd.get('fecha_nacimiento'));
+  if (fechaNacimiento === 'invalida') return { error: 'Revisá tu fecha de nacimiento (o dejala vacía).' };
   let preferencias = limpiarPreferencias(null);
   try {
     preferencias = limpiarPreferencias(JSON.parse(String(fd.get('preferencias') ?? '{}')));
@@ -62,6 +66,7 @@ export async function registrarse(_: unknown, fd: FormData) {
         nombre,
         departamento,
         ciudad,
+        ...(fechaNacimiento ? { fecha_nacimiento: fechaNacimiento } : {}),
         ...preferencias,
         // Pasamanos Club y avisos por WhatsApp (0036): el perfil los toma de acá
         club: fd.get('club') === 'on',

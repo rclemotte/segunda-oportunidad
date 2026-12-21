@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis datos de vendedor' };
 
 export default async function DatosVendedor() {
-  const { supabase, user } = await requerirSesion('/vender/datos');
+  const { supabase, user, perfil } = await requerirSesion('/vender/datos');
   const [{ data: v }, { data: p }, { data: c }] = await Promise.all([
     supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle(),
     supabase.from('vendedores_privado').select('*').eq('perfil_id', user.id).maybeSingle(),
@@ -28,6 +28,7 @@ export default async function DatosVendedor() {
           nombreCompleto: p?.nombre_completo,
           ciNumero: p?.ci_numero,
           whatsapp: p?.whatsapp,
+          fechaNacimiento: perfil?.fecha_nacimiento ?? '',
           direccionRetiro: p?.direccion_retiro ?? '',
           referenciaRetiro: p?.referencia_retiro ?? '',
           ubicacionRetiro: p?.ubicacion_retiro ?? '',

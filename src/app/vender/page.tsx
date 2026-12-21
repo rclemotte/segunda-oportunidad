@@ -66,7 +66,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
             </Aviso>
           </div>
         )}
-        <FormVendedor usuarioId={user.id} inicial={{ departamento: perfil?.departamento || undefined, ciudad: perfil?.ciudad || undefined }} planElegido={elegido && elegido.precio_gs > 0 ? elegido.codigo : null} />
+        <FormVendedor usuarioId={user.id} inicial={{ departamento: perfil?.departamento || undefined, ciudad: perfil?.ciudad || undefined, fechaNacimiento: perfil?.fecha_nacimiento || undefined }} planElegido={elegido && elegido.precio_gs > 0 ? elegido.codigo : null} />
       </div>
     );
   }

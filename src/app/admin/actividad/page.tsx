@@ -2,10 +2,14 @@ import Link from 'next/link';
 import { requerirAdmin } from '@/lib/sesion';
 import { Aviso } from '@/components/ui/Aviso';
 import { Kpi } from '@/components/ui/Kpi';
+import { RANGOS_EDAD } from '@/lib/edad';
 
 export const dynamic = 'force-dynamic';
 
 const PERIODOS = [7, 14, 30, 90] as const;
+
+type GrupoEdad = { grupo: 'todos' | 'compradores' | 'vendedores'; total: number; sin_dato: number; promedio: number | null; rangos: Record<string, number> };
+const NOMBRE_GRUPO = { todos: 'Todos los usuarios', compradores: 'Compradores', vendedores: 'Vendedores' } as const;
 
 type Dia = { dia: string; registros: number; ingresaron: number; vendedores: number; publicaciones: number; compras: number; compras_aprobadas: number };
 type Actividad = {
@@ -26,7 +30,10 @@ function fecha(iso: string) {
 export default async function ActividadAdmin({ searchParams }: { searchParams: { dias?: string } }) {
   const { supabase } = await requerirAdmin();
   const dias = PERIODOS.find((p) => String(p) === searchParams.dias) ?? 30;
-  const { data, error } = await supabase.rpc('admin_actividad', { p_dias: dias });
+  const [{ data, error }, { data: edadData, error: edadError }] = await Promise.all([
+    supabase.rpc('admin_actividad', { p_dias: dias }),
+    supabase.rpc('admin_rangos_edad'),
+  ]);
   if (error) return <Aviso tipo="alerta">Falta correr la migración 0069 en Supabase. ({error.message})</Aviso>;
 
   const a = data as Actividad;
@@ -34,6 +41,7 @@ export default async function ActividadAdmin({ searchParams }: { searchParams: {
   const filas = a.dias ?? [];
   const suma = (k: keyof Omit<Dia, 'dia'>) => filas.reduce((s, f) => s + n(f[k]), 0);
   const max = Math.max(1, ...filas.map((f) => n(f.registros) + n(f.ingresaron)));
+  const edades = (edadData ?? []) as GrupoEdad[];
 
   return (
     <div className="space-y-6">
@@ -98,6 +106,52 @@ export default async function ActividadAdmin({ searchParams }: { searchParams: {
           Hora de Paraguay. &quot;Entraron&quot; cuenta a cada persona una sola vez, en el último día en que inició sesión; quien sigue con la sesión abierta no
           vuelve a contar. Las visitas totales a la web (con o sin cuenta) están en Vercel → Analytics.
         </p>
+      </section>
+      <section className="tarjeta space-y-4 p-5">
+        <div>
+          <h2 className="text-lg font-extrabold text-tinta">Rangos de edad</h2>
+          <p className="text-[12px] text-carbon-500">
+            Por la fecha de nacimiento: opcional al registrarse y en Mi cuenta, obligatoria en los datos de vendedor. A los vendedores anteriores se la podés
+            cargar mirando la cédula en <Link href="/admin/vendedores?ver=sin_edad" className="font-bold text-violeta underline">Vendedores → Sin edad</Link>.
+            Compradores = hicieron al menos una compra.
+          </p>
+        </div>
+        {edadError ? (
+          <Aviso tipo="alerta">Falta correr la migración 0090 en Supabase. ({edadError.message})</Aviso>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-3">
+            {edades.map((g) => {
+              const conDato = n(g.total) - n(g.sin_dato);
+              const top = Math.max(1, ...RANGOS_EDAD.map((r) => n(g.rangos?.[r.clave])));
+              return (
+                <div key={g.grupo} className="rounded-2xl border border-violeta-100 p-4">
+                  <p className="font-extrabold text-tinta">{NOMBRE_GRUPO[g.grupo] ?? g.grupo}</p>
+                  <p className="text-[12px] text-carbon-500">
+                    {mil(conDato)} de {mil(n(g.total))} con fecha{g.promedio != null && conDato > 0 ? ` · promedio ${String(g.promedio).replace('.', ',')} años` : ''}
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-sm">
+                    {RANGOS_EDAD.map((r) => {
+                      const c = n(g.rangos?.[r.clave]);
+                      return (
+                        <li key={r.clave} className="grid grid-cols-[76px_1fr_64px] items-center gap-2">
+                          <span className="text-carbon-500">{r.nombre}</span>
+                          <span className="h-2 overflow-hidden rounded-full bg-carbon/5">
+                            <span className="block h-full bg-violeta" style={{ width: `${(c / top) * 100}%` }} />
+                          </span>
+                          <span className="text-right font-semibold">
+                            {c || '·'}
+                            {c > 0 && <span className="text-[11px] font-normal text-carbon-500"> {Math.round((c / Math.max(1, conDato)) * 100)}%</span>}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {n(g.sin_dato) > 0 && <p className="mt-2 text-[12px] text-carbon-500">Sin fecha: {mil(n(g.sin_dato))}</p>}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );

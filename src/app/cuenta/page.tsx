@@ -125,9 +125,9 @@ export default async function Cuenta({ searchParams }: { searchParams: { contras
             <Ruler className="h-5 w-5" />
           </span>
           <span className="flex-1">
-            <span className="block font-bold text-violeta">Mis talles e intereses</span>
+            <span className="block font-bold text-violeta">Mis datos y talles</span>
             <span className="block text-[12px] text-carbon-500">
-              {perfil?.ciudad ? `${perfil.ciudad} · tus talles y lo que te gusta` : 'Completá tu ubicación y tus talles'}
+              {perfil?.ciudad ? `${perfil.ciudad} · fecha de nacimiento, talles y lo que te gusta` : 'Completá tu ubicación y tus talles'}
             </span>
           </span>
           <ChevronRight className="h-5 w-5 text-carbon-300" />

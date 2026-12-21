@@ -6,6 +6,8 @@ import { avisoTitular } from '@/lib/titular';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../Boton';
+import { Aviso } from '@/components/ui/Aviso';
+import { FechaNacimiento } from './FechaNacimiento';
 import { anularFalta, aprobarVendedor, hacerFundadora, levantarSuspension, rechazarVendedor, registrarFalta, verificarCuenta } from '../actions';
 import { estadoSuspension, NOMBRE_SANCION, type Falta } from '@/lib/faltas';
 
@@ -36,6 +38,14 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
     .order('creado_en', { ascending: false });
   if (searchParams.ver === 'suspendidos') q = q.or(`suspension_definitiva.eq.true,suspendido_hasta.gt.${new Date().toISOString()}`);
   else if (searchParams.ver === 'fundadoras') q = q.not('fundadora_desde', 'is', null);
+  else if (searchParams.ver === 'sin_edad') {
+    // Vendedores sin fecha de nacimiento (0090), para cargarla mirando la cédula
+    const { data: ids, error: errSinEdad } = await supabase.rpc('admin_vendedores_sin_edad');
+    if (errSinEdad) return <Aviso tipo="alerta">Falta correr la migración 0090 en Supabase. ({errSinEdad.message})</Aviso>;
+    // Hasta 400 a la vez (la lista viaja en la URL); a medida que se cargan, salen de la lista
+    const lista = ((ids ?? []) as string[]).slice(0, 400);
+    q = q.in('perfil_id', lista.length ? lista : ['00000000-0000-0000-0000-000000000000']);
+  }
   else if (searchParams.ver !== 'todos') q = q.eq('estado_kyc', 'pendiente');
   // De a 20 por página: así no se piden las fotos de cédula de todos los vendedores juntos
   const pag = Math.max(1, Number(searchParams.pag) || 1);
@@ -54,6 +64,11 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
   const { data: faltasData } = vendedores.length
     ? await supabase.from('faltas').select('*').in('vendedor_id', vendedores.map((v) => v.perfil_id)).order('creado_en', { ascending: false })
     : { data: [] };
+  // Fecha de nacimiento (0090): si la migración no corrió, la consulta falla y no se muestra
+  const { data: nacData, error: nacError } = vendedores.length
+    ? await supabase.from('perfiles').select('id, fecha_nacimiento').in('id', vendedores.map((v) => v.perfil_id))
+    : { data: [], error: null };
+  const nacimientoDe = new Map(((nacData ?? []) as { id: string; fecha_nacimiento: string | null }[]).map((x) => [x.id, x.fecha_nacimiento]));
   const faltasDe = (id: string) => ((faltasData ?? []) as Falta[]).filter((f) => f.vendedor_id === id);
 
   // Fotos de cédula: URLs firmadas de 10 minutos, todas en un solo pedido; cada apertura queda en auditoría
@@ -70,7 +85,7 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-3">
-      {!vendedores.length && <Vacio icono={Inbox} titulo={searchParams.ver === 'suspendidos' ? 'No hay vendedores suspendidos' : searchParams.ver === 'fundadoras' ? 'Todavía no hay Tiendas Fundadoras' : 'No hay vendedores por aprobar'} />}
+      {!vendedores.length && <Vacio icono={Inbox} titulo={searchParams.ver === 'sin_edad' ? 'Todos los vendedores tienen su fecha de nacimiento' : searchParams.ver === 'suspendidos' ? 'No hay vendedores suspendidos' : searchParams.ver === 'fundadoras' ? 'Todavía no hay Tiendas Fundadoras' : 'No hay vendedores por aprobar'} />}
       {vendedores.map((v, i) => {
         const p = v.vendedores_privado;
         const c = v.cuentas_cobro;
@@ -95,6 +110,12 @@ export default async function VendedoresAdmin({ searchParams }: { searchParams: 
               <dl className="mt-3 grid grid-cols-[130px_1fr] gap-y-1">
                 <dt className="text-carbon-500">Nombre</dt><dd className="font-semibold">{p?.nombre_completo}</dd>
                 <dt className="text-carbon-500">Cédula</dt><dd className="font-semibold">{p?.ci_numero}</dd>
+                {!nacError && (
+                  <>
+                    <dt className="pt-1.5 text-carbon-500">Nacimiento</dt>
+                    <dd><FechaNacimiento perfilId={v.perfil_id} inicial={nacimientoDe.get(v.perfil_id) ?? null} /></dd>
+                  </>
+                )}
                 <dt className="text-carbon-500">WhatsApp</dt><dd>{w ? <a href={w} target="_blank" rel="noreferrer" className="font-semibold text-violeta underline">{p?.whatsapp}</a> : '—'}</dd>
                 <dt className="text-carbon-500">Cuenta</dt>
                 <dd className="font-semibold">

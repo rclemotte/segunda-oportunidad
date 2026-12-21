@@ -14,6 +14,8 @@ export type Perfil = {
   talles_ropa?: string[];
   talles_calzado?: string[];
   intereses?: string[];
+  /** 0090: AAAA-MM-DD, solo la ven la persona y los admins */
+  fecha_nacimiento?: string | null;
 };
 
 export async function obtenerSesion() {

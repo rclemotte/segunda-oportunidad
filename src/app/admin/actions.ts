@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { enviarEmailRechazo } from '@/lib/emailRechazo';
+import { requerirAdmin } from '@/lib/sesion';
+import { limpiarFechaNacimiento } from '@/lib/edad';
 
 async function rpc(fn: string, args: Record<string, unknown>) {
   const supabase = crearClienteServidor();
@@ -429,4 +431,16 @@ export async function alertaClub(id: string, accion: string) {
 /** Puntos Club (0046): 'club_pts_activo' o 'club_pts_canje_global', 'si' / 'no' */
 export async function interruptorPuntosClub(clave: string, activo: string) {
   return rpc('admin_club_puntos_interruptor', { p_clave: clave, p_activo: activo === 'si' });
+}
+
+/** Fecha de nacimiento cargada a mano por un admin mirando la cédula (0090). Vacía = borrarla. */
+export async function guardarFechaNacimiento(perfilId: string, valor: string) {
+  const { supabase } = await requerirAdmin();
+  const f = limpiarFechaNacimiento(valor);
+  if (f === 'invalida') return { error: 'Fecha no válida: tiene que ser de hace al menos 13 años.' };
+  const { error } = await supabase.from('perfiles').update({ fecha_nacimiento: f }).eq('id', perfilId);
+  if (error) return { error: /fecha_nacimiento/.test(error.message) ? 'Falta correr la migración 0090 en Supabase.' : error.message };
+  revalidatePath('/admin/vendedores');
+  revalidatePath('/admin/actividad');
+  return {};
 }
