@@ -41,7 +41,8 @@ export type PedidoLogistica = {
   entrega?: Entrega | null;
   codigo_intentos?: number | null;
   eventos?: EventoEntrega[];
-  items: { titulo: string; talle: string; foto: string | null; precio_gs: number }[];
+  /** prenda_id viene desde la 0098 */
+  items: { prenda_id?: string; titulo: string; talle: string; foto: string | null; precio_gs: number }[];
 };
 
 type CampoDireccion =

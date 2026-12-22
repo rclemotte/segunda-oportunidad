@@ -16,6 +16,7 @@ import { aprobarEntrega, envioGenerado, etapaGuia, guardarNota, horarioComprador
 import type { PedidoLogistica } from './tipos';
 import { BloqueEntrega } from './BloqueEntrega';
 import { SolicitudMultienvios } from './SolicitudMultienvios';
+import { mensajeComprador, mensajeVendedor } from './mensajes';
 import { solicitudEntrega, solicitudRetiro } from './solicitud';
 import { HORAS_SIN_ACUERDO, esEnvioLocal } from '@/lib/chat';
 
@@ -48,7 +49,6 @@ export function TarjetaLogistica({
   const envio = nombreEnvio(p.metodo_envio);
   // En los mensajes alcanza con "Multienvíos" (sin "a domicilio" / "retiro en sucursal")
   const envioMsj = multi ? MULTIENVIOS.nombre : envio;
-  const prendas = p.items.map((i) => `${i.titulo} (talle ${i.talle})`).join(', ');
   const d = p.direccion ?? {};
   const direccion = textoDireccion(d);
   const etapa = nombreEtapaGuia(p.guia_estado);
@@ -63,26 +63,9 @@ export function TarjetaLogistica({
   const horasEsperando = (Date.now() - new Date(p.estado_desde).getTime()) / 3600000;
   const sinAcuerdo = porChat && ['coordinar_vendedor', 'coordinar_comprador'].includes(p.estado) && horasEsperando >= HORAS_SIN_ACUERDO;
 
-  const msjVendedor =
-    p.estado === 'coordinar_vendedor'
-      ? `Hola ${p.vendedor_nombre?.split(' ')[0] ?? ''}! Te escribo de logística de Pasamanos. Vendiste: ${prendas} (compra #${p.compra_numero}). ¿En qué horario podemos pasar a retirar el paquete? Lo retira ${envioMsj}.`
-      : `Hola! Te escribo de logística de Pasamanos por tu venta #${p.compra_numero} (${prendas}).`;
-  const msjComprador =
-    p.estado === 'coordinar_comprador'
-      ? enSucursal
-        ? `Hola ${p.comprador_nombre.split(' ')[0]}! Te escribo de logística de Pasamanos. Tu compra #${p.compra_numero} (${prendas}) ya está confirmada. Va por Multienvíos a la sucursal ${d.sucursal}${d.sucursal_direccion ? ` (${d.sucursal_direccion})` : ''}. ¿Confirmás que la retirás ahí? Te avisamos cuando llegue.`
-        : `Hola ${p.comprador_nombre.split(' ')[0]}! Te escribo de logística de Pasamanos. Tu compra #${p.compra_numero} (${prendas}) ya está confirmada. ¿En qué horario podés recibirla en ${direccion}? Va por ${envioMsj}.` +
-          (variable ? ' El costo del envío depende de la distancia y se lo pagás al motorista al recibir.' : '')
-      : p.estado === 'en_camino'
-        ? enSucursal && p.guia_estado === 'en_sucursal_destino'
-          ? `Hola! Tu compra #${p.compra_numero} ya está en la sucursal Multienvíos ${d.sucursal}${d.sucursal_direccion ? ` (${d.sucursal_direccion})` : ''}. Ya podés retirarla` +
-            (p.guia ? ` con la guía ${p.guia}.` : '.')
-          : `Hola! Tu compra #${p.compra_numero} ya salió por ${envioMsj}.` +
-            (p.guia ? ` ${multi ? 'Número de guía' : 'Seguimiento'}: ${p.guia}.` : '') +
-            (variable && p.costo_envio_informado_gs ? ` El envío cuesta ${gs(p.costo_envio_informado_gs)} y se lo pagás al motorista.` : '')
-        : `Hola! Te escribo de logística de Pasamanos por tu compra #${p.compra_numero}.`;
-  const wVendedor = linkWhatsapp(p.vendedor_whatsapp, msjVendedor);
-  const wComprador = linkWhatsapp(p.comprador_telefono, msjComprador);
+  // Mensajes con todos los datos del pedido, para que cada uno los confirme y diga su horario
+  const wVendedor = linkWhatsapp(p.vendedor_whatsapp, mensajeVendedor(p, sitio, envioTr?.retiro_programado_para));
+  const wComprador = linkWhatsapp(p.comprador_telefono, mensajeComprador(p, sitio));
 
   // Solicitudes a Multienvíos con los campos de su formulario (todavía no tienen API)
   const camposRetiro = multi ? solicitudRetiro(p) : null;
