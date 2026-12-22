@@ -228,6 +228,7 @@ export const ESTADOS_EN_CURSO = PASOS_LOGISTICA.map((p) => p.estado) as string[]
 export const SEMAFORO_MIN = { amarillo: 5, rojo: 10 };
 
 const NOMBRES_ENVIO: Record<string, string> = {
+  entrega_en_mano: 'Entrega en mano',
   moto_bolt: 'Moto Bolt',
   uber_envios: 'Uber Envíos',
   transportadora: 'Transportadora',

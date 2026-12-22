@@ -15,14 +15,14 @@ export type CampoSolicitud = {
   pendiente?: string;
 };
 
-const unir = (...xs: (string | null | undefined)[]) => xs.map((x) => (x ?? '').trim()).filter(Boolean).join(', ');
+export const unir = (...xs: (string | null | undefined)[]) => xs.map((x) => (x ?? '').trim()).filter(Boolean).join(', ');
 
-function mapaVendedor(p: PedidoLogistica) {
+export function mapaVendedor(p: PedidoLogistica) {
   if (p.vendedor_lat != null && p.vendedor_lng != null) return linkMapa(Number(p.vendedor_lat), Number(p.vendedor_lng));
   return p.vendedor_ubicacion && /^https?:\/\//i.test(p.vendedor_ubicacion) ? p.vendedor_ubicacion : '';
 }
 
-function mapaComprador(d: PedidoLogistica['direccion']) {
+export function mapaComprador(d: PedidoLogistica['direccion']) {
   return d.ubicacion && /^https?:\/\//i.test(d.ubicacion) ? d.ubicacion : '';
 }
 
