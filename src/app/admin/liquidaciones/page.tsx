@@ -3,6 +3,8 @@ import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { Vacio } from '@/components/ui/Vacio';
 import { Etiqueta } from '@/components/ui/Etiqueta';
+import { linkWhatsapp } from '@/lib/whatsapp';
+import { mensajePago } from '@/lib/mensajePago';
 import { ESTADOS_LIQ } from '@/lib/liquidacion';
 import { pagosAVendedores } from '@/lib/pagosVendedores';
 import { TarjetaPagoVendedor } from '@/components/pagos/TarjetaPagoVendedor';
@@ -12,7 +14,7 @@ export default async function Liquidaciones({ searchParams }: { searchParams: { 
   const { supabase } = await requerirAdmin();
   const [{ pagos, ventas, error }, { data: historial }] = await Promise.all([
     pagosAVendedores(supabase),
-    supabase.from('liquidaciones').select('*, vendedores(alias)').order('creado_en', { ascending: false }).limit(30),
+    supabase.from('liquidaciones').select('*, vendedores(alias, vendedores_privado(nombre_completo, whatsapp))').order('creado_en', { ascending: false }).limit(30),
   ]);
   // Ventas que todavía no se pueden transferir (0041): por qué esperan
   const esperando = ventas
@@ -65,12 +67,20 @@ export default async function Liquidaciones({ searchParams }: { searchParams: { 
       <section>
         <h2 className="mb-3 text-lg font-extrabold text-tinta">Acreditadas</h2>
         <ul className="tarjeta divide-y divide-carbon/5 px-4 text-sm">
-          {(historial ?? []).map((l) => (
-            <li key={l.id} className="flex justify-between py-3">
-              <span>{(l.vendedores as { alias: string } | null)?.alias} · {fecha(l.creado_en)} {l.referencia && <span className="text-carbon-500">· ref {l.referencia}</span>}</span>
+          {(historial ?? []).map((l) => {
+            const v = l.vendedores as { alias: string; vendedores_privado: { nombre_completo: string; whatsapp: string } | null } | null;
+            const wa = linkWhatsapp(
+              v?.vendedores_privado?.whatsapp,
+              mensajePago({ nombre: v?.vendedores_privado?.nombre_completo ?? null, alias: v?.alias ?? '', monto: Number(l.monto_gs), referencia: l.referencia }),
+            );
+            return (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-3 py-3">
+              <span className="mr-auto">{v?.alias} · {fecha(l.creado_en)} {l.referencia && <span className="text-carbon-500">· ref {l.referencia}</span>}</span>
+              {wa && <a href={wa} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">Avisarle por WhatsApp</a>}
               <b>{gs(l.monto_gs)}</b>
             </li>
-          ))}
+            );
+          })}
           {!historial?.length && <li className="py-3 text-carbon-500">Todavía no hay liquidaciones.</li>}
         </ul>
       </section>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check, Copy, MessageCircle } from 'lucide-react';
 import { fecha, gs } from '@/lib/format';
+import { mensajePago } from '@/lib/mensajePago';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import type { PagoVendedor } from '@/lib/pagosVendedores';
 import { BotonAccion } from '@/app/admin/Boton';
@@ -17,7 +18,7 @@ export function TarjetaPagoVendedor({ pago: p }: { pago: PagoVendedor }) {
   const habilitado = p.aprobado && !!c?.verificada;
   const deVentas = p.ventas.reduce((s, v) => s + v.monto, 0);
   const ajuste = p.total - deVentas;
-  const wa = linkWhatsapp(p.whatsapp);
+  const wa = linkWhatsapp(p.whatsapp, mensajePago({ nombre: p.nombre, alias: p.alias, monto: p.total, banco: c?.banco, ventas: p.ventas }));
 
   const datos: [string, string, string?][] = c
     ? [
@@ -115,9 +116,10 @@ export function TarjetaPagoVendedor({ pago: p }: { pago: PagoVendedor }) {
         </p>
       )}
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        {wa && (
+        {/* El mensaje dice que ya se transfirió: solo cuando se puede pagar */}
+        {wa && habilitado && (
           <a href={wa} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-4 text-sm">
-            <MessageCircle className="h-4 w-4" /> WhatsApp
+            <MessageCircle className="h-4 w-4" /> Avisarle por WhatsApp
           </a>
         )}
         {habilitado && (
