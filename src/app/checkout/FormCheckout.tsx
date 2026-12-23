@@ -93,7 +93,7 @@ export function FormCheckout({
 
   const idsVendedores = useMemo(() => Array.from(new Set(carrito.map((i) => i.vendedor_id))), [carrito]);
   const vendedores = idsVendedores.length;
-  // Moto Bolt, Uber Envíos y entrega en mano: solo con el pin del comprador y del vendedor a 40 km o menos (0042)
+  // El comprador elige cualquier envío sin límite de distancia (0100); si está lejos o al vendedor le falta el pin, solo se avisa
   const coords = coordsDeLink(ubicacion);
   const [verMapa, setVerMapa] = useState(false);
   const [cerca, setCerca] = useState<{ ok: boolean; km_max: number; vendedores_sin_pin: number; vendedores_lejos: number } | null>(null);
@@ -112,9 +112,9 @@ export function FormCheckout({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coords?.lat, coords?.lng, idsPrendas]);
   const esLocal = (t: Tarifa) => !!(t.max_km || t.mismo_departamento);
-  const disponibles = tarifas.filter((t) => !esLocal(t) || !!cerca?.ok);
   const hayLocales = tarifas.some(esLocal);
-  const tarifa = disponibles.find((t) => t.codigo === elegido) ?? disponibles[0];
+  // Sin opción marcada de entrada: la elige el comprador (salvo que haya una sola)
+  const tarifa = tarifas.find((t) => t.codigo === elegido) ?? (tarifas.length === 1 ? tarifas[0] : undefined);
   const metodo = tarifa?.codigo ?? '';
   const variable = !!tarifa?.precio_variable;
   const enSucursal = !!tarifa?.requiere_sucursal;
@@ -290,7 +290,7 @@ export function FormCheckout({
                 ...(!enSucursal ? { ubicacion: ubicacion.trim(), observaciones: observaciones.trim().slice(0, 200) } : {}),
               }
             : {}),
-          // Pin del comprador: lo usan las entregas locales (40 km) y el repartidor
+          // Pin del comprador: lo usan las entregas que coordinan por el chat y el repartidor
           ...(coords && !enSucursal ? { lat: coords.lat, lng: coords.lng, ubicacion: ubicacion.trim() } : {}),
         },
         comprobantePath: path,
@@ -355,7 +355,7 @@ export function FormCheckout({
               <div className="space-y-2 border-t border-carbon/10 pt-3">
                 <span className="etiqueta-campo">Ubicación en el mapa{enSucursal ? ' (opcional)' : ''}</span>
                 <p className="text-[12px] text-carbon-500">
-                  Marcala una sola vez: con este pin vemos qué envíos podés elegir y se lo pasamos al repartidor.
+                  Marcala una sola vez: con este pin el repartidor o el motorista sabe dónde llevarte el paquete.
                 </p>
                 <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={usarMiUbicacion} disabled={ubicando}>
                   {ubicando ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Usar mi ubicación
@@ -391,16 +391,8 @@ export function FormCheckout({
 
           <section className="tarjeta space-y-3 p-5">
             <h2 className="font-extrabold text-tinta">¿Cómo te lo enviamos?</h2>
-            {hayLocales && (!coords || (cerca && !cerca.ok)) && (
-              <p className="rounded-2xl bg-fondo p-3 text-[12px] text-carbon-500">
-                {!coords
-                  ? `Marcá tu ubicación en el mapa de arriba: si estás a ${cerca?.km_max ?? 40} km o menos ${vendedores > 1 ? 'de los vendedores' : 'del vendedor'} también podés elegir Moto Bolt, Uber Envíos o entrega en mano.`
-                  : cerca?.vendedores_lejos
-                    ? `Estás a más de ${cerca.km_max} km ${vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}: te lo mandamos por transportadora.`
-                    : `${vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su ubicación: por ahora va por transportadora.`}
-              </p>
-            )}
-            {disponibles.map((t) => {
+            <p className="text-[12px] text-carbon-500">Elegí la opción que prefieras.</p>
+            {tarifas.map((t) => {
               const Icono = ICONOS[t.codigo] ?? Truck;
               const activo = metodo === t.codigo;
               return (
@@ -452,6 +444,17 @@ export function FormCheckout({
                   Te avisamos por WhatsApp cuando llegue para que lo retires.
                 </p>
               </div>
+            )}
+            {local && !!cerca?.vendedores_lejos && (
+              <Aviso tipo="alerta">
+                Estás a más de {cerca.km_max} km {vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}.{' '}
+                {enMano ? 'Tené en cuenta el viaje hasta el punto de encuentro.' : `El viaje en ${tarifa?.nombre} puede salir caro o no estar disponible.`} Podés elegirlo igual.
+              </Aviso>
+            )}
+            {local && !enMano && !!cerca?.vendedores_sin_pin && (
+              <Aviso>
+                {vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su punto de retiro en el mapa. Se lo pedimos cuando aprobemos tu pago y lo vas a ver en el chat del pedido.
+              </Aviso>
             )}
             {vendedores > 1 && tarifa && (tarifa.precio_gs > 0 || variable) && (
               <Aviso>Tu carrito tiene prendas de {vendedores} vendedores: son {vendedores} envíos.</Aviso>
@@ -600,7 +603,7 @@ export function FormCheckout({
             )}
           </section>
 
-          <Resumen subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} ganaPuntos={Number(ben?.gana_puntos ?? 0)} />
+          <Resumen sinEnvio={!tarifa} subtotal={subtotal} descuento={descuento} envio={envio} total={total} n={carrito.length} variable={variable} vendedores={vendedores} cuponGs={cuponOk || cuponParcial ? Number(ben?.cupon_gs ?? 0) : 0} puntosGs={puntosOk ? Number(ben?.puntos_gs ?? 0) : 0} envioClub={envioTiendas} ganaPuntos={Number(ben?.gana_puntos ?? 0)} />
           {/* Beneficios bancarios estimados (0054): no cambian el total */}
           {benListo && (
             <ComparadorBancos
@@ -704,6 +707,7 @@ function Resumen({
   puntosGs = 0,
   envioClub = 0,
   ganaPuntos = 0,
+  sinEnvio = false,
 }: {
   subtotal: number;
   descuento: number;
@@ -716,6 +720,8 @@ function Resumen({
   puntosGs?: number;
   envioClub?: number;
   ganaPuntos?: number;
+  /** Todavía no eligió la forma de entrega */
+  sinEnvio?: boolean;
 }) {
   const tiendas = descuento - cuponGs - puntosGs;
   return (
@@ -744,7 +750,7 @@ function Resumen({
       )}
       <div className="flex justify-between">
         <span className="text-carbon-500">Envío{vendedores > 1 ? ` (${vendedores} tiendas)` : n > 1 ? ' (un solo paquete)' : ''}</span>
-        <span className="font-semibold">{variable ? 'Al motorista' : envio ? gs(envio) : 'Gratis'}</span>
+        <span className="font-semibold">{sinEnvio ? 'Elegí cómo' : variable ? 'Al motorista' : envio ? gs(envio) : 'Gratis'}</span>
       </div>
       {envioClub > 0 && !variable && (
         <div className="flex justify-between">

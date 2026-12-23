@@ -26,8 +26,7 @@ export default async function UbicacionRetiro({ searchParams }: { searchParams: 
           <Aviso tipo="ok">Ya tenemos tu ubicación. Si te mudaste o cambiaste de local, corregí el pin y guardá.</Aviso>
         ) : (
           <Aviso tipo="alerta" titulo="Te falta marcar tu ubicación">
-            Sin el punto en el mapa, los compradores que están cerca de vos no pueden elegir Moto Bolt, Uber Envíos ni Entrega en mano, y la transportadora no
-            sabe dónde pasar a buscar tus ventas. Marcala una vez y listo.
+            Sin el punto en el mapa, el Bolt, el Uber o la transportadora no saben dónde pasar a buscar tus ventas. Marcala una vez y listo.
           </Aviso>
         )}
       </div>

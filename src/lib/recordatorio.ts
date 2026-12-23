@@ -14,7 +14,7 @@ export type Destinatario = {
   por_vencer: number;
   vendidas: number;
   ultima_publicacion: string | null;
-  /** Sin el pin de retiro en el mapa (0089): no le aparecen Bolt/Uber/Entrega en mano */
+  /** Sin el pin de retiro en el mapa (0089): no se sabe dónde pasar a buscar sus ventas */
   sin_ubicacion?: boolean;
 };
 
@@ -22,7 +22,7 @@ export const SEGMENTOS = {
   todos: { nombre: 'Todos los vendedores', nota: 'Vendedores aprobados y no suspendidos.' },
   renovar: { nombre: 'Tienen algo para renovar', nota: 'Con al menos una publicación vencida o que vence en 2 días o menos.' },
   sin_activas: { nombre: 'Sin publicaciones a la vista', nota: 'No tienen ninguna prenda visible hoy en Pasamanos.' },
-  sin_ubicacion: { nombre: 'Sin ubicación de retiro', nota: 'No marcaron en el mapa dónde retiramos sus ventas: no les aparecen Bolt, Uber ni Entrega en mano.' },
+  sin_ubicacion: { nombre: 'Sin ubicación de retiro', nota: 'No marcaron en el mapa dónde retiramos sus ventas: el Bolt, el Uber o la transportadora no saben a dónde ir.' },
 } as const;
 export type Segmento = keyof typeof SEGMENTOS;
 
@@ -37,10 +37,10 @@ export function textosSegmento(seg: Segmento) {
     return {
       asunto: 'Marcá dónde retiramos tus ventas 📍',
       mensaje:
-        'Sumamos envíos más rápidos en Pasamanos: Moto Bolt, Uber Envíos y Entrega en mano. Para que los compradores que están cerca de vos puedan elegirlos, necesitamos que marques en el mapa dónde retiramos tus ventas.\n\n' +
+        'Tus compradores pueden elegir Moto Bolt, Uber Envíos, Entrega en mano o transportadora. Para coordinar el retiro, necesitamos que marques en el mapa dónde retiramos tus ventas.\n\n' +
         'Lleva un minuto: entrá a Vender, tocá "Marcar mi ubicación", mové el pin hasta tu puerta y guardá. Tu dirección queda con nosotros; el comprador solo ve el punto de retiro después de pagar.',
       tituloCampanita: 'Marcá dónde retiramos tus ventas',
-      textoCampanita: 'Sin el punto en el mapa, tus compradores cercanos no ven Moto Bolt, Uber ni Entrega en mano. Lleva un minuto.',
+      textoCampanita: 'Sin el punto en el mapa, no saben dónde pasar a buscar tus ventas. Lleva un minuto.',
       ruta: '/vender/ubicacion',
     };
   return {
@@ -70,7 +70,7 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}`
 export function situacion(d: Destinatario, seg?: Segmento): { texto: string; ruta: string; boton: string } {
   if (seg === 'sin_ubicacion')
     return {
-      texto: 'Todavía no marcaste en el mapa dónde retiramos tus ventas. Sin ese punto, los compradores cerca de vos no pueden elegir Moto Bolt, Uber Envíos ni Entrega en mano.',
+      texto: 'Todavía no marcaste en el mapa dónde retiramos tus ventas. Sin ese punto, el Bolt, el Uber o la transportadora no saben dónde pasar a buscarlas.',
       ruta: '/vender/ubicacion',
       boton: 'Marcar mi ubicación',
     };
@@ -139,7 +139,7 @@ export function textoWhatsapp(d: Destinatario, seg?: Segmento): string {
   return [
     `¡Hola${nombre ? ` ${nombre}` : ''}! Te escribimos de Pasamanos 💜`,
     seg === 'sin_ubicacion'
-      ? 'Sumamos Moto Bolt, Uber Envíos y Entrega en mano. Para que tus compradores cercanos puedan elegirlos, marcá en el mapa dónde retiramos tus ventas (lleva un minuto).'
+      ? 'Tus compradores pueden elegir Moto Bolt, Uber Envíos, Entrega en mano o transportadora. Para coordinar el retiro, marcá en el mapa dónde retiramos tus ventas (lleva un minuto).'
       : 'Gracias por confiar en nosotros. Te recordamos seguir publicando y renovar tus publicaciones si siguen disponibles.',
     s.texto,
     `${sitio()}${s.ruta}`,

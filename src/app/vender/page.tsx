@@ -76,7 +76,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     data: { direccion_retiro?: string | null; horarios_retiro?: string | null; ubicacion_retiro?: string | null; lat_retiro?: number | null } | null;
   };
   const privadoRetiroCol = privadoRetiro && 'direccion_retiro' in privadoRetiro ? privadoRetiro : null;
-  // Sin el pin no aparecen Moto Bolt, Uber ni Entrega en mano (0042 exige lat/lng de retiro): se le pide con ventana + aviso fijo
+  // Sin el pin no se sabe dónde retirar (el comprador ya puede elegir cualquier envío, 0100): se le pide con ventana + aviso fijo
   const faltaPin = !!privadoRetiroCol && 'lat_retiro' in privadoRetiroCol && privadoRetiroCol.lat_retiro == null;
   const [{ data: saldo }, { data: ventas }, { count: publicadas }, { data: cuenta }, { count: vencidas }, infoPlan] = await Promise.all([
     supabase.from('saldos_vendedor').select('*').eq('vendedor_id', user.id).maybeSingle(),
@@ -175,7 +175,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <div className="mt-4 space-y-3">
         {searchParams.guardado && <Aviso tipo="ok">Guardamos tus datos.</Aviso>}
-        {searchParams.ubicacion && !faltaPin && <Aviso tipo="ok">¡Gracias! Guardamos tu ubicación de retiro: tus compradores cercanos ya pueden elegir Moto Bolt, Uber o Entrega en mano.</Aviso>}
+        {searchParams.ubicacion && !faltaPin && <Aviso tipo="ok">¡Gracias! Guardamos tu ubicación de retiro: quien pase a buscar tus ventas ya sabe a dónde ir.</Aviso>}
         {susp.suspendido ? (
           <Aviso tipo="error">
             <b>{susp.definitiva ? 'Tu cuenta de vendedor está suspendida de forma definitiva.' : `Tu cuenta de vendedor está suspendida hasta el ${fecha(susp.hasta)}.`}</b>{' '}
@@ -200,7 +200,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         {faltaPin ? (
           <Link href="/vender/ubicacion" className="block">
             <Aviso tipo="alerta" titulo="Marcá en el mapa dónde retiramos tus ventas">
-              Sin ese punto, los compradores cerca de vos no ven Moto Bolt, Uber Envíos ni Entrega en mano. <span className="font-bold underline">Marcar mi ubicación (1 minuto)</span>
+              Sin ese punto, el Bolt, el Uber o la transportadora no saben dónde pasar a buscar tus ventas. <span className="font-bold underline">Marcar mi ubicación (1 minuto)</span>
             </Aviso>
           </Link>
         ) : (
@@ -213,7 +213,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
         )}
         {!vendedor.departamento && (
           <Aviso tipo="alerta">
-            <Link href="/vender/datos" className="underline">Completá tu departamento</Link> para que los compradores de tu zona puedan elegir Moto Bolt o Uber Envíos.
+            <Link href="/vender/datos" className="underline">Completá tu departamento</Link> para que sepamos de dónde salen tus envíos.
           </Aviso>
         )}
         {!!vencidas && (

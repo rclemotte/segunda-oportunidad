@@ -393,7 +393,7 @@ function TarjetaLugar({ titulo, l }: { titulo: string; l: NonNullable<Ubicacione
           Abrir en Google Maps <ExternalLink className="h-3 w-3" />
         </a>
       ) : (
-        <p className="text-[12px] text-carbon-500">Sin pin en el mapa.</p>
+        <p className="text-[12px] text-carbon-500">Todavía sin punto en el mapa: pedilo por este chat.</p>
       )}
     </div>
   );
