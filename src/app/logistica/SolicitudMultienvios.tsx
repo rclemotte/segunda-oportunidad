@@ -6,7 +6,7 @@ import { linkWhatsapp } from '@/lib/whatsapp';
 import { type CampoSolicitud, faltantes, textoSolicitud } from './solicitud';
 
 /**
- * Solicitud lista para Multienvíos: los campos de su formulario, en el mismo orden,
+ * Solicitud lista para la transportadora: los campos de su formulario, en el mismo orden,
  * cada uno con su botón de copiar, más "Copiar todo" y el envío por WhatsApp.
  */
 export function SolicitudMultienvios({
@@ -18,7 +18,7 @@ export function SolicitudMultienvios({
 }: {
   titulo: string;
   campos: CampoSolicitud[];
-  /** Línea de WhatsApp de Multienvíos (retiros o entregas) */
+  /** Línea de WhatsApp de la transportadora (retiros o entregas) */
   whatsapp: string;
   corte: string;
   boton: string;
@@ -43,7 +43,7 @@ export function SolicitudMultienvios({
       <p className="flex items-center gap-1.5 text-sm font-extrabold text-violeta">
         <Truck className="h-4 w-4" /> {titulo}
       </p>
-      <p className="text-[12px] text-carbon-500">Los mismos datos que pide el formulario de Multienvíos. {corte}</p>
+      <p className="text-[12px] text-carbon-500">Los mismos datos que pide el formulario de la transportadora. {corte}</p>
       <dl className="mt-2 divide-y divide-carbon/10 text-sm">
         {campos.map((c) => (
           <div key={c.etiqueta} className="flex items-start gap-2 py-1.5">

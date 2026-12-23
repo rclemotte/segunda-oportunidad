@@ -146,7 +146,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
               {p.horario_comprador && !enSucursal && <p className="mt-2 text-sm text-carbon-500">Entrega acordada: <b>{p.horario_comprador}</b></p>}
               {p.guia && (
                 <p className="mt-1 text-sm text-carbon-500">
-                  {multi ? 'Guía de Multienvíos' : 'Seguimiento'}: <b>{p.guia}</b>
+                  {multi ? 'Guía de la transportadora' : 'Seguimiento'}: <b>{p.guia}</b>
                   {multi && nombreEtapaGuia(p.guia_estado) && <> · {nombreEtapaGuia(p.guia_estado)}</>}
                 </p>
               )}
@@ -239,7 +239,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
 
       {multi && (
         <section className="tarjeta mt-4 p-5 text-sm">
-          <p className="font-extrabold text-violeta">Envío con Multienvíos, nuestro aliado de envíos</p>
+          <p className="font-extrabold text-violeta">Envío por transportadora</p>
           {enSucursal ? (
             <p className="mt-1 text-carbon-500">
               Lo retirás en la sucursal <b>{dir.sucursal}</b>

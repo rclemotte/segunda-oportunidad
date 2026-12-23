@@ -24,7 +24,7 @@ export default async function LotesCatalogo({ searchParams }: { searchParams: { 
     { i: Boxes, t: 'Lotes de importadores', d: 'Mercadería nueva, outlet y de temporada pasada, a precio mayorista.' },
     { i: ClipboardList, t: 'Comprá como te sirva', d: 'El lote entero, un microlote, paquetes armados, eligiendo prendas o sumándote a una compra colectiva.' },
     { i: ShieldCheck, t: 'Composición garantizada', d: 'Antes de pagar ves exactamente qué incluye tu pedido.' },
-    { i: Truck, t: 'Te lo enviamos', d: 'El proveedor lo prepara y Multienvíos te lo lleva. Pasamanos intermedia todo.' },
+    { i: Truck, t: 'Te lo enviamos', d: 'El proveedor lo prepara y la transportadora te lo lleva. Pasamanos intermedia todo.' },
   ];
   if (!user) {
     return (

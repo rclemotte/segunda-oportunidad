@@ -67,7 +67,7 @@ export async function requerirSocio() {
 }
 
 /**
- * Panel de transportadora (0039): personas de una transportadora (Multienvíos) o Logística/admin.
+ * Panel de transportadora (0039): personas de una transportadora (hoy una sola) o Logística/admin.
  * `subrol` es la función dentro de la transportadora; Logística y admin entran como 'logistica'.
  */
 export async function requerirTransportadora() {
@@ -84,7 +84,7 @@ export async function requerirTransportadora() {
   return {
     ...s,
     transportadora: fila?.transportadora_id ?? 'multienvios',
-    nombreTransportadora: fila?.transportadoras?.nombre ?? 'Multienvíos',
+    nombreTransportadora: fila?.transportadoras?.nombre ?? 'Transportadora',
     subrol: fila && !interno ? fila.subrol : 'logistica',
     interno,
   };

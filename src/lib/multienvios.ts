@@ -1,12 +1,12 @@
 /**
- * Multienvíos: aliado de envíos de Pasamanos a todo el país.
+ * Envíos por transportadora a todo el país. En pantalla se llama "Transportadora" a secas (Riccardo,
+ * 23/12/2026); los códigos internos (multienvios_domicilio…), las sucursales y los teléfonos siguen siendo
+ * los de Multienvíos, la única cargada.
  * Datos de contacto tomados de multienvios.com.py (04/12/2026). Todavía no tienen API ni rastreo
  * en línea: los retiros y entregas se piden por WhatsApp (solo mensajes de texto).
  */
 export const MULTIENVIOS = {
-  nombre: 'Multienvíos',
-  web: 'https://multienvios.com.py/',
-  sucursalesUrl: 'https://multienvios.com.py/sucursales/',
+  nombre: 'Transportadora',
   /** Consultas y coordinación de envíos */
   whatsappConsultas: '0972 719 000',
   /** Línea de Retiros: pedidos hasta las 13:00 se retiran en el día */
@@ -17,7 +17,7 @@ export const MULTIENVIOS = {
   horaCorteEntrega: '10:00',
 };
 
-/** Formas de envío que hace Multienvíos. */
+/** Formas de envío que hace la transportadora. */
 export function esMultienvios(codigo: string | null | undefined) {
   return codigo === 'multienvios_domicilio' || codigo === 'multienvios_sucursal';
 }
@@ -26,7 +26,7 @@ export function esRetiroEnSucursal(codigo: string | null | undefined) {
   return codigo === 'multienvios_sucursal';
 }
 
-/** Etapas de la guía, como las muestra Multienvíos. */
+/** Etapas de la guía, como las muestra la transportadora. */
 export const ETAPAS_GUIA = [
   { estado: 'admitida', nombre: 'Admitida' },
   { estado: 'en_transito', nombre: 'En tránsito' },
@@ -54,7 +54,7 @@ type Direccion = Partial<Record<string, string>> | null | undefined;
 export function textoDireccion(d: Direccion) {
   if (!d) return '';
   if (d.sucursal) {
-    return `Retira en sucursal Multienvíos ${d.sucursal}` + (d.ciudad && !d.sucursal.startsWith(d.ciudad) ? ` (${d.ciudad})` : '');
+    return `Retira en sucursal ${d.sucursal}` + (d.ciudad && !d.sucursal.startsWith(d.ciudad) ? ` (${d.ciudad})` : '');
   }
   return [d.calle, d.barrio, d.ciudad, d.departamento].filter(Boolean).join(', ');
 }

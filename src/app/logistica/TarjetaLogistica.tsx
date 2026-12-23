@@ -47,12 +47,12 @@ export function TarjetaLogistica({
   const multi = esMultienvios(p.metodo_envio);
   const enSucursal = esRetiroEnSucursal(p.metodo_envio);
   const envio = nombreEnvio(p.metodo_envio);
-  // En los mensajes alcanza con "Multienvíos" (sin "a domicilio" / "retiro en sucursal")
+  // En los mensajes alcanza con "Transportadora" (sin "a domicilio" / "retiro en sucursal")
   const envioMsj = multi ? MULTIENVIOS.nombre : envio;
   const d = p.direccion ?? {};
   const direccion = textoDireccion(d);
   const etapa = nombreEtapaGuia(p.guia_estado);
-  // Quién recibe o retira (lo pide el checkout para Multienvíos) y su ubicación en el mapa
+  // Quién recibe o retira (lo pide el checkout para la transportadora) y su ubicación en el mapa
   const recibeNombre = d.recibe_nombre || p.comprador_nombre;
   const recibeTel = d.recibe_telefono || p.comprador_telefono;
   const mapaVendedor = p.vendedor_ubicacion && /^https?:\/\//i.test(p.vendedor_ubicacion) ? p.vendedor_ubicacion : null;
@@ -67,7 +67,7 @@ export function TarjetaLogistica({
   const wVendedor = linkWhatsapp(p.vendedor_whatsapp, mensajeVendedor(p, sitio, envioTr?.retiro_programado_para));
   const wComprador = linkWhatsapp(p.comprador_telefono, mensajeComprador(p, sitio));
 
-  // Solicitudes a Multienvíos con los campos de su formulario (todavía no tienen API)
+  // Solicitudes a la transportadora con los campos de su formulario (todavía no tienen API)
   const camposRetiro = multi ? solicitudRetiro(p) : null;
   const camposEntrega = multi && !enSucursal ? solicitudEntrega(p) : null;
 
@@ -102,7 +102,7 @@ export function TarjetaLogistica({
 
       {envioTr && (
         <p className="mt-2 rounded-xl bg-lavanda px-3 py-2 text-sm text-violeta">
-          <b>Automático por el panel de Multienvíos</b> · {envioTr.codigo} · {nombreEstadoEnvio(envioTr.estado)}
+          <b>Automático por el panel de la transportadora</b> · {envioTr.codigo} · {nombreEstadoEnvio(envioTr.estado)}
           {envioTr.retiro_programado_para && <> · retiro {diaCorto(envioTr.retiro_programado_para)}</>}.{' '}
           {envioTr.estado === 'preparando' ? 'Esperando que el vendedor marque "Paquete listo".' : 'No hace falta coordinar por WhatsApp.'}{' '}
           <a href={`/transportadora?q=${envioTr.codigo}`} className="font-bold underline">Ver en el panel</a>
@@ -219,7 +219,7 @@ export function TarjetaLogistica({
           {p.estado === 'generar_envio' && (
             <div className="space-y-2">
               <p className="text-sm font-bold text-violeta">
-                3. Generá el pedido en {envioMsj}: retiro {p.horario_vendedor || 'horario a confirmar'},{' '}
+                3. Generá el pedido en {multi ? 'la transportadora' : envioMsj}: retiro {p.horario_vendedor || 'horario a confirmar'},{' '}
                 {enSucursal ? `destino sucursal ${d.sucursal ?? ''}` : `entrega ${p.horario_comprador || 'horario a confirmar'}`}
               </p>
               {camposRetiro && (
@@ -243,7 +243,7 @@ export function TarjetaLogistica({
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   className="campo h-11 flex-1"
-                  placeholder={variable ? 'Link de seguimiento o código del viaje' : multi ? 'Número de guía de Multienvíos' : 'Número de guía de la transportadora'}
+                  placeholder={variable ? 'Link de seguimiento o código del viaje' : 'Número de guía de la transportadora'}
                   value={texto}
                   onChange={(ev) => setTexto(ev.target.value)}
                 />

@@ -14,7 +14,7 @@ export type DatosVendedor = {
   whatsapp: string;
   /** 0090: AAAA-MM-DD, obligatoria para vendedores (va a perfiles.fecha_nacimiento) */
   fechaNacimiento?: string;
-  /** Dónde se retiran sus ventas (Multienvíos lo pide para el retiro a domicilio) */
+  /** Dónde se retiran sus ventas (la transportadora lo pide para el retiro a domicilio) */
   direccionRetiro: string;
   referenciaRetiro: string;
   ubicacionRetiro: string;

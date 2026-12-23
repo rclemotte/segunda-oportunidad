@@ -129,8 +129,8 @@ export const ESTADOS_MERCADERIA = [
 export const nombreMercaderia = (v: string) => ESTADOS_MERCADERIA.find((e) => e.valor === v)?.nombre ?? v;
 
 export const LOGISTICA_LOTE = [
-  { valor: 'multienvios_domicilio', nombre: 'Multienvíos a domicilio' },
-  { valor: 'multienvios_sucursal', nombre: 'Multienvíos a sucursal' },
+  { valor: 'multienvios_domicilio', nombre: 'Transportadora a domicilio' },
+  { valor: 'multienvios_sucursal', nombre: 'Transportadora · retiro en sucursal' },
   { valor: 'flete', nombre: 'Flete cotizado (bultos grandes)' },
 ] as const;
 

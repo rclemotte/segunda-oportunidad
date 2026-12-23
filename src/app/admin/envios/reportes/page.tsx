@@ -83,7 +83,7 @@ export default async function ReportesLogistica({ searchParams }: { searchParams
           <Kpi titulo="Diferencia" valor={`${margen < 0 ? "−" : ""}${gs(Math.abs(margen))}`} nota={margen < 0 ? 'Pasamanos pone plata en los envíos' : 'a favor de Pasamanos'} />
           <Kpi titulo="Incidencias" valor={String(totalInc)} nota={`${pct(totalInc, r.total)} de los envíos · ${gs(r.incidencias.reduce((s, i) => s + i.compensado, 0))} compensado`} />
         </div>
-        <p className="text-[12px] text-carbon-500"><Link href="/admin/envios/conciliacion" className="underline">Conciliar facturas de Multienvíos</Link></p>
+        <p className="text-[12px] text-carbon-500"><Link href="/admin/envios/conciliacion" className="underline">Conciliar facturas de la transportadora</Link></p>
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">

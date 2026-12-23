@@ -189,7 +189,7 @@ export function FormPromo({
           <Campo label="La tienda %"><input name="financia_tienda_pct" inputMode="decimal" value={fin.tienda} onChange={(e) => setFin({ ...fin, tienda: Number(e.target.value) || 0 })} className="campo" /></Campo>
           <Campo label="Pasamanos %"><input name="financia_pasamanos_pct" inputMode="decimal" value={fin.pasamanos} onChange={(e) => setFin({ ...fin, pasamanos: Number(e.target.value) || 0 })} className="campo" /></Campo>
           <Campo label="Otro aliado %"><input name="financia_otro_pct" inputMode="decimal" value={fin.otro} onChange={(e) => setFin({ ...fin, otro: Number(e.target.value) || 0 })} className="campo" /></Campo>
-          <Campo label="Nombre del otro aliado"><input name="financia_otro_nombre" defaultValue={inicial?.financia_otro_nombre} className="campo" placeholder="Bancard, Multienvíos…" /></Campo>
+          <Campo label="Nombre del otro aliado"><input name="financia_otro_nombre" defaultValue={inicial?.financia_otro_nombre} className="campo" placeholder="Bancard, transportadora…" /></Campo>
         </div>
         <p className={`text-[12px] font-bold ${suma === 100 ? 'text-ok' : 'text-error'}`}>Suma: {suma}%</p>
         {fin.tienda > 0 && <p className="text-[12px] text-carbon-500">La parte de la tienda solo se aplica a las tiendas que se sumaron. Nunca se le cobra a una tienda sin su aceptación.</p>}

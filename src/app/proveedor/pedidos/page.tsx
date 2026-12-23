@@ -14,7 +14,7 @@ import { Imprimir } from './Imprimir';
 
 export const metadata = { title: 'Pedidos para preparar' };
 
-const MODALIDAD: Record<string, string> = { domicilio: 'Multienvíos a domicilio', sucursal: 'Multienvíos a sucursal', flete: 'Flete (lo coordina Pasamanos)' };
+const MODALIDAD: Record<string, string> = { domicilio: 'Transportadora a domicilio', sucursal: 'Transportadora · retiro en sucursal', flete: 'Flete (lo coordina Pasamanos)' };
 
 export default async function PedidosProveedor({ searchParams }: { searchParams: { ver?: string } }) {
   const { supabase, user, proveedor } = await miProveedor('/proveedor/pedidos');

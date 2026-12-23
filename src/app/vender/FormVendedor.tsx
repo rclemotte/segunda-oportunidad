@@ -86,8 +86,8 @@ export function FormVendedor({
       if (!d.direccionRetiro.trim()) return 'Escribí la dirección donde retiramos tus ventas.';
       if (!d.horariosRetiro.trim()) return 'Contanos qué días y en qué horario pueden pasar a retirar.';
       if (d.ubicacionRetiro.trim() && !/^https?:\/\//i.test(d.ubicacionRetiro.trim())) return 'La ubicación tiene que ser un link de Google Maps.';
-      // Multienvíos pide la ubicación del domicilio en el mapa para pasar a retirar
-      if (d.latRetiro == null && !d.ubicacionRetiro.trim()) return 'Marcá en el mapa la puerta de tu casa (o tocá "Usar mi ubicación"): Multienvíos la necesita para pasar a retirar.';
+      // La transportadora pide la ubicación del domicilio en el mapa para pasar a retirar
+      if (d.latRetiro == null && !d.ubicacionRetiro.trim()) return 'Marcá en el mapa la puerta de tu casa (o tocá "Usar mi ubicación"): la transportadora la necesita para pasar a retirar.';
     }
     if (p === 2 && !inicial.tieneCi && (!frente || !dorso)) return 'Subí la foto de la cédula de frente y de dorso.';
     if (p === 3 && (!d.banco || !d.numeroCuenta.trim() || !d.titular.trim() || !d.ciTitular.trim())) return 'Completá los datos de la cuenta.';
@@ -171,7 +171,7 @@ export function FormVendedor({
           </Campo>
           <div>
             <span className="etiqueta-campo">Ubicación en el mapa: mové el pin hasta tu puerta</span>
-            <p className="text-[12px] text-carbon-500">Multienvíos usa estos datos (nombre, WhatsApp, dirección, referencia y el punto en el mapa) para pasar a buscar tus ventas. Si estás en tu casa, tocá &quot;Usar mi ubicación&quot;.</p>
+            <p className="text-[12px] text-carbon-500">La transportadora usa estos datos (nombre, WhatsApp, dirección, referencia y el punto en el mapa) para pasar a buscar tus ventas. Si estás en tu casa, tocá &quot;Usar mi ubicación&quot;.</p>
             <MapaPin
               lat={d.latRetiro}
               lng={d.lngRetiro}

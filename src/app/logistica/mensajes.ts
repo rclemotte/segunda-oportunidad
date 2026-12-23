@@ -113,7 +113,7 @@ export function mensajeComprador(p: PedidoLogistica, sitio: string) {
 
   const lugar = enSucursal
     ? [
-        `🏢 Sucursal: ${unir(d.sucursal ? `${MULTIENVIOS.nombre} ${limpio(d.sucursal)}` : '', d.ciudad, d.departamento) || FALTA}`,
+        `🏢 Sucursal: ${unir(d.sucursal ? limpio(d.sucursal) : '', d.ciudad, d.departamento) || FALTA}`,
         limpio(d.sucursal_direccion) && `📍 Dirección: ${limpio(d.sucursal_direccion)}`,
         limpio(d.sucursal_telefono) && `☎️ Teléfono de la sucursal: ${limpio(d.sucursal_telefono)}`,
       ]

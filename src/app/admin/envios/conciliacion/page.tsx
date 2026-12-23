@@ -37,7 +37,7 @@ function mesActual() {
   return { desde: iso(new Date(Date.UTC(y, m, 1))), hasta: iso(new Date(Date.UTC(y, m + 1, 0))) };
 }
 
-/** Admin → Envíos → Conciliación (spec §20): lo que cobró Multienvíos contra lo que la app registró. */
+/** Admin → Envíos → Conciliación (spec §20): lo que cobró la transportadora contra lo que la app registró. */
 export default async function Conciliacion({ searchParams }: { searchParams: { desde?: string; hasta?: string } }) {
   const { supabase } = await requerirAdmin();
   const def = mesActual();
@@ -58,9 +58,9 @@ export default async function Conciliacion({ searchParams }: { searchParams: { d
   return (
     <div className="space-y-4">
       <div className="tarjeta p-5 text-sm text-carbon-500">
-        <h2 className="text-lg font-extrabold text-tinta">Conciliación con Multienvíos</h2>
+        <h2 className="text-lg font-extrabold text-tinta">Conciliación con la transportadora</h2>
         <p className="mt-1">
-          Cargá cada factura de Multienvíos (con o sin detalle) y la app la cruza con los envíos que salieron en ese período: avisa si cobran un envío que no existe, uno
+          Cargá cada factura de la transportadora (con o sin detalle) y la app la cruza con los envíos que salieron en ese período: avisa si cobran un envío que no existe, uno
           dos veces, un monto distinto al acordado o si falta facturar alguno. Cuando la pagues, marcala pagada con la referencia.
         </p>
       </div>
@@ -108,7 +108,7 @@ export default async function Conciliacion({ searchParams }: { searchParams: { d
               {f.estado !== 'pagada' && (
                 <div className="flex flex-wrap gap-2">
                   {f.estado === 'con_diferencias' && (
-                    <BotonAccion accion={estadoFactura} args={[f.id, 'conciliada']} texto="Aceptar diferencias" clase="chip" confirmar="¿Ya lo hablaste con Multienvíos y aceptás la factura así?" />
+                    <BotonAccion accion={estadoFactura} args={[f.id, 'conciliada']} texto="Aceptar diferencias" clase="chip" confirmar="¿Ya lo hablaste con la transportadora y aceptás la factura así?" />
                   )}
                   <BotonAccion accion={estadoFactura} args={[f.id, 'pagada']} texto="Marcar pagada" pedirTexto={`¿Pagaste ${gs(f.monto_gs)}? Referencia de la transferencia:`} />
                   <BotonAccion accion={borrarFactura} args={[f.id]} texto="Borrar" clase="text-[12px] font-bold text-carbon-500 underline" confirmar="¿Borrar esta factura? Los envíos quedan sin facturar." />

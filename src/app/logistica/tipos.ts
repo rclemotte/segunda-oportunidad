@@ -27,7 +27,7 @@ export type PedidoLogistica = {
   vendedor_direccion?: string | null;
   vendedor_referencia?: string | null;
   vendedor_ubicacion?: string | null;
-  // 0070: el resto de los datos de retiro (para la solicitud a Multienvíos)
+  // 0070: el resto de los datos de retiro (para la solicitud a la transportadora)
   vendedor_barrio?: string | null;
   vendedor_numero?: string | null;
   vendedor_horarios?: string | null;

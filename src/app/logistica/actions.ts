@@ -49,7 +49,7 @@ export async function resolverEntrega(pedidoId: string, decision: 'liberar' | 'r
   return r;
 }
 
-/** Etapa de la guía de Multienvíos (admitida, en tránsito, en sucursal de destino, entregada) */
+/** Etapa de la guía de la transportadora (admitida, en tránsito, en sucursal de destino, entregada) */
 export async function etapaGuia(pedidoId: string, etapa: string) {
   return rpc('actualizar_guia', { p_pedido: pedidoId, p_estado: etapa });
 }

@@ -95,13 +95,13 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
       {envio && (
         <section className="tarjeta mt-4 p-4 text-sm">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto font-extrabold text-tinta">Envío por Multienvíos</h2>
+            <h2 className="mr-auto font-extrabold text-tinta">Envío por transportadora</h2>
             <Etiqueta tono={ESTADOS_ENVIO[envio.estado]?.tono}>{ESTADOS_ENVIO[envio.estado]?.nombre}</Etiqueta>
           </div>
           {envio.estado === 'preparando' ? (
             <>
               <p className="text-carbon-500">
-                Armá el paquete con las prendas, cerralo bien y marcá <b>Paquete listo</b>. Recién ahí le pedimos el retiro a Multienvíos: las solicitudes hasta las 12:00
+                Armá el paquete con las prendas, cerralo bien y marcá <b>Paquete listo</b>. Recién ahí le pedimos el retiro a la transportadora: las solicitudes hasta las 12:00
                 se retiran en el día operativo; después, al siguiente.
               </p>
               {privado && (!privado.direccion_retiro || !privado.horarios_retiro || (privado.lat_retiro == null && !privado.ubicacion_retiro)) ? (
@@ -119,7 +119,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
               <div className="space-y-2">
                 <p className="font-mono text-2xl font-extrabold tracking-wider text-violeta">{envio.codigo}</p>
                 {envio.retiro_programado_para && <p>Retiro: <b>{diaCorto(envio.retiro_programado_para)}</b></p>}
-                {envio.guia_transportadora && <p>Guía Multienvíos: <b>{envio.guia_transportadora}</b></p>}
+                {envio.guia_transportadora && <p>Guía de la transportadora: <b>{envio.guia_transportadora}</b></p>}
                 {envio.a_cotizar && <p className="text-alerta">Paquete de más de 5 kg: la tarifa queda a cotizar.</p>}
                 <p className="text-carbon-500">Escribí el código en el paquete o pegá la etiqueta. Si no tenés impresora, mostrá el QR desde tu celular a quien retira.</p>
                 <a href={`/api/etiqueta/${envio.codigo}`} target="_blank" rel="noreferrer" className="btn-secundario h-11 px-4">
@@ -139,7 +139,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
             <h2 className="mr-auto font-extrabold text-tinta">Devolución {devolucion.codigo}</h2>
             <Etiqueta tono={devolucion.recibido_vendedor_en ? 'ok' : 'alerta'}>{devolucion.recibido_vendedor_en ? 'Recibida' : ESTADOS_ENVIO[devolucion.estado]?.nombre}</Etiqueta>
           </div>
-          <p className="text-carbon-500">Motivo: {devolucion.motivo_devolucion}. Las prendas vuelven a tu dirección de retiro por Multienvíos. Esta venta se anula cuando confirmes que te llegaron.</p>
+          <p className="text-carbon-500">Motivo: {devolucion.motivo_devolucion}. Las prendas vuelven a tu dirección de retiro por transportadora. Esta venta se anula cuando confirmes que te llegaron.</p>
           <div className="mt-3">
             <Seguimiento estado={devolucion.estado} modalidad="domicilio" eventos={((devolucion.envio_eventos ?? []) as { estado: string | null; tipo: string; nota: string | null; creado_en: string }[]).sort((a, b) => a.creado_en.localeCompare(b.creado_en))} />
           </div>
