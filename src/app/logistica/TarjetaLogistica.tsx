@@ -13,6 +13,7 @@ import { ETAPAS_GUIA, MULTIENVIOS, esMultienvios, esRetiroEnSucursal, nombreEtap
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Semaforo } from '@/components/Semaforo';
 import { aprobarEntrega, envioGenerado, etapaGuia, guardarNota, horarioComprador, horarioVendedor } from './actions';
+import { ESTADOS_LIQ, type VentaLiq } from '@/lib/liquidacion';
 import type { PedidoLogistica } from './tipos';
 import { BloqueEntrega } from './BloqueEntrega';
 import { SolicitudMultienvios } from './SolicitudMultienvios';
@@ -26,6 +27,7 @@ export function TarjetaLogistica({
   sitio = '',
   envioTr = null,
   mensajes = [],
+  venta = null,
 }: {
   pedido: PedidoLogistica;
   firmados?: Record<string, string>;
@@ -33,6 +35,8 @@ export function TarjetaLogistica({
   /** Envío por el panel de la transportadora (0039) */
   envioTr?: { codigo: string; estado: string; retiro_programado_para: string | null } | null;
   mensajes?: Mensaje[];
+  /** Lo que le toca al vendedor por este pedido (solo llega si mira un admin) */
+  venta?: VentaLiq | null;
 }) {
   const router = useRouter();
   const [pendiente, start] = useTransition();
@@ -191,6 +195,20 @@ export function TarjetaLogistica({
         {p.guia && ` · ${multi ? 'guía' : 'seguimiento'}: ${p.guia}`}
         {etapa && ` · ${etapa}`}
       </p>
+
+      {venta && venta.estado !== 'anulada' && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-lavanda/50 p-3 text-sm">
+          <p className="mr-auto">
+            Para el vendedor: <b className="text-violeta">{gs(venta.monto)}</b>
+            <span className="block text-[12px] text-carbon-500">Vendió {gs(venta.subtotal_gs)}, comisión de Pasamanos {gs(venta.comision_gs)}</span>
+          </p>
+          {venta.estado === 'autorizada' ? (
+            <a href={`/logistica?paso=pagos#pago-${venta.vendedor_id}`} className="btn-primario h-10 px-4 text-sm">Ver datos y pagar</a>
+          ) : (
+            <Etiqueta tono={ESTADOS_LIQ[venta.estado]?.tono}>{venta.estado === 'acreditada' ? 'Ya transferido' : ESTADOS_LIQ[venta.estado]?.nombre ?? venta.estado}</Etiqueta>
+          )}
+        </div>
+      )}
 
       {enCurso && (
         <div className="mt-4 rounded-2xl bg-lavanda/50 p-3">

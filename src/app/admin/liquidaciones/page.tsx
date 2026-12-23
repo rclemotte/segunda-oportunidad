@@ -3,68 +3,40 @@ import { requerirAdmin } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { Vacio } from '@/components/ui/Vacio';
 import { Etiqueta } from '@/components/ui/Etiqueta';
-import { ESTADOS_LIQ, type VentaLiq } from '@/lib/liquidacion';
-import { BotonAccion } from '../Boton';
-import { liquidar } from '../actions';
+import { ESTADOS_LIQ } from '@/lib/liquidacion';
+import { pagosAVendedores } from '@/lib/pagosVendedores';
+import { TarjetaPagoVendedor } from '@/components/pagos/TarjetaPagoVendedor';
 
 export default async function Liquidaciones({ searchParams }: { searchParams: { tab?: string } }) {
   const tab = searchParams.tab === 'pendientes' || searchParams.tab === 'acreditadas' ? searchParams.tab : 'autorizadas';
   const { supabase } = await requerirAdmin();
-  const [{ data: saldos }, { data: historial }, { data: liq }] = await Promise.all([
-    supabase.from('saldos_vendedor').select('*').gt('disponible_gs', 0),
+  const [{ pagos, ventas, error }, { data: historial }] = await Promise.all([
+    pagosAVendedores(supabase),
     supabase.from('liquidaciones').select('*, vendedores(alias)').order('creado_en', { ascending: false }).limit(30),
-    supabase.rpc('liq_ventas', { p_vendedor: null, p_dias: 60 }),
   ]);
   // Ventas que todavía no se pueden transferir (0041): por qué esperan
-  const esperando = ((liq ?? []) as VentaLiq[])
+  const esperando = ventas
     .filter((v) => ['retenida', 'en_revision', 'reclamo', 'suspendida'].includes(v.estado))
     .sort((a, b) => ESTADOS_LIQ[b.estado].orden - ESTADOS_LIQ[a.estado].orden || a.creado_en.localeCompare(b.creado_en));
   const totalEsperando = (e: string) => esperando.filter((v) => v.estado === e).reduce((s, v) => s + v.monto, 0);
 
-  const ids = (saldos ?? []).map((s) => s.vendedor_id);
-  const { data: vendedores } = ids.length
-    ? await supabase.from('vendedores').select('perfil_id, alias, estado_kyc, cuentas_cobro(banco, tipo_cuenta, numero_cuenta, titular, ci_titular, verificada)').in('perfil_id', ids)
-    : { data: [] };
-
   return (
     <div className="space-y-6">
+      {error && <p className="text-sm text-error">{error}</p>}
       {tab === 'autorizadas' && (
       <section>
         <h2 className="mb-1 text-lg font-extrabold text-tinta">Autorizadas para transferir</h2>
         <p className="mb-3 text-sm text-carbon-500">
-          La app autoriza sola cada venta cuando se confirma la entrega y no hay incidencias abiertas. Transferí desde la banca web y tocá &quot;Marcar acreditada&quot; con la referencia. Solo se paga a vendedores aprobados con la cuenta verificada.
+          La app autoriza sola cada venta cuando se confirma la entrega y no hay incidencias abiertas. Transferí desde la banca web y tocá &quot;Ya le transferí&quot; con la referencia. Solo se paga a vendedores aprobados con la cuenta verificada.
         </p>
-        {!saldos?.length && <Vacio icono={Wallet} titulo="No hay saldos disponibles" texto="Aparecen cuando un comprador confirma que recibió su pedido." />}
+        {!pagos.length && !error && <Vacio icono={Wallet} titulo="No hay saldos disponibles" texto="Aparecen cuando un comprador confirma que recibió su pedido." />}
         <div className="space-y-3">
-          {(saldos ?? []).map((s) => {
-            const v = (vendedores ?? []).find((x) => x.perfil_id === s.vendedor_id) as unknown as {
-              alias: string;
-              estado_kyc: string;
-              cuentas_cobro: { banco: string; tipo_cuenta: string; numero_cuenta: string; titular: string; ci_titular: string; verificada: boolean } | null;
-            } | undefined;
-            const c = v?.cuentas_cobro;
-            const habilitado = v?.estado_kyc === 'aprobado' && c?.verificada;
-            return (
-              <article key={s.vendedor_id} className="tarjeta flex flex-wrap items-center gap-4 p-4 text-sm">
-                <div className="flex-1">
-                  <p className="font-extrabold text-violeta">{v?.alias}</p>
-                  <p>{c ? `${c.banco} · ${c.tipo_cuenta.replace('_', ' ')} · ${c.numero_cuenta}` : 'Sin cuenta cargada'}</p>
-                  <p className="text-carbon-500">{c?.titular} · {c?.ci_titular}</p>
-                  {!habilitado && <p className="font-bold text-alerta">Falta aprobar al vendedor o verificar la cuenta.</p>}
-                </div>
-                <p className="text-xl font-extrabold text-violeta">{gs(s.disponible_gs)}</p>
-                {habilitado && (
-                  <BotonAccion accion={liquidar} args={[s.vendedor_id]} texto="Marcar acreditada" pedirTexto={`¿Transferiste ${gs(s.disponible_gs)}? Número de operación o referencia:`} />
-                )}
-              </article>
-            );
-          })}
+          {pagos.map((p) => <TarjetaPagoVendedor key={p.vendedor_id} pago={p} />)}
         </div>
       </section>
       )}
 
-      {tab === 'pendientes' && !liq && <p className="text-sm text-carbon-500">Nada en espera.</p>}
-      {tab === 'pendientes' && liq && (
+      {tab === 'pendientes' && (
         <section>
           <h2 className="mb-1 text-lg font-extrabold text-tinta">Todavía no se pueden transferir</h2>
           <div className="mb-3 flex flex-wrap gap-2 text-[12px]">

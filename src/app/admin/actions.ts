@@ -27,7 +27,13 @@ export async function cancelarPedido(pedidoId: string) {
   return rpc('cancelar_pedido', { p_pedido: pedidoId });
 }
 
-export async function liquidar(vendedorId: string, referencia: string) {
+/** `montoVisto` es el total que la persona vio y transfirió: si entró otra venta mientras tanto, no se registra de más. */
+export async function liquidar(vendedorId: string, montoVisto: string, referencia: string) {
+  const { supabase } = await requerirAdmin();
+  const { data, error } = await supabase.from('saldos_vendedor').select('disponible_gs').eq('vendedor_id', vendedorId).maybeSingle();
+  if (error) return { error: error.message };
+  if (Number(data?.disponible_gs ?? 0) !== Number(montoVisto))
+    return { error: 'El saldo de este vendedor cambió mientras tenías la página abierta y no se registró nada. Revisá el monto actualizado antes de marcarlo como transferido.' };
   return rpc('liquidar_vendedor', { p_vendedor: vendedorId, p_referencia: referencia });
 }
 
