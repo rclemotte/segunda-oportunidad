@@ -95,5 +95,23 @@ export type Ubicaciones = { retiro?: Lugar; entrega?: Lugar; metodo: string; est
 
 export const linkMapa = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-/** Horas sin horario confirmado antes de que Logística reciba el aviso (igual que el ajuste chat_horas_sin_acuerdo de la 0087) */
-export const HORAS_SIN_ACUERDO = 6;
+/** Horas sin moverse antes de que Logística reciba el aviso (ajuste chat_horas_sin_acuerdo: 6 en la 0087, 2 desde la 0102) */
+export const HORAS_SIN_ACUERDO = 2;
+
+/** Lo que devuelve chat_pasos (0102): en qué paso está el chat guiado y a quién le toca */
+export type PasoChat = {
+  paso: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  quien: 'comprador' | 'vendedor' | null;
+  metodo: string;
+  falta_retiro?: boolean;
+  desde?: string;
+};
+
+/** Paso 1 del chat guiado: el vendedor elige con un toque cuándo está lista la prenda */
+export const HORARIOS_RAPIDOS = ['Ahora', 'Hoy a la tarde', 'Mañana a la mañana'];
+
+/** Paso 3: abre la app del envío (en el celular abre la app si está instalada) */
+export const LINK_APP: Record<string, string> = {
+  moto_bolt: 'https://bolt.eu/',
+  uber_envios: 'https://m.uber.com/',
+};

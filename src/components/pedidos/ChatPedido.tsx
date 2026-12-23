@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bike, CalendarClock, Check, ExternalLink, Flag, Loader2, MapPin, MessageCircle, Phone, Send, ShieldAlert } from 'lucide-react';
+import { Bike, CalendarClock, Check, ChevronDown, ExternalLink, Flag, Loader2, MapPin, MessageCircle, PackageCheck, Phone, Send, ShieldAlert } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { fechaHora } from '@/lib/format';
 import { MapaPin } from '@/components/envios/Mapa';
-import { esEnvioLocal, linkMapa, textoAviso, type ResultadoEnvio, type Ubicaciones } from '@/lib/chat';
+import { esEnvioLocal, linkMapa, textoAviso, type PasoChat, type ResultadoEnvio, type Ubicaciones } from '@/lib/chat';
+import { GuiaPasos } from './GuiaPasos';
 
 export type Mensaje = {
   id: number;
@@ -28,6 +29,7 @@ type Panel = null | 'horario' | 'viaje' | 'encuentro' | 'telefono' | 'reportar';
  * 0086: filtro de datos de contacto (chat_pedido_enviar), tiempo real y marca de leído para la bandeja Mensajes.
  * 0087: en Moto Bolt, Uber Envíos y entrega en mano coordinan solos con tarjetas: ubicaciones, horario,
  * "ya pedí el Bolt/Uber", punto de encuentro, compartir el número para este envío y avisos rápidos.
+ * 0102: chat guiado (GuiaPasos): barra de 5 pasos y un botón grande para quien le toca; lo demás va en "Más opciones".
  */
 export function ChatPedido({
   pedidoId,
@@ -58,15 +60,43 @@ export function ChatPedido({
   const [campo, setCampo] = useState('');
   const [pin, setPin] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [reportado, setReportado] = useState(false);
+  const [pasos, setPasos] = useState<PasoChat | null>(null);
+  const [mas, setMas] = useState(false);
+  const [fotos, setFotos] = useState<Record<string, string>>({});
   const caja = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const local = esEnvioLocal(metodo);
   const participa = yo !== 'pasamanos';
 
+  const cargarPasos = useCallback(async () => {
+    if (!local) return;
+    // Sin la migración 0102 la función no existe: queda el chat de antes, sin pasos
+    const { data } = await crearClienteNavegador().rpc('chat_pasos', { p_pedido: pedidoId });
+    setPasos((data as PasoChat | null) ?? null);
+  }, [local, pedidoId]);
+
   const cargar = useCallback(async () => {
     const { data } = await crearClienteNavegador().from('pedido_mensajes').select('*').eq('pedido_id', pedidoId).order('creado_en');
     if (data) setMensajes(data as Mensaje[]);
-  }, [pedidoId]);
+    cargarPasos();
+  }, [pedidoId, cargarPasos]);
+
+  useEffect(() => {
+    if (visible && abierto) cargarPasos();
+  }, [visible, abierto, cargarPasos]);
+
+  // Fotos de "Paquete listo" (bucket privado entregas): URLs firmadas por una hora
+  const rutasFotos = mensajes.filter((m) => m.tipo === 'listo' && m.datos?.foto).map((m) => String(m.datos?.foto));
+  const faltanFotos = rutasFotos.filter((r) => !fotos[r]).join('|');
+  useEffect(() => {
+    if (!visible || !faltanFotos) return;
+    crearClienteNavegador()
+      .storage.from('entregas')
+      .createSignedUrls(faltanFotos.split('|'), 3600)
+      .then(({ data }) => {
+        if (data) setFotos((f) => ({ ...f, ...Object.fromEntries(data.filter((d) => d.path && d.signedUrl).map((d) => [d.path!, d.signedUrl])) }));
+      });
+  }, [visible, faltanFotos]);
 
   useEffect(() => {
     if (!visible) return;
@@ -81,6 +111,7 @@ export function ChatPedido({
         if (!m?.id) return;
         setMensajes((prev) => (prev.some((x) => x.id === m.id) ? prev.map((x) => (x.id === m.id ? m : x)) : [...prev, m]));
         if (m.rol !== yo) leer();
+        cargarPasos();
       })
       .subscribe();
     const t = setInterval(cargar, 20000);
@@ -88,7 +119,7 @@ export function ChatPedido({
       clearInterval(t);
       supabase.removeChannel(canal);
     };
-  }, [visible, cargar, pedidoId, yo, router]);
+  }, [visible, cargar, cargarPasos, pedidoId, yo, router]);
 
   // Ubicaciones para coordinar (solo envíos locales con el chat abierto)
   useEffect(() => {
@@ -152,6 +183,7 @@ export function ChatPedido({
   const app = metodo === 'moto_bolt' ? 'Bolt' : metodo === 'uber_envios' ? 'Uber' : null;
   const enMano = metodo === 'entrega_en_mano';
   const coordinando = local && abierto && participa && !['entregado', 'cancelado'].includes(ubic?.estado ?? '');
+  const guiado = local && abierto && !!pasos && pasos.paso < 6;
 
   return (
     <div className="rounded-2xl border border-violeta-100 bg-white p-3 text-sm">
@@ -184,7 +216,7 @@ export function ChatPedido({
             <div key={m.id} className={`flex ${mio ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${mio ? 'bg-violeta text-white' : m.rol === 'pasamanos' ? 'bg-lila/60 text-violeta' : 'bg-lavanda text-carbon'}`}>
                 {!mio && <p className="text-[11px] font-bold opacity-80">{NOMBRE[m.rol] ?? m.rol}</p>}
-                <Contenido m={m} mio={mio} />
+                <Contenido m={m} mio={mio} foto={m.datos?.foto ? fotos[String(m.datos.foto)] : undefined} />
                 {m.tipo === 'horario' && m.datos?.estado === 'propuesto' && !mio && participa && abierto && (
                   <div className="mt-2 flex gap-1.5">
                     <button type="button" disabled={enviando} onClick={() => accion('chat_responder_horario', { p_mensaje: m.id, p_acepta: true })} className="btn-primario h-8 px-3 text-[12px]">
@@ -202,7 +234,28 @@ export function ChatPedido({
         })}
       </div>
 
-      {coordinando && (
+      {guiado && pasos && (
+        <GuiaPasos
+          pedidoId={pedidoId}
+          yo={yo}
+          pasos={pasos}
+          mensajes={mensajes}
+          ubic={ubic}
+          enviando={enviando}
+          accion={(fn, args) => accion(fn, args)}
+          abrirEncuentro={() => {
+            setMas(true);
+            setPanel('encuentro');
+            setCampo('');
+          }}
+        />
+      )}
+      {coordinando && guiado && (
+        <button type="button" onClick={() => setMas(!mas)} className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-violeta">
+          Más opciones <ChevronDown className={`h-3.5 w-3.5 transition ${mas ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+      {coordinando && (!guiado || mas) && (
         <div className="mt-2 space-y-2 border-t border-violeta-100 pt-2">
           <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
             <button type="button" onClick={() => { setPanel(panel === 'horario' ? null : 'horario'); setCampo(''); }} className={`chip shrink-0 whitespace-nowrap ${panel === 'horario' ? 'chip-activo' : ''}`}>
@@ -223,7 +276,7 @@ export function ChatPedido({
             </button>
           </div>
           <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-            {(yo === 'vendedor' ? ['saliendo', 'llegue', 'demora', 'entregado'] : ['saliendo', 'llegue', 'demora', 'recibido']).map((c) => (
+            {(guiado ? ['saliendo', 'llegue', 'demora'] : yo === 'vendedor' ? ['saliendo', 'llegue', 'demora', 'entregado'] : ['saliendo', 'llegue', 'demora', 'recibido']).map((c) => (
               <button key={c} type="button" disabled={enviando} onClick={() => accion('chat_aviso_rapido', { p_pedido: pedidoId, p_codigo: c })} className="shrink-0 whitespace-nowrap rounded-full bg-lavanda px-3 py-1.5 text-[12px] font-semibold text-violeta">
                 {RAPIDOS[c]}
               </button>
@@ -337,7 +390,7 @@ const RAPIDOS: Record<string, string> = {
   recibido: '🙌 Ya lo recibí',
 };
 
-function Contenido({ m, mio }: { m: Mensaje; mio: boolean }) {
+function Contenido({ m, mio, foto }: { m: Mensaje; mio: boolean; foto?: string }) {
   const d = (m.datos ?? {}) as Record<string, string | number | null>;
   const link = `inline-flex items-center gap-1 font-bold underline ${mio ? 'text-white' : 'text-violeta'}`;
   if (m.tipo === 'horario')
@@ -350,10 +403,25 @@ function Contenido({ m, mio }: { m: Mensaje; mio: boolean }) {
         </p>
       </div>
     );
+  if (m.tipo === 'listo')
+    return (
+      <div>
+        <p className="flex items-center gap-1 font-bold"><PackageCheck className="h-4 w-4" /> Paquete listo</p>
+        {foto ? (
+          <a href={foto} target="_blank" rel="noreferrer">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={foto} alt="Foto del paquete" className="mt-1 max-h-48 rounded-xl object-cover" />
+          </a>
+        ) : (
+          <p className="text-[12px] opacity-80">Con foto del paquete</p>
+        )}
+      </div>
+    );
   if (m.tipo === 'viaje')
     return (
       <div>
         <p className="flex items-center gap-1 font-bold"><Bike className="h-4 w-4" /> Ya pedí el {String(d.app ?? 'envío')}</p>
+        {d.chapa && <p>Chapa <b>{String(d.chapa)}</b></p>}
         {d.link && (
           <a href={String(d.link)} target="_blank" rel="noreferrer" className={link}>
             Seguir el viaje <ExternalLink className="h-3.5 w-3.5" />
