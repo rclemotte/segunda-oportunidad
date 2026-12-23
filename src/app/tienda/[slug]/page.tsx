@@ -5,6 +5,7 @@ import { SelloClub } from '@/components/SelloClub';
 import { alcanceBeneficio, textoBeneficio } from '@/lib/club';
 import { leerEscalones, tieneDescuento, type Escalones } from '@/lib/descuentos';
 import { crearClienteServidor } from '@/lib/supabase/server';
+import { OcultarConBarraCarrito } from '@/components/BarraCarrito';
 import { consultarTiendasClub, consultarCatalogo } from '@/lib/consultas';
 import type { Tienda } from '@/lib/tipos';
 import { GrillaPrendas } from '@/components/TarjetaPrenda';
@@ -350,22 +351,24 @@ export default async function PaginaTienda({ params, searchParams }: { params: {
 
       {/* Armá tu paquete */}
       {todas.length > 1 && (
-        <div className="sticky bottom-24 z-30 mt-6 md:bottom-4">
-          <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(51,7,106,0.18)] md:p-4">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
-              <Package className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1 text-[13px] leading-tight">
-              <p className="font-extrabold text-violeta">Armá tu paquete{conDescuento ? ' y ahorrá' : ''}</p>
-              <p className="truncate text-carbon-500">
-                {conDescuento ? `2ª prenda −${escalones!.pct_2}% · ` : ''}un solo envío
-              </p>
+        <OcultarConBarraCarrito>
+          <div className="sticky bottom-24 z-30 mt-6 md:bottom-4">
+            <div className="flex items-center gap-3 rounded-3xl border border-violeta/10 bg-white p-3 shadow-[0_8px_30px_rgba(51,7,106,0.18)] md:p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lavanda text-violeta">
+                <Package className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1 text-[13px] leading-tight">
+                <p className="font-extrabold text-violeta">Armá tu paquete{conDescuento ? ' y ahorrá' : ''}</p>
+                <p className="truncate text-carbon-500">
+                  {conDescuento ? `2ª prenda −${escalones!.pct_2}% · ` : ''}un solo envío
+                </p>
+              </div>
+              <Link href="/carrito" className="btn-primario h-10 shrink-0 px-4 text-sm">
+                <ShoppingBag className="h-4 w-4" /> Carrito
+              </Link>
             </div>
-            <Link href="/carrito" className="btn-primario h-10 shrink-0 px-4 text-sm">
-              <ShoppingBag className="h-4 w-4" /> Carrito
-            </Link>
           </div>
-        </div>
+        </OcultarConBarraCarrito>
       )}
     </div>
   );

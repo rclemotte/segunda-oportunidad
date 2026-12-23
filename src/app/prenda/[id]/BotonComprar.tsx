@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ShoppingBag, Tag, Zap } from 'lucide-react';
 import { siguienteEscalon, tieneDescuento, type Escalones } from '@/lib/descuentos';
+import { ResumenCarrito } from '@/components/BarraCarrito';
 import { useTienda } from '@/components/TiendaProvider';
 import type { ItemCarrito } from '@/lib/tipos';
 
@@ -112,7 +113,10 @@ export function BotonComprar({
       <div className="fixed inset-x-0 bottom-0 z-30 md:hidden">
         <div className="px-4">{aviso}</div>
         {/* El fondo blanco sigue por detrás del menú (que queda encima), así no se ve la página entre los dos */}
-        <div className="border-t border-violeta-100 bg-white px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-6px_20px_rgba(41,35,51,0.08)]">{contenido}</div>
+        <div className="border-t border-violeta-100 bg-white px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-6px_20px_rgba(41,35,51,0.08)]">
+          {/* Ya la agregó: total y "Ver carrito" en lugar de los botones de compra */}
+          {yaEsta && disponible && !esMia ? <ResumenCarrito /> : contenido}
+        </div>
       </div>
     </>
   );
