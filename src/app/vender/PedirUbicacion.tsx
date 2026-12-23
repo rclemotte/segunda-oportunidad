@@ -44,11 +44,11 @@ export function PedirUbicacion({ volver = '/vender' }: { volver?: string }) {
           Marcá dónde retiramos tus ventas
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-carbon-600">
-          Sumamos envíos más rápidos. Para que los compradores que están cerca de vos puedan elegir <b>Moto Bolt, Uber Envíos o Entrega en mano</b>, necesitamos el
-          punto de tu casa o tienda en el mapa.
+          Tus compradores pueden elegir <b>Moto Bolt, Uber Envíos, Entrega en mano o transportadora</b>. Para coordinar el retiro necesitamos el punto de tu
+          casa o tienda en el mapa.
         </p>
         <p className="mt-2 flex items-center gap-1.5 text-[13px] font-bold text-violeta-700">
-          <Bike className="h-4 w-4 shrink-0" /> Sin el punto, esas opciones no aparecen en tus prendas.
+          <Bike className="h-4 w-4 shrink-0" /> Sin el punto, no saben dónde pasar a buscar tus ventas.
         </p>
         <div className="mt-5 flex flex-col gap-2">
           <Link href={`/vender/ubicacion?volver=${encodeURIComponent(volver)}`} className="btn-primario w-full">
