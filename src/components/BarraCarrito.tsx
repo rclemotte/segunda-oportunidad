@@ -21,26 +21,38 @@ export function ResumenCarrito() {
         <p className="text-[19px] font-extrabold text-tinta">{gs(total)}</p>
         <p className="text-[12.5px] text-carbon-500">{carrito.length === 1 ? '1 prenda' : `${carrito.length} prendas`}</p>
       </div>
-      <Link href="/carrito" className="btn-primario h-12 flex-1 rounded-full text-[15px]">
+      <Link href="/carrito" className="btn-primario h-12 flex-1 whitespace-nowrap rounded-full px-3 text-[15px]">
         <ShoppingBag className="h-5 w-5" /> Ver carrito
       </Link>
     </div>
   );
 }
 
-/**
- * Barra fija "Ver carrito": aparece al agregar la primera prenda, justo arriba del menú del celular.
- * En la ficha no se muestra: ahí la barra de compra (BotonComprar) hace lo mismo.
- */
-export function BarraCarrito() {
+/** La barra "Ver carrito" se ve en esta página (celular). En la ficha no: ahí BotonComprar hace lo mismo. */
+export function useBarraCarrito() {
   const ruta = usePathname();
   const { carrito, listo } = useTienda();
-  if (!listo || carrito.length === 0 || !esRutaDeCompra(ruta) || ruta.startsWith('/prenda/')) return null;
+  return listo && carrito.length > 0 && esRutaDeCompra(ruta) && !ruta.startsWith('/prenda/');
+}
+
+/** Barra fija del celular: aparece al agregar la primera prenda, justo arriba del menú. */
+export function BarraCarrito() {
+  if (!useBarraCarrito()) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[460px] md:-translate-x-1/2">
-      <div className="rounded-t-3xl border-t border-violeta-100 bg-white px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_20px_rgba(41,35,51,0.12)] md:rounded-3xl md:border md:pb-3 md:shadow-flotante">
-        <ResumenCarrito />
+    <>
+      {/* Lugar extra al final de la página para que la barra no tape el pie */}
+      <div className="h-20 md:hidden" aria-hidden />
+      <div className="fixed inset-x-0 bottom-0 z-30 md:hidden">
+        {/* El fondo blanco sigue por detrás del menú, que queda encima */}
+        <div className="rounded-t-3xl border-t border-violeta-100 bg-white px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_20px_rgba(41,35,51,0.12)]">
+          <ResumenCarrito />
+        </div>
       </div>
-    </div>
+    </>
   );
+}
+
+/** Otras franjas fijas de abajo: en el celular dejan su lugar a la barra "Ver carrito". */
+export function OcultarConBarraCarrito({ children }: { children: React.ReactNode }) {
+  return <div className={useBarraCarrito() ? 'max-md:hidden' : 'contents'}>{children}</div>;
 }

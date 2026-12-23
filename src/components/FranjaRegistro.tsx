@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, X } from 'lucide-react';
+import { useBarraCarrito } from './BarraCarrito';
 
 const CLAVE = 'pm_franja_registro_cerrada';
 
 /** Franja fija para visitantes sin cuenta: "Registrate gratis y empezá a vender". Se puede cerrar (vuelve en la próxima visita). */
 export function FranjaRegistro() {
   const [visible, setVisible] = useState(false);
+  const conBarraCarrito = useBarraCarrito();
   useEffect(() => {
     try {
       setVisible(sessionStorage.getItem(CLAVE) !== '1');
@@ -26,8 +28,9 @@ export function FranjaRegistro() {
     setVisible(false);
   };
   return (
-    // En el celular va justo arriba de la barra de abajo; en la computadora, abajo al centro
-    <div className="fixed inset-x-3 bottom-[96px] z-30 md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[640px] md:-translate-x-1/2">
+    // En el celular va justo arriba de la barra de abajo; en la computadora, abajo al centro.
+    // Con prendas en el carrito, en el celular le deja el lugar a "Ver carrito".
+    <div className={`fixed inset-x-3 bottom-[96px] z-30 md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[640px] md:-translate-x-1/2 ${conBarraCarrito ? 'max-md:hidden' : ''}`}>
       <div className="mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-violeta-900 py-2 pl-4 pr-2 text-white shadow-flotante md:max-w-none md:py-2.5 md:pl-5">
         <p className="min-w-0 flex-1 text-[13px] font-bold leading-tight md:text-[15px]">
           Registrate gratis <span className="font-semibold text-white/75">y empezá a vender</span>
