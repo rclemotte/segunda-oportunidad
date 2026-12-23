@@ -10,6 +10,7 @@ import './globals.css';
 import { TiendaProvider } from '@/components/TiendaProvider';
 import { Encabezado } from '@/components/Encabezado';
 import { BarraInferior } from '@/components/BarraInferior';
+import { BarraCarrito } from '@/components/BarraCarrito';
 import { Pie } from '@/components/Pie';
 import { AvisoInstalarApp } from '@/components/InstalarApp';
 import { obtenerSesion } from '@/lib/sesion';
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </Suspense>
           <main className="pb-28 md:pb-12">{children}</main>
           <Pie />
+          <BarraCarrito />
           <BarraInferior />
           <AvisoInstalarApp />
           <MarcarVisita />
