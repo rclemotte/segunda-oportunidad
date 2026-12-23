@@ -439,5 +439,5 @@ function alcance(b: BeneficioClub) {
 }
 
 function nombreEntrega(codigo: string) {
-  return codigo === 'multienvios_domicilio' ? 'Multienvíos a domicilio' : codigo === 'multienvios_sucursal' ? 'Multienvíos a sucursal' : codigo.replace(/_/g, ' ');
+  return codigo === 'multienvios_domicilio' ? 'Transportadora a domicilio' : codigo === 'multienvios_sucursal' ? 'Transportadora · retiro en sucursal' : codigo.replace(/_/g, ' ');
 }

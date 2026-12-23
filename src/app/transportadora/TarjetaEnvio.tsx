@@ -117,8 +117,8 @@ export function TarjetaEnvio({
     });
   }
 
-  const waRemitente = linkWhatsapp(r.telefono, `Hola! Te escribo de Multienvíos por el paquete ${e.codigo} de Pasamanos.`);
-  const waDestino = linkWhatsapp(d.telefono, `Hola! Te escribo de Multienvíos por tu paquete ${e.codigo} de Pasamanos.`);
+  const waRemitente = linkWhatsapp(r.telefono, `Hola! Te escribo de la transportadora por el paquete ${e.codigo} de Pasamanos.`);
+  const waDestino = linkWhatsapp(d.telefono, `Hola! Te escribo de la transportadora por tu paquete ${e.codigo} de Pasamanos.`);
   const mapaRemitente = r.lat != null && r.lng != null ? linkMapa(Number(r.lat), Number(r.lng)) : r.mapa;
 
   return (
@@ -273,7 +273,7 @@ export function TarjetaEnvio({
           <div className="flex flex-wrap items-center gap-2">
             {puede(subrol, 'guia') && (
               <>
-                <input value={guia} onChange={(x) => setGuia(x.target.value)} placeholder="Guía de Multienvíos" className="campo h-10 w-48" maxLength={40} />
+                <input value={guia} onChange={(x) => setGuia(x.target.value)} placeholder="Guía de la transportadora" className="campo h-10 w-48" maxLength={40} />
                 <button type="button" disabled={pendiente || guia === (e.guia ?? '')} onClick={() => correr(() => guardarGuia(e.id, guia))} className="btn-secundario h-10 px-3">Guardar guía</button>
               </>
             )}
@@ -315,7 +315,7 @@ export function TarjetaEnvio({
           {e.eventos.map((ev, i) => (
             <li key={i}>
               <b>{fechaHora(ev.creado_en)}</b> · {ev.tipo === 'estado' ? nombreEstadoEnvio(ev.estado) : ev.tipo === 'guia' ? 'Guía' : ev.tipo === 'paquete' ? 'Paquete' : ev.tipo}
-              <span className="text-carbon-500"> · {ev.actor_rol.replace('transportadora:', 'Multienvíos · ')}{ev.origen === 'csv' ? ' (importado)' : ''}</span>
+              <span className="text-carbon-500"> · {ev.actor_rol.replace('transportadora:', 'Transportadora · ')}{ev.origen === 'csv' ? ' (importado)' : ''}</span>
               {ev.nota && <span className="block text-carbon-500">{ev.nota}</span>}
               {ev.evidencia?.map((f) =>
                 firmados[f] ? (

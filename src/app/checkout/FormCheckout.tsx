@@ -9,7 +9,7 @@ import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { DEPARTAMENTOS } from '@/lib/catalogo';
-import { MULTIENVIOS, type SucursalEnvio } from '@/lib/multienvios';
+import { type SucursalEnvio } from '@/lib/multienvios';
 import { gs } from '@/lib/format';
 import { ComparadorBancos } from './ComparadorBancos';
 import { Aviso } from '@/components/ui/Aviso';
@@ -77,12 +77,12 @@ export function FormCheckout({
   const [telefono, setTelefono] = useState(telefonoInicial);
   const [dir, setDir] = useState({ departamento: departamentoInicial, ciudad: ciudadInicial, barrio: '', calle: '', referencia: '' });
   const [sucursalId, setSucursalId] = useState('');
-  // Datos que pide Multienvíos para admitir y entregar el paquete
+  // Datos que pide la transportadora para admitir y entregar el paquete
   const [reciboYo, setReciboYo] = useState(true);
   const [recibe, setRecibe] = useState({ nombre: '', ci: cedulaGuardada ?? '', telefono: '' });
   const [miCedula, setMiCedula] = useState('');
   const [confirmoCedula, setConfirmoCedula] = useState(false);
-  // Observaciones para el repartidor de Multienvíos (las pide su formulario de entrega)
+  // Observaciones para el repartidor de la transportadora (las pide su formulario de entrega)
   const [observaciones, setObservaciones] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [ubicando, setUbicando] = useState(false);
@@ -222,7 +222,7 @@ export function FormCheckout({
     }
     if (!metodo) return 'Elegí cómo querés recibirlo';
     if (enSucursal) {
-      if (!sucursal) return 'Elegí la sucursal de Multienvíos donde vas a retirar';
+      if (!sucursal) return 'Elegí la sucursal de la transportadora donde vas a retirar';
     } else if (!enMano && (!dir.ciudad.trim() || !dir.calle.trim())) return 'Completá ciudad y dirección';
     if (local && !coords) return 'Marcá tu ubicación en el mapa';
     if (multi) {
@@ -396,8 +396,8 @@ export function FormCheckout({
                 {!coords
                   ? `Marcá tu ubicación en el mapa de arriba: si estás a ${cerca?.km_max ?? 40} km o menos ${vendedores > 1 ? 'de los vendedores' : 'del vendedor'} también podés elegir Moto Bolt, Uber Envíos o entrega en mano.`
                   : cerca?.vendedores_lejos
-                    ? `Estás a más de ${cerca.km_max} km ${vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}: te lo mandamos por Multienvíos.`
-                    : `${vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su ubicación: por ahora va por Multienvíos.`}
+                    ? `Estás a más de ${cerca.km_max} km ${vendedores > 1 ? 'de algún vendedor' : 'del vendedor'}: te lo mandamos por transportadora.`
+                    : `${vendedores > 1 ? 'Algún vendedor' : 'El vendedor'} todavía no marcó su ubicación: por ahora va por transportadora.`}
               </p>
             )}
             {disponibles.map((t) => {
@@ -417,11 +417,6 @@ export function FormCheckout({
                   <span className="flex-1">
                     <span className="block font-bold">
                       {t.nombre}
-                      {t.aliado === 'multienvios' && (
-                        <span className="ml-1.5 whitespace-nowrap rounded-full bg-lila px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">
-                          Aliado
-                        </span>
-                      )}
                     </span>
                     <span className="block text-[12px] text-carbon-500">{t.descripcion}</span>
                   </span>
@@ -433,7 +428,7 @@ export function FormCheckout({
             })}
             {enSucursal && (
               <div className="rounded-2xl bg-fondo p-3">
-                <Campo label="Sucursal de Multienvíos donde retirás">
+                <Campo label="Sucursal de la transportadora donde retirás">
                   <select className="campo" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)}>
                     <option value="">Elegí una sucursal…</option>
                     {gruposSucursales.map(([depto, lista]) => (
@@ -454,10 +449,7 @@ export function FormCheckout({
                   </p>
                 )}
                 <p className="mt-2 text-[12px] text-carbon-500">
-                  Te avisamos por WhatsApp cuando llegue para que lo retires.{' '}
-                  <a href={MULTIENVIOS.sucursalesUrl} target="_blank" rel="noreferrer" className="underline">
-                    Ver sucursales en el mapa
-                  </a>
+                  Te avisamos por WhatsApp cuando llegue para que lo retires.
                 </p>
               </div>
             )}
@@ -522,7 +514,7 @@ export function FormCheckout({
               <h2 className="flex items-center gap-2 font-extrabold text-tinta">
                 <IdCard className="h-4 w-4" /> ¿Quién {enSucursal ? 'retira' : 'recibe'} el paquete?
               </h2>
-              <p className="text-[12px] text-carbon-500">Multienvíos necesita estos datos para despachar y entregar tu compra.</p>
+              <p className="text-[12px] text-carbon-500">La transportadora necesita estos datos para despachar y entregar tu compra.</p>
               <label className="flex items-center gap-2 text-sm font-semibold">
                 <input type="checkbox" checked={reciboYo} onChange={(e) => setReciboYo(e.target.checked)} className="h-4 w-4 accent-violeta" />
                 {enSucursal ? 'Lo retiro yo' : 'Lo recibo yo'}

@@ -104,12 +104,12 @@ export const MENU_ADMIN: Grupo[] = [
         ],
       },
       {
-        label: 'Multienvíos',
+        label: 'Transportadora',
         href: '/admin/envios/conciliacion',
         subs: [
           { href: '/admin/envios/conciliacion', label: 'Conciliación' },
           { href: '/admin/envios/reportes', label: 'Reportes' },
-          { href: '/transportadora', label: 'Panel Multienvíos', externo: true },
+          { href: '/transportadora', label: 'Panel de transportadora', externo: true },
         ],
       },
       {

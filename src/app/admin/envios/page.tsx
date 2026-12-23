@@ -1,6 +1,6 @@
+import Link from 'next/link';
 import { requerirAdmin } from '@/lib/sesion';
 import { gs } from '@/lib/format';
-import { MULTIENVIOS } from '@/lib/multienvios';
 import { guardarTarifa } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -33,10 +33,10 @@ export default async function EnviosAdmin() {
           no cambian. Moto Bolt y Uber Envíos no tienen precio fijo: el comprador le paga al motorista.
         </p>
         <p className="mt-1">
-          Multienvíos: {count ?? 0} sucursales activas para retiro.{' '}
-          <a href={MULTIENVIOS.sucursalesUrl} target="_blank" rel="noreferrer" className="font-bold text-violeta underline">
-            Ver sus sucursales
-          </a>
+          Transportadora: {count ?? 0} sucursales activas para retiro.{' '}
+          <Link href="/admin/envios/sucursales" className="font-bold text-violeta underline">
+            Ver las sucursales
+          </Link>
           . Tarifa acordada: hasta 5 kg por paquete; si el vendedor declara más, el envío queda &quot;a cotizar&quot; (se cambia en Horarios y feriados).
         </p>
       </div>
@@ -48,9 +48,6 @@ export default async function EnviosAdmin() {
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-extrabold text-tinta">
                 {t.nombre}
-                {t.aliado === 'multienvios' && (
-                  <span className="ml-2 rounded-full bg-lila px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase text-violeta">Aliado</span>
-                )}
               </h3>
               <span className="text-[12px] text-carbon-500">
                 {t.precio_variable ? 'Según distancia' : gs(t.precio_gs)} · {t.activo ? 'visible' : 'apagada'}

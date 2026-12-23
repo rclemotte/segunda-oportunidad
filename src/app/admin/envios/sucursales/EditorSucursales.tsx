@@ -97,7 +97,7 @@ export function EditorSucursales({ sucursales }: { sucursales: SucursalAdmin[] }
               }}
             />
             <p className="text-[12px] text-carbon-500">
-              {sel.lat != null ? `Punto: ${Number(sel.lat).toFixed(5)}, ${Number(sel.lng).toFixed(5)}` : 'Todavía sin ubicar.'} Dirección según Multienvíos: {sel.direccion || '—'}
+              {sel.lat != null ? `Punto: ${Number(sel.lat).toFixed(5)}, ${Number(sel.lng).toFixed(5)}` : 'Todavía sin ubicar.'} Dirección según la transportadora: {sel.direccion || '—'}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <label>

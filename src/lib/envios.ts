@@ -246,6 +246,6 @@ export const COSTO_A_CARGO: Record<string, string> = {
 };
 
 export function nombreActor(rol: string) {
-  if (rol.startsWith('transportadora')) return 'Multienvíos';
+  if (rol.startsWith('transportadora')) return 'Transportadora';
   return { admin: 'Pasamanos', logistica: 'Logística Pasamanos', vendedor: 'Vendedor', comprador: 'Comprador', sistema: 'Sistema' }[rol] ?? rol;
 }

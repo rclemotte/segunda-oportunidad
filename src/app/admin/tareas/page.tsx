@@ -115,7 +115,7 @@ export default async function TareasAdmin() {
         ))}
       </Bloque>
 
-      <Bloque titulo="Retiros atrasados" n={t.atrasados.length} vacio="Multienvíos está al día con los retiros.">
+      <Bloque titulo="Retiros atrasados" n={t.atrasados.length} vacio="La transportadora está al día con los retiros.">
         {t.atrasados.map((a) => (
           <p key={a.id}>
             <b>{a.codigo}</b> · compra #{a.compra_numero} · tenía retiro el {diaCorto(a.retiro_para)} · {ESTADOS_ENVIO[a.estado]?.nombre}

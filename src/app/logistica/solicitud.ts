@@ -3,9 +3,9 @@ import { esRetiroEnSucursal } from '@/lib/multienvios';
 import type { PedidoLogistica } from './tipos';
 
 /**
- * Solicitudes a Multienvíos armadas con los mismos campos y en el mismo orden que sus formularios
+ * Solicitudes a la transportadora armadas con los mismos campos y en el mismo orden que sus formularios
  * en línea ("Pasamos a buscar tu encomienda" y "Te llevamos tu paquete hasta tu puerta").
- * Multienvíos pide expresamente no escribir el número de cédula en la solicitud: no se incluye.
+ * La transportadora pide expresamente no escribir el número de cédula en la solicitud: no se incluye.
  */
 export type CampoSolicitud = {
   etiqueta: string;
@@ -26,7 +26,7 @@ export function mapaComprador(d: PedidoLogistica['direccion']) {
   return d.ubicacion && /^https?:\/\//i.test(d.ubicacion) ? d.ubicacion : '';
 }
 
-/** Retiro a domicilio: lo que Multienvíos pide para buscar el paquete en la casa del vendedor. */
+/** Retiro a domicilio: lo que la transportadora pide para buscar el paquete en la casa del vendedor. */
 export function solicitudRetiro(p: PedidoLogistica): CampoSolicitud[] {
   const d = p.direccion ?? {};
   const enSucursal = esRetiroEnSucursal(p.metodo_envio);
@@ -54,7 +54,7 @@ export function solicitudRetiro(p: PedidoLogistica): CampoSolicitud[] {
 }
 
 /**
- * Entrega a domicilio: lo que Multienvíos pide para llevar el paquete a la casa del comprador.
+ * Entrega a domicilio: lo que la transportadora pide para llevar el paquete a la casa del comprador.
  * En el paso 3 la guía todavía no existe: se pasa la que Logística va escribiendo y no se marca como faltante.
  */
 export function solicitudEntrega(p: PedidoLogistica, guiaEnCurso?: string): CampoSolicitud[] {
@@ -65,7 +65,7 @@ export function solicitudEntrega(p: PedidoLogistica, guiaEnCurso?: string): Camp
       etiqueta: 'Número de guía',
       valor: (generando ? guiaEnCurso : p.guia ?? '').trim(),
       obligatorio: !generando,
-      pendiente: generando ? 'Se completa cuando escribas abajo la guía que te da Multienvíos' : undefined,
+      pendiente: generando ? 'Se completa cuando escribas abajo la guía que te da la transportadora' : undefined,
     },
     { etiqueta: 'Nombre de quien recibe', valor: (d.recibe_nombre || p.comprador_nombre || '').trim(), obligatorio: true },
     { etiqueta: 'Teléfono (WhatsApp)', valor: (d.recibe_telefono || p.comprador_telefono || '').trim(), obligatorio: true },

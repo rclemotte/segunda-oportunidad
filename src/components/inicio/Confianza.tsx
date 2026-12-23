@@ -3,7 +3,7 @@ import { ChevronRight, MessageCircleHeart, Percent, Recycle, ShieldCheck, Truck,
 
 const TARJETAS = [
   { i: ShieldCheck, t: 'Compra protegida', d: 'Tu dinero está seguro. El vendedor cobra cuando recibís la prenda.', href: '/como-funciona' },
-  { i: Truck, t: 'Envíos nacionales', d: 'Moto Bolt, Uber Envíos o Multienvíos a todo el país.', href: '/como-funciona' },
+  { i: Truck, t: 'Envíos nacionales', d: 'Moto Bolt, Uber Envíos o transportadora a todo el país.', href: '/como-funciona' },
   { i: Percent, t: 'Ahorrá más', d: 'Outlet, liquidaciones y descuentos por combo.', href: '/buscar?categoria=ofertas' },
   { i: Recycle, t: 'Moda sustentable', d: 'Dale una segunda vida a la ropa.', href: '/como-funciona' },
 ];

@@ -112,7 +112,7 @@ export default async function Costos() {
           </table>
         </div>
         <p className="text-[12px] text-carbon-500">
-          Ejemplo de la spec: costo Gs. 35.000, cobrado Gs. 40.000 con tarjeta → diferencia Gs. 5.000 − cobro 4% Gs. 1.600 − IVA Gs. 455 = Gs. 2.945. El precio de Multienvíos
+          Ejemplo de la spec: costo Gs. 35.000, cobrado Gs. 40.000 con tarjeta → diferencia Gs. 5.000 − cobro 4% Gs. 1.600 − IVA Gs. 455 = Gs. 2.945. El precio de la transportadora
           está pendiente de negociación: esta tabla no cambia ningún precio.
         </p>
       </section>
