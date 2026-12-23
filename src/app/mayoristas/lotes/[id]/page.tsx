@@ -22,6 +22,10 @@ export default async function LoteComprador({ params }: { params: { id: string }
     );
   }
   const l = data as LotePublico;
+  // Retiro en sucursal: solo si está prendido en Admin → Envíos (salvo que sea la única forma del lote)
+  const { data: conSucursal, error: errorTarifa } = await supabase.from('tarifas_envio').select('codigo').eq('codigo', 'multienvios_sucursal').eq('activo', true).maybeSingle();
+  const sinSucursal = l.logistica.filter((x) => x !== 'multienvios_sucursal');
+  if (!conSucursal && !errorTarifa && sinSucursal.length) l.logistica = sinSucursal;
   const vendido = Math.round(((l.cantidad_total - l.disponibles) * 100) / Math.max(l.cantidad_total, 1));
 
   return (
