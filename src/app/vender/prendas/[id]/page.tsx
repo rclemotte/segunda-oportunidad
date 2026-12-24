@@ -4,7 +4,7 @@ import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { FormPrenda } from '../../publicar/FormPrenda';
-import { BotonRepublicar } from '../AccionesPrenda';
+import { BotonRepublicar } from '../BotonRepublicar';
 import { horasParaRepublicar, textoVencimiento } from '@/lib/publicacion';
 
 export const dynamic = 'force-dynamic';

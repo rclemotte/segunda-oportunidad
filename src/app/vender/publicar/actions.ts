@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
 import { DETALLES_PRENDA, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, tiposPara } from '@/lib/catalogo';
+import { HORAS_ENTRE_REPUBLICAR } from '@/lib/publicacion';
 
 export type DatosPrenda = {
   id?: string;
@@ -200,6 +201,53 @@ export async function republicarPrenda(id: string) {
   revalidatePath('/vender');
   revalidatePath('/');
   return { error: error?.message };
+}
+
+/**
+ * Aplica un cambio a varias publicaciones propias. Va de a tandas; si la base rechaza una tanda
+ * (una sola prenda alcanza para eso), se prueba de a una para que las demás igual se guarden.
+ */
+async function cambiarVarias(ids: string[], cambios: () => Record<string, string>, antesDe?: string): Promise<{ hechas: number; error?: string }> {
+  const supabase = crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { hechas: 0, error: 'Tu sesión expiró.' };
+  const unicos = Array.from(new Set(ids)).slice(0, 1000);
+  const aplicar = (grupo: string[]) => {
+    let q = supabase.from('prendas').update(cambios()).in('id', grupo).eq('vendedor_id', user.id).eq('estado', 'activa');
+    if (antesDe) q = q.lte('publicada_en', antesDe).gt('stock', 0);
+    return q.select('id');
+  };
+  let hechas = 0;
+  let error: string | undefined;
+  for (let i = 0; i < unicos.length; i += 50) {
+    const grupo = unicos.slice(i, i + 50);
+    const r = await aplicar(grupo);
+    if (!r.error) {
+      hechas += r.data.length;
+      continue;
+    }
+    for (const uno of await Promise.all(grupo.map((id) => aplicar([id])))) {
+      if (uno.error) error = uno.error.message;
+      else hechas += uno.data.length;
+    }
+  }
+  revalidatePath('/vender/prendas');
+  revalidatePath('/vender');
+  revalidatePath('/');
+  return { hechas, error };
+}
+
+/** Republicar varias: solo las activas (también vencidas) que no se republicaron en las últimas 24 h (0081) */
+export async function republicarPrendas(ids: string[]) {
+  const limite = new Date(Date.now() - HORAS_ENTRE_REPUBLICAR * 3600000).toISOString();
+  return cambiarVarias(ids, () => ({ publicada_en: new Date().toISOString() }), limite);
+}
+
+/** Pausar varias publicaciones activas */
+export async function pausarPrendas(ids: string[]) {
+  return cambiarVarias(ids, () => ({ estado: 'pausada' }));
 }
 
 /** Ajuste rápido de stock desde el inventario */
