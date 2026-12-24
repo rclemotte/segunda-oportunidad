@@ -70,7 +70,7 @@ export function Herramientas({ insignias }: { insignias: Insignias }) {
   );
 }
 
-function Marca({ insignia }: { insignia?: Insignia }) {
+export function Marca({ insignia }: { insignia?: Insignia }) {
   if (!insignia) return null;
   const alerta = insignia.tipo === 'alerta';
   return (

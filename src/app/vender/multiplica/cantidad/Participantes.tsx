@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
-import { participarMultiplica } from '../actions';
+import { participarMultiplica } from '../../actions';
 
 type Item = { id: string; titulo: string; talle: string; precio: number; foto: string; participa: boolean; conDescuento: boolean };
 
@@ -26,7 +26,7 @@ export function Participantes({ prendas, acumula }: { prendas: Item[]; acumula: 
     });
 
   return (
-    <section className="tarjeta p-5">
+    <section className="tarjeta p-4 md:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-extrabold text-tinta">Prendas que participan</h2>
         <span className="text-[13px] font-bold text-carbon-500">
@@ -34,10 +34,10 @@ export function Participantes({ prendas, acumula }: { prendas: Item[]; acumula: 
         </span>
       </div>
       <div className="mt-2 flex gap-2">
-        <button type="button" className="btn-secundario h-9 flex-1 text-[13px]" disabled={pendiente} onClick={() => cambiar(prendas.map((p) => p.id), true)}>
+        <button type="button" className="btn-secundario h-11 flex-1 text-[13px]" disabled={pendiente} onClick={() => cambiar(prendas.map((p) => p.id), true)}>
           Todas
         </button>
-        <button type="button" className="btn-secundario h-9 flex-1 text-[13px]" disabled={pendiente} onClick={() => cambiar(prendas.map((p) => p.id), false)}>
+        <button type="button" className="btn-secundario h-11 flex-1 text-[13px]" disabled={pendiente} onClick={() => cambiar(prendas.map((p) => p.id), false)}>
           Ninguna
         </button>
       </div>
