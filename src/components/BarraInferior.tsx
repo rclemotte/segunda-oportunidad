@@ -15,15 +15,19 @@ const ITEMS = [
 /**
  * Menú inferior del celular (rediseño 2.0 de Ángel): fondo en degradado púrpura profundo, íconos y textos blancos,
  * bordes redondeados arriba, fijo abajo y el botón Vender lima más grande en el centro.
- * El `main` del layout deja lugar abajo (pb-28) para que nunca tape contenido.
+ * El `main` del layout y el pie dejan lugar abajo (con el área segura del celular) para que nunca tape contenido.
  */
 export function BarraInferior() {
   const ruta = usePathname();
   if (ruta.startsWith('/admin') || ruta.startsWith('/logistica') || ruta.startsWith('/transportadora') || ruta.startsWith('/checkout')) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden" aria-label="Menú principal">
-      <div className="mx-auto flex max-w-lg items-end justify-between rounded-t-[26px] bg-degrade-barra px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-6px_24px_rgba(51,7,106,0.28)]">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 rounded-t-[26px] bg-degrade-barra shadow-[0_-6px_24px_rgba(51,7,106,0.28)] md:hidden"
+      aria-label="Menú principal"
+    >
+      {/* El fondo ocupa todo el ancho; los accesos no se separan de más en pantallas anchas */}
+      <div className="mx-auto flex max-w-lg items-end justify-between pl-[max(env(safe-area-inset-left),8px)] pr-[max(env(safe-area-inset-right),8px)] pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
         {ITEMS.map(({ href, label, icono: Icono, central }) => {
           const activo = href === '/' ? ruta === '/' : ruta.startsWith(href);
           if (central) {

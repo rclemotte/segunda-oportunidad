@@ -6,6 +6,7 @@ import { requerirSesion } from '@/lib/sesion';
 import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
+import { faltantesTienda } from '@/lib/panelVendedor';
 import { FormTienda } from './FormTienda';
 import { FotosTienda } from './FotosTienda';
 
@@ -16,13 +17,28 @@ export default async function MiTienda() {
   const { supabase, user } = await requerirSesion('/vender/tienda');
   const { data: v } = await supabase.from('vendedores').select('*').eq('perfil_id', user.id).maybeSingle();
   if (!v) redirect('/vender');
-  const { plan } = await planDelVendedor(supabase, v);
+  const [{ plan }, { data: retiro }] = await Promise.all([
+    planDelVendedor(supabase, v),
+    supabase.from('vendedores_privado').select('*').eq('perfil_id', user.id).maybeSingle(),
+  ]);
+  const faltan = faltantesTienda(v, retiro, plan.muestra_tienda);
   const h = headers();
   const base = (process.env.NEXT_PUBLIC_SITE_URL || `https://${h.get('x-forwarded-host') ?? h.get('host') ?? 'pasamanos.com.py'}`).replace(/\/$/, '');
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
       <Titulo titulo="Mi tienda online" subtitulo={v.alias} volver="/vender" />
+      {faltan.length > 0 && (
+        <div className="mb-4">
+          <Aviso tipo="alerta" titulo="Te falta completar">
+            <ul className="space-y-1">
+              {faltan.map((f) => (
+                <li key={f.texto}><Link href={f.href} className="underline">{f.texto.charAt(0).toUpperCase() + f.texto.slice(1)}</Link></li>
+              ))}
+            </ul>
+          </Aviso>
+        </div>
+      )}
       <div className="mb-4">
         {plan.muestra_tienda ? (
           <Aviso tipo="ok">

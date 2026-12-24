@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Lock, Search, Users } from 'lucide-react';
+import { ChevronRight, Lock, MessageCircle, Search, Users } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { planDelVendedor } from '@/lib/planes';
 import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { mensajesDeClientes } from '@/lib/panelVendedor';
 import { FormCliente } from './FormCliente';
 
 export const dynamic = 'force-dynamic';
@@ -26,11 +27,12 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
   const { supabase, user } = await requerirSesion('/vender/clientes');
   const { data: vendedor } = await supabase.from('vendedores').select('plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
   if (!vendedor) redirect('/vender');
-  const { plan } = await planDelVendedor(supabase, vendedor);
+  const [{ plan }, mensajes] = await Promise.all([planDelVendedor(supabase, vendedor), mensajesDeClientes(supabase)]);
   if (!plan.punto_venta) {
     return (
       <div className="contenedor max-w-3xl pt-4 md:pt-8">
         <Titulo titulo="Clientes" volver="/vender" />
+        <MensajesSinLeer n={mensajes} />
         <Vacio
           icono={Lock}
           titulo="Tus clientes, en el plan Profesional"
@@ -72,6 +74,7 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
   return (
     <div className="contenedor max-w-4xl pt-4 md:pt-8">
       <Titulo titulo="Clientes" subtitulo="Quienes te compran en el local, Instagram o WhatsApp" volver="/vender" />
+      <MensajesSinLeer n={mensajes} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi titulo="Clientes" valor={String(todos.length)} />
@@ -135,5 +138,17 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
         </div>
       )}
     </div>
+  );
+}
+
+/** Lo que cuenta la insignia de Clientes en el panel: mensajes sin leer de compradores */
+function MensajesSinLeer({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <Link href="/mensajes?ver=ventas" className="tarjeta mb-4 flex items-center gap-3 p-3.5 text-sm font-bold text-violeta">
+      <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{n === 1 ? 'Tenés 1 mensaje sin leer de un comprador' : `Tenés ${n} mensajes sin leer de compradores`}</span>
+      <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />
+    </Link>
   );
 }

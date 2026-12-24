@@ -33,6 +33,8 @@ const config: Config = {
         ok: { DEFAULT: '#1F8A4C', bg: '#E5F6EC' },
         alerta: { DEFAULT: '#A65F00', bg: '#FFF3DC' },
         error: { DEFAULT: '#C2302B', bg: '#FDECEB' },
+        // Insignias de notificación: rojo = tareas pendientes, naranja = alertas. No usar para otra cosa.
+        insignia: { DEFAULT: '#E3242B', alerta: '#D95B00' },
       },
       fontFamily: {
         sans: ['Manrope', 'system-ui', 'sans-serif'],

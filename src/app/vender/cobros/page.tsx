@@ -3,6 +3,7 @@ import { Wallet } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fecha, gs } from '@/lib/format';
 import { ESTADOS_LIQ, type VentaLiq } from '@/lib/liquidacion';
+import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
@@ -19,9 +20,11 @@ const PASOS = [
 
 export default async function MisCobros() {
   const { supabase, user } = await requerirSesion('/vender/cobros');
-  const [{ data }, { data: liqs }] = await Promise.all([
+  const [{ data }, { data: liqs }, { data: vendedor }, { data: cuenta }] = await Promise.all([
     supabase.rpc('liq_ventas', { p_vendedor: null, p_dias: 90 }),
     supabase.from('liquidaciones').select('id, monto_gs, referencia, creado_en').eq('vendedor_id', user.id).order('creado_en', { ascending: false }).limit(20),
+    supabase.from('vendedores').select('estado_kyc').eq('perfil_id', user.id).maybeSingle(),
+    supabase.from('cuentas_cobro').select('vendedor_id').eq('vendedor_id', user.id).maybeSingle(),
   ]);
   const ventas = (data ?? []) as VentaLiq[];
   const suma = (e: string) => ventas.filter((v) => v.estado === e).reduce((s, v) => s + v.monto, 0);
@@ -29,6 +32,12 @@ export default async function MisCobros() {
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
       <Titulo titulo="Mis cobros" subtitulo="En qué paso está la plata de cada venta" volver="/vender" />
+      {vendedor && (vendedor.estado_kyc === 'rechazado' || !cuenta) && (
+        <Aviso tipo="alerta">
+          {cuenta ? 'No pudimos verificar tus datos y sin eso no podemos transferirte.' : 'Todavía no cargaste la cuenta donde querés cobrar.'}{' '}
+          <Link href="/vender/datos" className="font-bold underline">Actualizar mis datos</Link>
+        </Aviso>
+      )}
 
       <section className="tarjeta mt-4 p-4 text-sm">
         <ol className="grid gap-3 sm:grid-cols-4">

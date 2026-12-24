@@ -38,20 +38,20 @@ export function Encabezado({
 
   return (
     <header className="sticky top-0 z-30 border-b border-violeta-100 bg-white/90 backdrop-blur">
-      <div className="contenedor flex h-16 items-center gap-4">
-        <Link href="/" aria-label="Inicio">
-          <Logo />
+      <div className="contenedor flex h-16 items-center gap-2 md:gap-4">
+        <Link href="/" aria-label="Inicio" className="min-w-0 shrink md:shrink-0">
+          <Logo className="max-w-full object-contain object-left" />
         </Link>
 
         {/* En las páginas de compra estos links van en la fila de categorías */}
-        <nav className="ml-4 hidden items-center gap-6 text-sm font-semibold text-carbon md:flex">
+        <nav className="sin-scroll ml-2 hidden min-w-0 items-center overflow-x-auto gap-4 whitespace-nowrap text-sm font-semibold text-carbon md:flex lg:ml-4 lg:gap-6">
           {!conCategorias && <Links />}
           {esLogistica && <Link href="/logistica" className="text-violeta">Logística</Link>}
           {esTransportadora && <Link href="/transportadora" className="text-violeta">Envíos</Link>}
           {esAdmin && <Link href="/admin" className="text-violeta">Admin</Link>}
         </nav>
 
-        <form onSubmit={buscar} className="ml-auto hidden max-w-md flex-1 md:block">
+        <form onSubmit={buscar} className="ml-auto hidden min-w-[130px] max-w-md flex-1 md:block">
           <label className="relative block">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-carbon-300" />
             <input
@@ -63,25 +63,25 @@ export function Encabezado({
           </label>
         </form>
 
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <div className="ml-auto flex shrink-0 items-center min-[380px]:gap-1 md:ml-0">
           {logueado && (
-            <Link href="/mensajes" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda" aria-label="Mensajes">
+            <Link href="/mensajes" className="relative grid h-10 w-9 place-items-center rounded-full hover:bg-lavanda min-[360px]:w-10" aria-label="Mensajes">
               <MessageCircle className="h-[22px] w-[22px] text-violeta" />
-              {mensajes > 0 && <Punto n={mensajes} />}
+              {mensajes > 0 && <Punto n={mensajes} aviso />}
             </Link>
           )}
           {logueado && (
-            <Link href="/cuenta/avisos" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda" aria-label="Avisos">
+            <Link href="/cuenta/avisos" className="relative grid h-10 w-9 place-items-center rounded-full hover:bg-lavanda min-[360px]:w-10" aria-label="Avisos">
               <Bell className="h-[22px] w-[22px] text-violeta" />
-              {avisos > 0 && <Punto n={avisos} />}
+              {avisos > 0 && <Punto n={avisos} aviso />}
             </Link>
           )}
-          <Link href="/favoritos" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda lg:w-9" aria-label="Favoritos">
+          <Link href="/favoritos" className="relative grid h-10 w-9 place-items-center rounded-full hover:bg-lavanda min-[360px]:w-10 lg:w-9" aria-label="Favoritos">
             <Heart className="h-[22px] w-[22px] text-violeta" />
             {favoritos.length > 0 && <Punto n={favoritos.length} />}
           </Link>
           <Link href="/favoritos" className="mr-2 hidden text-[13px] font-semibold text-carbon hover:text-violeta lg:block">Favoritos</Link>
-          <Link href="/carrito" className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-lavanda lg:w-9" aria-label="Carrito">
+          <Link href="/carrito" className="relative grid h-10 w-9 place-items-center rounded-full hover:bg-lavanda min-[360px]:w-10 lg:w-9" aria-label="Carrito">
             <ShoppingBag className="h-[22px] w-[22px] text-violeta" />
             {carrito.length > 0 && <Punto n={carrito.length} />}
           </Link>
@@ -110,8 +110,8 @@ export function Encabezado({
         </form>
       )}
       {conCategorias && (
-        <nav className="contenedor hidden h-11 items-center gap-6 text-[13.5px] font-semibold text-carbon md:flex">
-          <Link href="/buscar" className="-ml-3 flex items-center gap-2 rounded-xl bg-violeta-50 px-3 py-1.5 font-bold text-tinta hover:bg-lila">
+        <nav className="sin-scroll contenedor hidden h-11 items-center gap-5 overflow-x-auto whitespace-nowrap text-[13.5px] font-semibold text-carbon md:flex lg:gap-6">
+          <Link href="/buscar" className="flex shrink-0 items-center gap-2 rounded-xl bg-violeta-50 px-3 py-1.5 font-bold text-tinta hover:bg-lila">
             <LayoutGrid className="h-4 w-4 text-violeta" /> Categorías
           </Link>
           {CATEGORIAS.map((c) => (
@@ -120,7 +120,7 @@ export function Encabezado({
             </Link>
           ))}
           <Link href="/buscar?origen=outlet" className="hover:text-violeta">Outlet</Link>
-          <span className="ml-auto flex items-center gap-6 border-l border-violeta-100 pl-6">
+          <span className="ml-auto flex items-center gap-5 border-l lg:gap-6 border-violeta-100 pl-6">
             <Links />
           </span>
         </nav>
@@ -141,10 +141,11 @@ function Links() {
   );
 }
 
-function Punto({ n }: { n: number }) {
+/** Contador sobre un ícono: rojo = novedades sin leer (avisos, mensajes); violeta = lo que la persona guardó. */
+function Punto({ n, aviso = false }: { n: number; aviso?: boolean }) {
   return (
-    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-lima px-1 text-[11px] font-extrabold text-tinta ring-2 ring-white">
-      {n}
+    <span className={`absolute right-0 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-extrabold text-white ring-2 ring-white ${aviso ? 'bg-insignia' : 'bg-violeta'}`}>
+      {n > 99 ? '99+' : n}
     </span>
   );
 }
