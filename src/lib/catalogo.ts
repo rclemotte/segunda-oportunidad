@@ -162,8 +162,10 @@ export function nombreEstadoPrenda(valor: string) {
   return ESTADOS_PRENDA.find((e) => e.valor === valor)?.nombre ?? valor;
 }
 
-/** Letras y, para camisas y pantalones que vienen por número, del 36 al 48 */
-export const TALLES_ROPA = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '36', '38', '40', '42', '44', '46', '48', 'Único'];
+export const TALLES_LETRA = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
+/** Jeans, pantalones y camisas por número: del 24 al 34 de a uno (cintura en pulgadas) y del 36 al 56 de a dos */
+export const TALLES_NUMERO = [...Array.from({ length: 11 }, (_, i) => String(24 + i)), ...Array.from({ length: 11 }, (_, i) => String(36 + i * 2))];
+export const TALLES_ROPA = [...TALLES_LETRA, ...TALLES_NUMERO, 'Único'];
 /**
  * Calzados: el vendedor elige la numeración que trae la etiqueta. Se guarda con el
  * prefijo del sistema, ej. "US 8.5", "EUR 42", "BR 40", "CM 26.5".
