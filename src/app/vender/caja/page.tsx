@@ -15,6 +15,7 @@ export const metadata = { title: 'Caja' };
 
 type Venta = { id: string; numero: number; total_gs: number; medio_pago: string; creado_en: string };
 type Cobro = { id: string; venta_id: string; monto_gs: number; medio_pago: string; es_entrega: boolean; creado_en: string; ventas_locales: { numero: number } | null };
+type Pago = { id: string; compra_id: string; monto_gs: number; creado_en: string; compras_mercaderia: { numero: number } | null };
 type Mov = { id: string; tipo: 'ingreso' | 'egreso'; monto_gs: number; concepto: string; creado_en: string };
 
 export default async function Caja() {
@@ -43,8 +44,9 @@ export default async function Caja() {
   let ventas: Venta[] = [];
   let cobros: Cobro[] = [];
   let movs: Mov[] = [];
+  let pagos: Pago[] = [];
   if (turno) {
-    const [{ data: e }, vs, cs, { data: ms }] = await Promise.all([
+    const [{ data: e }, vs, cs, { data: ms }, { data: ps }] = await Promise.all([
       supabase.rpc('efectivo_esperado', { p_turno: turno.id }),
       traerTodas<Venta>((a, b) =>
         supabase.from('ventas_locales').select('id, numero, total_gs, medio_pago, creado_en').eq('turno_id', turno.id).is('anulada_en', null).order('creado_en', { ascending: false }).order('id').range(a, b),
@@ -53,11 +55,14 @@ export default async function Caja() {
         supabase.from('venta_cobros').select('id, venta_id, monto_gs, medio_pago, es_entrega, creado_en, ventas_locales(numero)').eq('turno_id', turno.id).is('anulado_en', null).order('creado_en', { ascending: false }).order('id').range(a, b),
       ),
       supabase.from('caja_movimientos').select('id, tipo, monto_gs, concepto, creado_en').eq('turno_id', turno.id).order('creado_en', { ascending: false }).limit(200),
+      // Pagos a proveedores que salieron de esta caja (0106)
+      supabase.from('compras_mercaderia_pagos').select('id, compra_id, monto_gs, creado_en, compras_mercaderia(numero)').eq('turno_id', turno.id).is('anulado_en', null).limit(200),
     ]);
     esperado = Number(e ?? 0);
     ventas = vs;
     cobros = cs;
     movs = (ms ?? []) as Mov[];
+    pagos = (ps ?? []) as unknown as Pago[];
   }
 
   // Lo que entró, por medio de pago. Las ventas a crédito no suman acá: suma cada cobro.
@@ -84,6 +89,15 @@ export default async function Caja() {
       monto: c.monto_gs,
       en: c.creado_en,
       href: `/vender/caja/venta/${c.venta_id}`,
+    })),
+    ...pagos.map((p) => ({
+      id: p.id,
+      icono: ArrowUpRight,
+      texto: `Pago de compra #${p.compras_mercaderia?.numero ?? ''}`,
+      nota: 'Salida de efectivo',
+      monto: -p.monto_gs,
+      en: p.creado_en,
+      href: `/vender/compras/${p.compra_id}`,
     })),
     ...movs.map((m) => ({
       id: m.id,
