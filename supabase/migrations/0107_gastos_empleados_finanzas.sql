@@ -6,6 +6,7 @@
 -- * Gastos con categoría, vencimiento, comprobante, pagos parciales y repetición automática.
 -- * Empleados: sueldo, comisión por venta y día de pago. El sueldo de cada mes es un gasto que se
 --   arma solo (sueldo + comisiones + extras − descuentos); un adelanto es un pago parcial.
+-- * Los comprobantes van a un bucket privado que solo ve la tienda.
 -- * Finanzas: ventas − costo = utilidad bruta; − comisión de Pasamanos − gastos = utilidad neta.
 --   Cada gasto cuenta una vez, en su fecha. Pagarlo mueve la caja, no vuelve a restar de la ganancia.
 --   Comprar mercadería tampoco es un gasto: se descuenta como costo cuando se vende.
@@ -61,7 +62,7 @@ create table if not exists public.gastos_tienda (
   monto_gs bigint not null check (monto_gs >= 0),
   pagado_gs bigint not null default 0 check (pagado_gs >= 0 and pagado_gs <= monto_gs),
   vence_el date,
-  comprobante text,                          -- ruta en el bucket privado "comprobantes"
+  comprobante text,                          -- ruta en el bucket privado "gastos"
   nota text not null default '' check (char_length(nota) <= 300),
   recurrente_id uuid references public.gastos_recurrentes (id) on delete set null,
   empleado_id uuid references public.empleados_tienda (id) on delete set null,
@@ -100,6 +101,16 @@ begin
     execute format('grant select on public.%I to authenticated', t);
   end loop;
 end $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('gastos', 'gastos', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+on conflict (id) do nothing;
+drop policy if exists "gastos: subir en su carpeta" on storage.objects;
+create policy "gastos: subir en su carpeta" on storage.objects for insert to authenticated
+  with check (bucket_id = 'gastos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "gastos: ver lo propio" on storage.objects;
+create policy "gastos: ver lo propio" on storage.objects for select to authenticated
+  using (bucket_id = 'gastos' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- Día de pago dentro de un mes: el 31 cae en el último día de los meses cortos
 create or replace function public._dia_del_mes(p_mes date, p_dia int)
@@ -143,6 +154,8 @@ begin
   -- El que entró a mitad de mes cobra los días que trabajó, sobre 30
   v_base := case when date_trunc('month', e.ingreso)::date = v_mes and extract(day from e.ingreso) > 1
                  then round(e.sueldo_gs * (31 - least(extract(day from e.ingreso), 30)) / 30.0) else e.sueldo_gs end;
+  -- Si la tienda anuló el sueldo de este mes, no se vuelve a crear: solo las comisiones nuevas
+  if exists (select 1 from public.gastos_tienda where empleado_id = e.id and fecha = v_mes) then v_base := 0; end if;
   if v_base + v_com = 0 or v_mes < date_trunc('month', e.ingreso)::date then return null; end if;
   insert into public.gastos_tienda (vendedor_id, categoria, concepto, fecha, monto_gs, vence_el, empleado_id, sueldo)
   values (e.vendedor_id, 'sueldos', left('Sueldo de ' || trim(e.nombre), 80), v_mes, v_base + v_com, public._dia_del_mes(v_mes, e.dia_pago), e.id,

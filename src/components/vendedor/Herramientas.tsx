@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  BadgePercent, BarChart3, Boxes, Calculator, CalendarDays, ChevronDown, CircleDashed, Crown, Handshake, Megaphone, Package, PackageOpen, Rocket, Settings, Shirt,
-  ShoppingBasket, ShoppingCart, Sparkles, Store, TrendingUp, Truck, Users, Wallet, type LucideIcon,
+  BadgePercent, BarChart3, Boxes, Calculator, CalendarDays, ChevronDown, CircleDashed, Crown, Handshake, Megaphone, Package, PackageOpen, Receipt, Rocket, Settings, Shirt,
+  ShoppingBasket, ShoppingCart, Sparkles, Store, TrendingUp, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { Insignia, Insignias } from '@/lib/panelVendedor';
 
@@ -42,12 +42,15 @@ const DE_NEGOCIO: Herramienta[] = [
   { id: 'cobranzas', nombre: 'Cobranzas y cuotas', href: '/vender/cobranzas', icono: CalendarDays },
   deLista('clientes'),
   deLista('caja', { nombre: 'Caja' }),
-  deLista('finanzas'),
+  { id: 'gastos', nombre: 'Gastos', href: '/vender/gastos', icono: Receipt },
+  deLista('finanzas', { href: '/vender/finanzas' }),
   deLista('estadisticas'),
+  { id: 'empleados', nombre: 'Empleados y sueldos', href: '/vender/empleados', icono: UserCog },
   { id: 'promociones', nombre: 'Promociones', href: '/vender/multiplica', icono: BadgePercent },
   deLista('envios'),
   deLista('prendas'),
   deLista('pedidos'),
+  deLista('tienda'),
 ];
 const PROFESIONAL = [...DE_NEGOCIO, ...HERRAMIENTAS.filter((h) => !DE_NEGOCIO.some((n) => n.id === h.id))];
 

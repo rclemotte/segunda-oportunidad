@@ -9,6 +9,7 @@ import { cuandoVence, diaMes, hoyPy, nombreCanal, nombreMedio, textoRecordatorio
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { AccionesCobro, BotonAnularCobro } from '../../../cobranzas/AccionesCobro';
 import { BotonAnular } from '../../BotonAnular';
+import { QuienVendio } from './QuienVendio';
 import { BotonImprimir } from './BotonImprimir';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,7 @@ type Cobro = { id: string; monto_gs: number; medio_pago: string; es_entrega: boo
 
 export default async function VentaLocal({ params, searchParams }: { params: { id: string }; searchParams: { nueva?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/caja');
-  const [{ data }, { data: v }] = await Promise.all([
+  const [{ data }, { data: v }, { data: equipo }, { data: quien }] = await Promise.all([
     supabase
       .from('ventas_locales')
       .select('id, numero, subtotal_gs, descuento_gs, total_gs, medio_pago, canal, nota, anulada_en, creado_en, clientes(id, nombre, telefono), ventas_locales_items(id, titulo, talle, cantidad, precio_unit_gs)')
@@ -42,8 +43,12 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
       .eq('vendedor_id', user.id)
       .maybeSingle(),
     supabase.from('vendedores').select('alias, ciudad').eq('perfil_id', user.id).maybeSingle(),
+    // Aparte de la venta: sin la 0107 solo falta este dato
+    supabase.from('empleados_tienda').select('id, nombre, activo').eq('vendedor_id', user.id).order('nombre'),
+    supabase.from('ventas_locales').select('empleado_id').eq('id', params.id).maybeSingle(),
   ]);
   if (!data) notFound();
+  const empleados = (equipo ?? []).filter((e) => e.activo || e.id === quien?.empleado_id);
   const venta = data as unknown as Venta;
 
   let cuotas: Cuota[] = [];
@@ -78,6 +83,8 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
           </div>
         )}
       </div>
+
+      {!venta.anulada_en && empleados.length > 0 && <QuienVendio ventaId={venta.id} empleados={empleados} actual={quien?.empleado_id ?? null} />}
 
       <section className="tarjeta p-5 text-sm print:shadow-none">
         <div className="text-center">

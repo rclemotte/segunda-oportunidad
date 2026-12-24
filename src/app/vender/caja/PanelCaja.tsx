@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock, LockOpen } from 'lucide-react';
 import { fechaHora, gs, parseGs } from '@/lib/format';
@@ -41,6 +42,9 @@ export function PanelCaja({ turno, esperado, entro }: { turno: Turno; esperado: 
       </label>
       {modo !== 'abrir' && (
         <input className="campo text-[16px]" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={120} placeholder={modo === 'cerrar' ? 'Notas del cierre (opcional)' : 'Concepto (ej. bolsas, cambio)'} />
+      )}
+      {modo === 'egreso' && (
+        <p className="text-[12.5px] leading-snug text-carbon-500">¿Es un gasto del negocio? Cargalo en <Link href="/vender/gastos/nuevo" className="font-bold text-violeta underline">Gastos</Link>: sale de la caja y además se descuenta de tu ganancia.</p>
       )}
       {modo === 'cerrar' && monto !== '' && (
         <p className={`text-sm font-bold ${m - esperado === 0 ? 'text-ok' : 'text-alerta'}`}>

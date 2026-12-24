@@ -25,6 +25,7 @@ export async function registrarVenta(d: {
   canal: string;
   nota: string;
   credito?: Credito | null;
+  empleadoId?: string | null;
 }): Promise<{ id?: string; error?: string }> {
   const supabase = crearClienteServidor();
   const { data, error } = await supabase.rpc('registrar_venta_local', {
@@ -47,9 +48,18 @@ export async function registrarVenta(d: {
       p_entrega_medio: d.credito.entregaMedio,
     }),
   });
+  // La venta ya está hecha: si esto falla, se puede elegir después en su detalle
+  if (!error && d.empleadoId) await supabase.rpc('asignar_empleado_venta', { p_venta: data as string, p_empleado: d.empleadoId });
   refrescar();
   if (error) return { error: error.message };
   return { id: data as string };
+}
+
+/** Quién hizo la venta: suma o saca la comisión de su sueldo (0107) */
+export async function asignarEmpleado(ventaId: string, empleadoId: string | null) {
+  const { error } = await crearClienteServidor().rpc('asignar_empleado_venta', { p_venta: ventaId, p_empleado: empleadoId });
+  revalidatePath('/vender', 'layout');
+  return { error: error?.message };
 }
 
 export async function anularVenta(id: string) {

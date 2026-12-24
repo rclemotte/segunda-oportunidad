@@ -32,7 +32,7 @@ const FORMAS = [
 const MEDIOS_CONTADO = MEDIOS_PAGO.filter((m) => m.v !== 'tarjeta');
 const CUOTAS = [1, 2, 3, 6, 12];
 
-export function RegistrarVenta({ productos, clientes: clientesIniciales, clienteInicial }: { productos: ProductoPV[]; clientes: ClientePV[]; clienteInicial?: string }) {
+export function RegistrarVenta({ productos, clientes: clientesIniciales, clienteInicial, empleados }: { productos: ProductoPV[]; clientes: ClientePV[]; clienteInicial?: string; empleados: { id: string; nombre: string }[] }) {
   const router = useRouter();
   const [canal, setCanal] = useState('local');
   const [lineas, setLineas] = useState<Linea[]>([]);
@@ -48,6 +48,7 @@ export function RegistrarVenta({ productos, clientes: clientesIniciales, cliente
   const [entregaMedio, setEntregaMedio] = useState('efectivo');
   const [descuento, setDescuento] = useState(0);
   const [nota, setNota] = useState('');
+  const [empleadoId, setEmpleadoId] = useState('');
   const [error, setError] = useState('');
   const [pendiente, start] = useTransition();
 
@@ -88,6 +89,7 @@ export function RegistrarVenta({ productos, clientes: clientesIniciales, cliente
         descuentoGs: desc,
         canal,
         nota,
+        empleadoId: empleadoId || null,
         credito: forma === 'credito' ? { cuotas, primerVence: primera, frecuencia, entregaGs: entrega, entregaMedio } : null,
       });
       if (r.error || !r.id) return setError(r.error ?? 'No pudimos registrar la venta');
@@ -214,6 +216,13 @@ export function RegistrarVenta({ productos, clientes: clientesIniciales, cliente
               </div>
             )}
           </section>
+
+          {empleados.length > 0 && (
+            <section aria-labelledby="vendio">
+              <h2 id="vendio" className="text-[15px] font-extrabold text-tinta">¿Quién vendió?</h2>
+              <Chips etiqueta="Quién vendió" opciones={[{ v: '', label: 'Yo' }, ...empleados.map((e) => ({ v: e.id, label: e.nombre }))]} valor={empleadoId} elegir={setEmpleadoId} />
+            </section>
+          )}
 
           <details className="tarjeta group rounded-2xl">
             <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2 px-3.5 text-[14px] font-bold text-violeta [&::-webkit-details-marker]:hidden">
