@@ -7,6 +7,7 @@ import { CODIGOS_PLAN, ESTADOS_PEDIDO, nombreEnvio, type CodigoPlan } from '@/li
 import { cargarPlanes, planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { cargarInsignias, enumerar, ESTADOS_POR_COORDINAR, faltantesTienda, traerTodas, type VentaPanel } from '@/lib/panelVendedor';
+import type { ResumenClientes } from '@/lib/clientes';
 import { ultimoDia } from '@/lib/gastos';
 import { cargarPorPagar, cargarResumen, type Finanzas } from '@/lib/negocio';
 import { hoyPy } from '@/lib/ventaLocal';
@@ -124,15 +125,18 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
   });
 
   // Plan Profesional: el negocio completo, no solo lo de Pasamanos (0105)
-  const [resumen, { data: cajaAbierta }, porPagar, { data: finanzas }] = datosPlan.punto_venta
+  const [resumen, { data: cajaAbierta }, porPagar, { data: finanzas }, { data: crm }] = datosPlan.punto_venta
     ? await Promise.all([
         cargarResumen(supabase),
         supabase.from('caja_turnos').select('abierta_en').eq('vendedor_id', user.id).is('cerrada_en', null).maybeSingle(),
         cargarPorPagar(supabase),
         // Ganancia neta del mes, con gastos y sueldos (0107)
         supabase.rpc('finanzas_negocio', { p_desde: `${hoyPy().slice(0, 7)}-01`, p_hasta: ultimoDia(hoyPy().slice(0, 7)) }),
+        // Cumpleaños, fechas especiales e inactivos (0108)
+        supabase.rpc('resumen_clientes'),
       ])
-    : [null, { data: null }, null, { data: null }];
+    : [null, { data: null }, null, { data: null }, { data: null }];
+  const clientes = crm as ResumenClientes | null;
   const f = finanzas as Finanzas | null;
   const neta = f ? f.ventas - f.costo - f.comisiones - f.gastos : null;
   const cajaSinCerrar = !!cajaAbierta && ahora - new Date(cajaAbierta.abierta_en).getTime() > 24 * 3600_000;
@@ -142,6 +146,8 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     if (porPagar && porPagar.pagos_vencidos + porPagar.pagos_proximos) insignias.compras = { tipo: 'pendiente', n: porPagar.pagos_vencidos + porPagar.pagos_proximos };
     const gastosPorVencer = (porPagar?.gastos_vencidos ?? 0) + (porPagar?.gastos_proximos ?? 0);
     if (gastosPorVencer) insignias.gastos = { tipo: 'pendiente', n: gastosPorVencer };
+    // Se suman a los mensajes sin leer
+    if (clientes?.fechas_hoy) insignias.clientes = { tipo: 'pendiente', n: clientes.fechas_hoy + (insignias.clientes?.tipo === 'pendiente' ? insignias.clientes.n : 0) };
     if (cajaSinCerrar) insignias.caja = { tipo: 'alerta' };
   }
 
@@ -309,7 +315,7 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       {resumen && <ResumenNegocioPanel r={resumen} porPagar={porPagar} neta={neta} />}
       {resumen && <Herramientas insignias={insignias} negocio />}
-      {resumen && <AlertasNegocio r={resumen} porPagar={porPagar} cajaSinCerrar={cajaSinCerrar} />}
+      {resumen && <AlertasNegocio r={resumen} porPagar={porPagar} cajaSinCerrar={cajaSinCerrar} clientes={clientes} />}
 
       <Indicadores titulo={resumen ? 'En Pasamanos' : undefined} prendas={prendas} ventas={efectivas} comisionPct={comision} periodo={searchParams.periodo ?? '30'} ahora={ahora} visitas={visitas} />
 

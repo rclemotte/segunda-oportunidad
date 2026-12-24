@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight, MessageCircle } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
-import { fechaHora, gs } from '@/lib/format';
+import { diaDelAnio, type FechaEspecial } from '@/lib/clientes';
+import { fecha, fechaHora, gs } from '@/lib/format';
 import { agruparDeudas, type CuotaPendiente } from '@/lib/negocio';
 import { nombreMedio } from '@/lib/ventaLocal';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
-import { Kpi } from '@/components/ui/Kpi';
 import { Titulo } from '@/components/ui/Titulo';
-import { FormCliente } from '../FormCliente';
+import { BotonCliente } from '../FormCliente';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Cliente' };
@@ -45,35 +45,50 @@ export default async function FichaCliente({ params }: { params: { id: string } 
   const talles = Array.from(new Set(validas.flatMap((v) => v.ventas_locales_items.map((i) => i.talle)).filter(Boolean)));
   const w = linkWhatsapp(c.telefono, `Hola ${c.nombre.split(' ')[0]}!`);
 
-  return (
-    <div className="contenedor max-w-3xl pt-4 md:pt-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <Titulo titulo={c.nombre} subtitulo="Ficha del cliente" volver="/vender/clientes" />
-        {w && (
-          <a href={w} target="_blank" rel="noreferrer" className="btn-secundario h-10 px-4 text-sm">
-            <MessageCircle className="h-4 w-4" /> WhatsApp
-          </a>
-        )}
-      </div>
-      <div className="mb-5 grid grid-cols-3 gap-3">
-        <Kpi titulo="Compras" valor={String(validas.length)} />
-        <Kpi titulo="Total" valor={gs(total)} />
-        <Kpi titulo="Talles que compró" valor={talles.join(', ') || '—'} />
-      </div>
+  const completa = 'cumple' in c;
+  const fechas: FechaEspecial[] = completa ? [...(c.cumple ? [{ nombre: 'Cumpleaños', dia: c.cumple }] : []), ...c.fechas] : [];
+  const ficha: [string, string][] = [
+    ['Talles', [...(c.talles_ropa ?? []), ...(c.talles_calzado ?? []).map((t: string) => `calzado ${t}`)].join(', ')],
+    ['Compró en talle', talles.join(', ')],
+    ['Le gusta', (c.preferencias ?? []).join(', ')],
+    ...fechas.map((f): [string, string] => [f.nombre, diaDelAnio(f.dia)]),
+    ['Teléfono', [c.telefono, c.telefono2].filter(Boolean).join(' · ')],
+    ['Ciudad', c.ciudad],
+    ['CI o RUC', c.ci_ruc],
+    ['Email', c.email],
+    ['Promociones', completa && !c.acepta_promos ? 'No quiere recibir' : ''],
+  ];
+  const conDatos = ficha.filter(([, v]) => v);
 
+  return (
+    <div className="contenedor max-w-lg pt-4 md:pt-8">
+      <Titulo titulo={c.nombre} subtitulo={validas.length ? `Cliente desde el ${fecha(validas[validas.length - 1].creado_en)}` : 'Todavía no te compró'} volver="/vender/clientes" />
+      <dl className="tarjeta mb-3 grid grid-cols-[1fr_1.4fr_1.4fr] divide-x divide-violeta-100 p-3.5 text-center">
+        {[['Compras', String(validas.length)], ['Total', gs(total)], ['Última', validas.length ? fecha(validas[0].creado_en) : '—']].map(([t, v]) => (
+          <div key={t} className="min-w-0 px-1"><dt className="text-[11.5px] text-carbon-500">{t}</dt><dd className="whitespace-nowrap text-[clamp(12px,3.6vw,16px)] font-extrabold text-tinta">{v}</dd></div>
+        ))}
+      </dl>
       {debe > 0 && (
-        <Link href="/vender/cobranzas" className="tarjeta mb-5 flex min-h-[48px] items-center gap-3 px-4 py-3 text-[14px]">
+        <Link href="/vender/cobranzas" className="tarjeta mb-3 flex min-h-[48px] items-center gap-3 px-4 py-3 text-[14px]">
           <span className="flex-1">Te debe <b className="text-tinta">{gs(debe)}</b></span>
           <span className="font-bold text-violeta">Ver cuotas</span>
           <ChevronRight className="h-4 w-4 text-violeta" aria-hidden />
         </Link>
       )}
-      <Link href={`/vender/caja/nueva?cliente=${c.id}`} className="btn-primario mb-5 w-full">Registrar venta</Link>
-
-      <FormCliente
-        id={c.id}
-        inicial={{ nombre: c.nombre, telefono: c.telefono, ci_ruc: c.ci_ruc, email: c.email, ciudad: c.ciudad, notas: c.notas }}
-      />
+      <Link href={`/vender/caja/nueva?cliente=${c.id}`} className="btn w-full bg-lima text-violeta-800 hover:bg-lima-600">Registrar venta</Link>
+      <div className={`mt-2 grid gap-2 ${w ? 'grid-cols-2' : ''}`}>
+        <BotonCliente
+          id={c.id}
+          completa={completa}
+          inicial={{ nombre: c.nombre, telefono: c.telefono, ci_ruc: c.ci_ruc, email: c.email, ciudad: c.ciudad, notas: c.notas, telefono2: c.telefono2 ?? '', cumple: c.cumple ?? '', fechas: c.fechas ?? [], talles_ropa: c.talles_ropa ?? [], talles_calzado: c.talles_calzado ?? [], preferencias: c.preferencias ?? [], acepta_promos: c.acepta_promos ?? true }}
+        />
+        {w && <a href={w} target="_blank" rel="noreferrer" className="btn-secundario"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</a>}
+      </div>
+      <section className="tarjeta mt-3 p-4 text-[14px]" aria-label="Ficha">
+        {conDatos.length > 0 && <dl className="space-y-2">{conDatos.map(([t, v], i) => <div key={`${t}${i}`} className="flex justify-between gap-4"><dt className="shrink-0 text-carbon-500">{t}</dt><dd className="min-w-0 break-words text-right font-bold text-tinta">{v}</dd></div>)}</dl>}
+        {c.notas && <p className={`whitespace-pre-line text-carbon-500 ${conDatos.length ? 'mt-3 border-t border-violeta-100 pt-3' : ''}`}>{c.notas}</p>}
+        {!conDatos.length && !c.notas && <p className="text-carbon-500">Tocá Editar para sumar sus talles, gustos y fechas especiales.</p>}
+      </section>
 
       <h2 className="mb-3 mt-6 text-lg font-extrabold text-tinta">Historial de compras</h2>
       {ventas.length ? (
