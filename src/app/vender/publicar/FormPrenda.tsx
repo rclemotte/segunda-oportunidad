@@ -6,7 +6,7 @@ import { AlertTriangle, Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lu
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { precargarModeracion, revisarFoto } from '@/lib/moderacion';
-import { CATEGORIAS, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
+import { CATEGORIAS, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, TALLES_NUMERO, TALLES_ROPA, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
@@ -98,6 +98,9 @@ export function FormPrenda({
   const costoNum = parseGs(costo);
   const stockNum = Math.max(0, parseInt(stock, 10) || 0);
   const talles = categoria === 'calzados' ? [...(SISTEMAS_CALZADO.find((x) => x.codigo === sistema)?.talles ?? [])] : tallesPara(categoria);
+  // Ropa de adulto: letras y números van en dos grupos para encontrar el talle más rápido
+  const conNumeros = talles === TALLES_ROPA;
+  const tallesPrincipales = conNumeros ? talles.filter((t) => !TALLES_NUMERO.includes(t)) : talles;
   const nuevo = esOrigenNuevo(origen);
   const estados = nuevo ? ESTADOS_PRENDA.filter((e) => e.valor.startsWith('nuevo_')) : ESTADOS_PRENDA;
   const ayudaOrigen = ORIGENES_PRENDA.find((o) => o.valor === origen)?.ayuda;
@@ -331,13 +334,20 @@ export function FormPrenda({
           </div>
         )}
         <Grupo titulo="Talle">
-          {talles.map((t) => (
+          {tallesPrincipales.map((t) => (
             <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{categoria === 'calzados' ? t.replace(/^\S+ /, '') : t}</Chip>
           ))}
           {talle && !talles.includes(talle) && <Chip activo onClick={() => setTalle('')}>{talle}</Chip>}
         </Grupo>
-        {talles.includes('38') && (
-          <p className="-mt-2 text-[12px] text-carbon-500">Camisas y pantalones que vienen por número (36, 38, 40…): elegí el número de la etiqueta.</p>
+        {conNumeros && (
+          <div>
+            <Grupo titulo="O talle por número">
+              {TALLES_NUMERO.map((t) => (
+                <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{t}</Chip>
+              ))}
+            </Grupo>
+            <p className="mt-2 text-[12px] text-carbon-500">Jeans, pantalones y camisas que vienen por número: elegí el que figura en la etiqueta.</p>
+          </div>
         )}
         <Grupo titulo="¿Es nuevo o usado?">
           {ORIGENES_PRENDA.map((o) => (
