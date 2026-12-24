@@ -1,32 +1,63 @@
 import Link from 'next/link';
-import { Plus, Shirt } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Plus, Shirt, Tag } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
-import { gs } from '@/lib/format';
-import { urlFoto } from '@/lib/storage';
-import { Etiqueta } from '@/components/ui/Etiqueta';
-import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
-import { AccionesPrenda, BotonRepublicarChico } from './AccionesPrenda';
-import { estaVencida, horasParaRepublicar, puedeRepublicar, textoVencimiento } from '@/lib/publicacion';
+import { estaVencida, horasParaRepublicar, puedeRepublicar, restante, textoVencimiento } from '@/lib/publicacion';
 import { planDelVendedor } from '@/lib/planes';
+import { traerTodas } from '@/lib/panelVendedor';
+import { FILTROS, tienePocaVisibilidad, type FiltroId, type MiPrenda, type Situacion } from '@/lib/misPrendas';
+import { ListaPrendas } from './ListaPrendas';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis prendas' };
 
-const TONO = { revision: 'alerta', vencida: 'alerta', activa: 'ok', pausada: 'gris', reservada: 'alerta', vendida: 'violeta', retirada: 'error', agotada: 'error' } as const;
-const NOMBRE = { revision: 'En revisión', vencida: 'Vencida', activa: 'Publicada', pausada: 'Pausada', reservada: 'Reservada', vendida: 'Vendida', retirada: 'Retirada', agotada: 'Agotada' } as const;
+type Fila = {
+  id: string;
+  titulo: string;
+  talle: string;
+  color: string | null;
+  marca: string | null;
+  categoria: string;
+  tipo: string | null;
+  precio_gs: number;
+  fotos: string[];
+  estado: string;
+  creado_en: string;
+  publicada_en: string;
+  stock: number;
+  destacada: boolean;
+  moderacion: string;
+};
+
+const ZONA = 'America/Asuncion';
+const diaMes = (d: Date) => d.toLocaleDateString('es-PY', { day: 'numeric', month: 'short', timeZone: ZONA }).replace('.', '');
+
+/** "Republicada hoy · 13:45", "Publicada ayer · 10:20", "Republicada el 3 dic" */
+function textoRepublicacion(publicadaEn: string, creadoEn: string) {
+  const d = new Date(publicadaEn);
+  const verbo = d.getTime() - new Date(creadoEn).getTime() < 60000 ? 'Publicada' : 'Republicada';
+  const hora = d.toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA });
+  if (diaMes(d) === diaMes(new Date()) && Date.now() - d.getTime() < 2 * 86400000) return `${verbo} hoy · ${hora}`;
+  if (diaMes(d) === diaMes(new Date(Date.now() - 86400000)) && Date.now() - d.getTime() < 3 * 86400000) return `${verbo} ayer · ${hora}`;
+  return `${verbo} el ${diaMes(d)}`;
+}
 
 export default async function MisPrendas({ searchParams }: { searchParams: { revision?: string; ver?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/prendas');
-  const [{ data: prendas }, { data: vendedor }, { data: rechazadas }] = await Promise.all([
-    supabase
-      .from('prendas')
-      .select('id, titulo, talle, precio_gs, fotos, estado, publicada_en, stock, destacada, moderacion')
-      .eq('vendedor_id', user.id)
-      .neq('estado', 'retirada')
-      .order('publicada_en', { ascending: false }),
+  // Si a la base le falta alguna migración, esa consulta viene vacía y la pantalla sigue andando sin ese dato
+  const [prendas, { data: vendedor }, { data: rechazadas }, inventario, ofertas, { data: visitas }] = await Promise.all([
+    traerTodas<Fila>((desde, hasta) =>
+      supabase
+        .from('prendas')
+        .select('id, titulo, talle, color, marca, categoria, tipo, precio_gs, fotos, estado, creado_en, publicada_en, stock, destacada, moderacion')
+        .eq('vendedor_id', user.id)
+        .neq('estado', 'retirada')
+        .order('publicada_en', { ascending: false })
+        .order('id')
+        .range(desde, hasta),
+    ),
     supabase.from('vendedores').select('plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle(),
-    // Rechazadas por el equipo en los últimos 30 días, con el motivo (0085). Sin la migración viene vacío.
+    // Rechazadas por el equipo en los últimos 30 días, con el motivo (0085)
     supabase
       .from('prendas')
       .select('id, titulo, fotos, rechazo_motivo, rechazada_en')
@@ -35,137 +66,152 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
       .not('rechazo_motivo', 'is', null)
       .gte('rechazada_en', new Date(Date.now() - 30 * 864e5).toISOString())
       .order('rechazada_en', { ascending: false }),
+    traerTodas<{ prenda_id: string; sku: string }>((desde, hasta) =>
+      supabase.from('inventario').select('prenda_id, sku').eq('vendedor_id', user.id).neq('sku', '').order('prenda_id').range(desde, hasta),
+    ),
+    traerTodas<{ prenda_id: string; estado: string; vence_en: string }>((desde, hasta) =>
+      supabase.from('ofertas').select('prenda_id, estado, vence_en').eq('vendedor_id', user.id).neq('estado', 'cancelada').order('id').range(desde, hasta),
+    ),
+    // Visitas de cada prenda (0103)
+    supabase.rpc('mis_prendas_visitas'),
   ]);
   const { plan } = await planDelVendedor(supabase, vendedor);
   const vence = plan.vence_publicacion;
   const dias = plan.dias_publicacion;
-  const destacadas = (prendas ?? []).filter((p) => p.destacada && (p.estado === 'activa' || p.estado === 'pausada')).length;
-  const publicados = (prendas ?? []).filter((p) => ['activa', 'pausada', 'reservada'].includes(p.estado)).length;
+  const destacadas = prendas.filter((p) => p.destacada && (p.estado === 'activa' || p.estado === 'pausada')).length;
+  const publicados = prendas.filter((p) => ['activa', 'pausada', 'reservada'].includes(p.estado)).length;
 
-  // Filtros que abren los indicadores del panel (/vender)
-  const FILTROS = {
-    todas: { nombre: 'Todas', ok: () => true },
-    publicadas: { nombre: 'Publicadas', ok: (p: Fila) => p.estado === 'activa' && !(vence && estaVencida(p.publicada_en, dias)) },
-    'por-vencer': { nombre: 'Por vencer', ok: (p: Fila) => vence && p.estado === 'activa' && !estaVencida(p.publicada_en, dias) && puedeRepublicar(p.publicada_en, dias) },
-    vencidas: { nombre: 'Vencidas', ok: (p: Fila) => vence && p.estado === 'activa' && estaVencida(p.publicada_en, dias) },
-    vendidas: { nombre: 'Vendidas', ok: (p: Fila) => p.estado === 'vendida' },
-  } as const;
-  type Fila = NonNullable<typeof prendas>[number];
-  const verRechazadas = searchParams.ver === 'rechazadas' && !!rechazadas?.length;
-  const ver = (searchParams.ver && searchParams.ver in FILTROS ? searchParams.ver : 'todas') as keyof typeof FILTROS;
-  const lista = (prendas ?? []).filter((p) => FILTROS[ver].ok(p));
+  const skus = new Map(inventario.map((i) => [i.prenda_id, i.sku]));
+  const ahora = Date.now();
+  const porPrenda = new Map<string, { total: number; pendientes: number }>();
+  for (const o of ofertas) {
+    const n = porPrenda.get(o.prenda_id) ?? { total: 0, pendientes: 0 };
+    n.total++;
+    if (o.estado === 'pendiente' && new Date(o.vence_en).getTime() > ahora) n.pendientes++;
+    porPrenda.set(o.prenda_id, n);
+  }
+  const ofertasPendientes = Array.from(porPrenda.values()).reduce((s, o) => s + o.pendientes, 0);
+  const contadores = visitas as Record<string, { total: number; semana: number }> | null;
+
+  const lista: MiPrenda[] = prendas.map((p) => {
+    const vencida = vence && p.estado === 'activa' && estaVencida(p.publicada_en, dias);
+    const situacion: Situacion =
+      p.moderacion === 'revisar' && p.estado !== 'vendida' ? 'revision'
+      : vencida ? 'vencida'
+      : p.estado === 'activa' ? (vence && puedeRepublicar(p.publicada_en, dias) ? 'por-vencer' : 'publicada')
+      : p.estado === 'vendida' ? (p.stock === 0 && plan.inventario ? 'agotada' : 'vendida')
+      : p.estado === 'reservada' ? 'reservada'
+      : 'pausada';
+    const venceEn = ahora + restante(p.publicada_en, dias);
+    const esperaHoras = horasParaRepublicar(p.publicada_en);
+    const n = porPrenda.get(p.id);
+    return {
+      id: p.id,
+      titulo: p.titulo,
+      precio_gs: p.precio_gs,
+      talle: p.talle,
+      color: p.color ?? '',
+      marca: p.marca ?? '',
+      categoria: p.categoria,
+      tipo: p.tipo ?? '',
+      sku: skus.get(p.id) ?? '',
+      stock: p.stock,
+      foto: p.fotos[0] ?? null,
+      estado: p.estado,
+      situacion,
+      destacada: p.destacada,
+      publicadaEn: p.publicada_en,
+      republicacion: textoRepublicacion(p.publicada_en, p.creado_en),
+      esperaHoras,
+      vence:
+        vence && p.estado === 'activa'
+          ? { en: venceEn, texto: vencida ? `Venció el ${diaMes(new Date(venceEn))}` : `${textoVencimiento(p.publicada_en, dias)} · ${diaMes(new Date(venceEn))}` }
+          : null,
+      visitas: contadores ? contadores[p.id]?.total ?? 0 : null,
+      ofertas: n?.total ?? 0,
+      ofertasPendientes: n?.pendientes ?? 0,
+      pocaVisibilidad:
+        esperaHoras === 0 && tienePocaVisibilidad({ estado: p.estado, situacion, publicadaEn: p.publicada_en }, contadores ? contadores[p.id]?.semana ?? 0 : null),
+    };
+  });
+
+  const pedido = searchParams.ver;
+  const inicial: FiltroId | 'rechazadas' =
+    pedido === 'rechazadas' && rechazadas?.length ? 'rechazadas' : FILTROS.find((f) => f.id === pedido)?.id ?? 'todas';
 
   return (
-    <div className="contenedor max-w-3xl pt-4 md:pt-8">
-      <Titulo
-        titulo="Mis prendas"
-        subtitulo={`${publicados}${plan.max_productos ? ` de ${plan.max_productos}` : ''} publicadas · plan ${plan.nombre}`}
-        volver="/vender"
-      />
+    <div className="contenedor max-w-3xl pt-3 md:pt-8">
+      <div className="mb-3 flex items-center gap-2.5">
+        <Link href="/vender" aria-label="Volver" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-violeta-100 bg-white shadow-tarjeta hover:bg-violeta-50">
+          <ChevronLeft className="h-5 w-5 text-violeta" aria-hidden />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[clamp(18px,5.6vw,24px)] font-extrabold leading-tight tracking-tight text-tinta">Mis prendas</h1>
+          <p className="text-[clamp(11.5px,3.2vw,14px)] leading-snug text-carbon-500">
+            {publicados}{plan.max_productos ? ` de ${plan.max_productos}` : ''} publicadas · Plan {plan.nombre}
+          </p>
+        </div>
+        <Link href="/vender/publicar" className="btn-primario h-11 shrink-0 gap-1.5 rounded-full px-3.5 text-[13px]" aria-label="Publicar prenda">
+          <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden /> <span>Publicar<span className="hidden sm:inline"> prenda</span></span>
+        </Link>
+      </div>
+
       {searchParams.revision === '1' && (
-        <p className="mb-3 rounded-2xl bg-alerta-bg p-3 text-[13px] font-semibold text-alerta">
+        <p className="mb-2 rounded-2xl bg-alerta-bg p-3 text-[13px] font-semibold text-alerta">
           Recibimos tu publicación. Como alguna foto no pasó la revisión automática, la mira una persona del equipo antes de mostrarla (suele ser en el día).
         </p>
       )}
-      <Link href="/vender/ofertas" className="mb-3 inline-flex text-[13px] font-bold text-violeta underline">
-        Ver ofertas de precio recibidas →
-      </Link>
-      <p className="mb-4 text-[13px] text-carbon-500">
-        {vence ? (
-          <>
-            Con tu plan cada publicación se ve {dias} días. Tocá «Republicar» cuando quieras (una vez por día por prenda): vuelve a contar {dias} días y la prenda sube al principio, así más compradores la ven. Si vence, deja de verse hasta que la republiques.
-            {dias < 30 && (
+
+      <div className="mb-3 space-y-2">
+        <details className="group rounded-2xl border border-violeta-200 bg-violeta-50">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 text-[13.5px] font-bold text-violeta-700 [&::-webkit-details-marker]:hidden">
+            <Info className="h-5 w-5 shrink-0 text-violeta" aria-hidden />
+            <span className="flex-1">¿Cómo funcionan mis publicaciones?</span>
+            <ChevronDown className="h-5 w-5 shrink-0 text-violeta transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="list-disc space-y-1.5 px-4 pb-3.5 pl-8 text-[13px] leading-snug text-carbon-500">
+            {vence ? (
               <>
-                {' '}
-                <Link href="/vender/suscripcion" className="font-bold text-violeta underline">Con Habitual o Profesional duran más.</Link>
+                <li>
+                  Con tu plan cada publicación se ve {dias} días. Si vence, deja de verse hasta que la republiques.
+                  {dias < 30 && <> <Link href="/vender/suscripcion" className="font-bold text-violeta underline">Con Habitual o Profesional duran más.</Link></>}
+                </li>
+                <li>Tocá «Republicar» cuando quieras, una vez por día por prenda: vuelve a contar {dias} días y sube al principio, así más compradores la ven.</li>
               </>
+            ) : (
+              <li>Con tu plan las publicaciones no vencen. Igual podés tocar «Republicar» una vez por día para que la prenda suba al principio.</li>
             )}
-          </>
-        ) : (
-          'Con tu plan las publicaciones no vencen. Igual podés tocar «Republicar» una vez por día para que la prenda suba al principio.'
-        )}
-        {plan.max_destacados > 0 && (
-          <> Tocá la estrella para destacar un producto: aparece en la franja de Destacados de Explorar (rota entre tiendas) y primero en tu tienda ({destacadas} de {plan.max_destacados} destacados).</>
-        )}
-      </p>
-      <div className="sin-scroll -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 text-sm md:mx-0 md:px-0">
-        {(Object.keys(FILTROS) as (keyof typeof FILTROS)[]).map((k) => (
-          <Link key={k} href={k === 'todas' ? '/vender/prendas' : `/vender/prendas?ver=${k}`} className={`chip shrink-0 ${ver === k ? 'chip-activo' : ''}`}>
-            {FILTROS[k].nombre}
-          </Link>
-        ))}
-        {!!rechazadas?.length && (
-          <Link href="/vender/prendas?ver=rechazadas" className={`chip shrink-0 ${verRechazadas ? 'chip-activo' : ''}`}>
-            Rechazadas ({rechazadas.length})
-          </Link>
-        )}
-      </div>
-      {!!rechazadas?.length && !verRechazadas && (
-        <Link href="/vender/prendas?ver=rechazadas" className="mb-4 block rounded-2xl bg-error-bg p-3 text-[13px] font-semibold text-error">
-          {rechazadas.length === 1 ? 'Rechazamos 1 publicación' : `Rechazamos ${rechazadas.length} publicaciones`}. Tocá para ver el motivo →
+            {plan.max_destacados > 0 && (
+              <li>
+                «Destacar» muestra el producto en la franja de Destacados de Explorar (rota entre tiendas) y primero en tu tienda. Usás {destacadas} de {plan.max_destacados}.
+              </li>
+            )}
+          </ul>
+        </details>
+        <Link href="/vender/ofertas" className="flex min-h-11 items-center gap-2.5 rounded-2xl bg-lila px-3.5 text-[13.5px] font-bold text-violeta-700 transition hover:bg-lila-600">
+          <Tag className="h-5 w-5 shrink-0 text-violeta" aria-hidden />
+          <span className="flex-1">Ofertas de precio recibidas</span>
+          {ofertasPendientes > 0 && (
+            <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-insignia px-1.5 text-[12px] font-extrabold leading-none text-white">
+              {ofertasPendientes}
+              <span className="sr-only"> para responder</span>
+            </span>
+          )}
+          <ChevronRight className="h-5 w-5 shrink-0 text-violeta" aria-hidden />
         </Link>
-      )}
-      {verRechazadas ? (
-        <ul className="space-y-3">
-          {rechazadas!.map((p) => (
-            <li key={p.id} className="tarjeta flex gap-3 p-3">
-              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-lavanda">
-                <img src={urlFoto(p.fotos[0])} alt="" className="h-full w-full object-cover" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{p.titulo}</p>
-                <div className="mt-1">
-                  <Etiqueta tono="error">Rechazada</Etiqueta>
-                </div>
-                <p className="mt-2 text-[13px] text-tinta">{p.rechazo_motivo}</p>
-                <Link href="/vender/publicar" className="mt-2 inline-flex text-[13px] font-bold text-violeta underline">Publicar de nuevo →</Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : !lista.length && !!prendas?.length ? (
-        <p className="tarjeta p-5 text-sm text-carbon-500">No tenés prendas en «{FILTROS[ver].nombre}».</p>
-      ) : lista.length ? (
-        <ul className="space-y-3">
-          {lista.map((p) => {
-            const vencida = vence && p.estado === 'activa' && estaVencida(p.publicada_en, dias);
-            const estado = p.moderacion === 'revisar' && p.estado !== 'vendida' ? 'revision' : vencida ? 'vencida' : p.estado === 'vendida' && p.stock === 0 && plan.inventario ? 'agotada' : p.estado;
-            const republicar = p.estado === 'activa' || p.estado === 'pausada';
-            const urgente = vence && republicar && puedeRepublicar(p.publicada_en, dias);
-            return (
-            <li key={p.id} className="tarjeta flex items-center gap-3 p-3">
-              <Link href={`/prenda/${p.id}`} className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-lavanda">
-                <img src={urlFoto(p.fotos[0])} alt="" className="h-full w-full object-cover" />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{p.titulo}</p>
-                <p className="text-[12px] text-carbon-500">
-                  Talle {p.talle} · {gs(p.precio_gs)}
-                  {plan.inventario && ` · ${p.stock} en stock`}
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Etiqueta tono={TONO[estado as keyof typeof TONO]}>{NOMBRE[estado as keyof typeof NOMBRE]}</Etiqueta>
-                  {vence && p.estado === 'activa' && (
-                    <span className={`text-[11px] ${urgente ? 'font-semibold text-alerta' : 'text-carbon-500'}`}>{textoVencimiento(p.publicada_en, dias)}</span>
-                  )}
-                </div>
-                {republicar && <BotonRepublicarChico id={p.id} urgente={urgente} esperaHoras={horasParaRepublicar(p.publicada_en)} />}
-              </div>
-              <AccionesPrenda
-                id={p.id}
-                estado={p.estado}
-                destacada={p.destacada}
-                puedeDestacar={plan.max_destacados > 0}
-                editable={p.estado === 'vendida' && plan.inventario}
-              />
-            </li>
-            );
-          })}
-        </ul>
+      </div>
+
+      {lista.length || rechazadas?.length ? (
+        <ListaPrendas
+          prendas={lista}
+          rechazadas={(rechazadas ?? []).map((p) => ({ id: p.id, titulo: p.titulo, foto: p.fotos[0] ?? null, motivo: p.rechazo_motivo }))}
+          inicial={inicial}
+          puedeDestacar={plan.max_destacados > 0}
+          inventario={plan.inventario}
+        />
       ) : (
         <Vacio icono={Shirt} titulo="No publicaste nada todavía" accion={{ href: '/vender/publicar', label: 'Publicar prenda' }} />
       )}
-      <Link href="/vender/publicar" className="btn-acento mt-5 w-full"><Plus className="h-5 w-5" /> Publicar otra prenda</Link>
     </div>
   );
 }
