@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { marcarEmbudo } from '@/lib/embudo';
 import { compararCarritos } from '@/lib/carrito';
+import { guardar, leer } from '@/lib/guardado';
+import { useFavoritos } from '@/lib/useFavoritos';
 
 type Tienda = {
   carrito: ItemCarrito[];
@@ -16,40 +18,24 @@ type Tienda = {
   favoritos: string[];
   alternarFavorito: (id: string) => void;
   esFavorito: (id: string) => boolean;
+  /** Con sesión: los favoritos están guardados en la cuenta */
+  favoritosEnCuenta: boolean;
   listo: boolean;
 };
 
 const Ctx = createContext<Tienda | null>(null);
 
-function leer<T>(clave: string, porDefecto: T): T {
-  try {
-    const v = localStorage.getItem(clave);
-    return v ? (JSON.parse(v) as T) : porDefecto;
-  } catch {
-    return porDefecto;
-  }
-}
-
-function guardar(clave: string, valor: unknown) {
-  try {
-    localStorage.setItem(clave, JSON.stringify(valor));
-  } catch {
-    /* modo privado: no persiste */
-  }
-}
-
 /** Último carrito en que este navegador y la cuenta coincidían (ver compararCarritos) */
 type BaseCarrito = { usuario: string; ids: string[] };
 const CLAVE_BASE = 'so-carrito-base';
 
-export function TiendaProvider({ children }: { children: React.ReactNode }) {
+export function TiendaProvider({ usuarioId, children }: { usuarioId: string | null; children: React.ReactNode }) {
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
-  const [favoritos, setFavoritos] = useState<string[]>([]);
+  const { favoritos, alternarFavorito, favoritosEnCuenta } = useFavoritos(usuarioId);
   const [listo, setListo] = useState(false);
 
   useEffect(() => {
     setCarrito(leer('so-carrito', []));
-    setFavoritos(leer('so-favoritos', []));
     setListo(true);
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -73,10 +59,6 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('storage', alCambiar);
     return () => window.removeEventListener('storage', alCambiar);
   }, []);
-
-  useEffect(() => {
-    if (listo) guardar('so-favoritos', favoritos);
-  }, [favoritos, listo]);
 
   // Precio vigente de cada prenda del carrito para este usuario:
   // si el vendedor aceptó su oferta, el de la oferta; si venció o cambió, el publicado.
@@ -182,10 +164,6 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const quitar = useCallback((id: string) => setCarrito((c) => c.filter((i) => i.id !== id)), []);
   const vaciar = useCallback(() => setCarrito([]), []);
-  const alternarFavorito = useCallback(
-    (id: string) => setFavoritos((f) => (f.includes(id) ? f.filter((x) => x !== id) : [id, ...f])),
-    [],
-  );
 
   const valor = useMemo<Tienda>(
     () => ({
@@ -197,9 +175,10 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
       favoritos,
       alternarFavorito,
       esFavorito: (id) => favoritos.includes(id),
+      favoritosEnCuenta,
       listo,
     }),
-    [carrito, favoritos, listo, agregar, quitar, vaciar, alternarFavorito],
+    [carrito, favoritos, listo, agregar, quitar, vaciar, alternarFavorito, favoritosEnCuenta],
   );
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

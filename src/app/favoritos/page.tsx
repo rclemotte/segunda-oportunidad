@@ -10,7 +10,7 @@ import { Vacio } from '@/components/ui/Vacio';
 import type { Prenda } from '@/lib/tipos';
 
 export default function Favoritos() {
-  const { favoritos, listo } = useTienda();
+  const { favoritos, listo, favoritosEnCuenta } = useTienda();
   const [prendas, setPrendas] = useState<Prenda[] | null>(null);
   const clave = favoritos.join(',');
 
@@ -32,7 +32,7 @@ export default function Favoritos() {
 
   return (
     <div className="contenedor pt-4 md:pt-8">
-      <Titulo titulo="Favoritos" subtitulo="Lo que te gustó, guardado en este dispositivo" />
+      <Titulo titulo="Favoritos" subtitulo={favoritosEnCuenta ? 'Lo que te gustó, guardado en tu cuenta' : 'Lo que te gustó, guardado en este dispositivo'} />
       {prendas === null ? null : prendas.length ? (
         <GrillaPrendas prendas={prendas} />
       ) : (

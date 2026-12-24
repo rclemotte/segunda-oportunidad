@@ -45,7 +45,7 @@ function textoRepublicacion(publicadaEn: string, creadoEn: string) {
 export default async function MisPrendas({ searchParams }: { searchParams: { revision?: string; ver?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/prendas');
   // Si a la base le falta alguna migración, esa consulta viene vacía y la pantalla sigue andando sin ese dato
-  const [prendas, { data: vendedor }, { data: rechazadas }, inventario, ofertas, { data: visitas }] = await Promise.all([
+  const [prendas, { data: vendedor }, { data: rechazadas }, inventario, ofertas, { data: visitas }, { data: favoritos }] = await Promise.all([
     traerTodas<Fila>((desde, hasta) =>
       supabase
         .from('prendas')
@@ -74,6 +74,8 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
     ),
     // Visitas de cada prenda (0103)
     supabase.rpc('mis_prendas_visitas'),
+    // Cuántas personas la guardaron en favoritos (0104)
+    supabase.rpc('mis_prendas_favoritos'),
   ]);
   const { plan } = await planDelVendedor(supabase, vendedor);
   const vence = plan.vence_publicacion;
@@ -91,6 +93,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
     porPrenda.set(o.prenda_id, n);
   }
   const ofertasPendientes = Array.from(porPrenda.values()).reduce((s, o) => s + o.pendientes, 0);
+  const guardadas = favoritos as Record<string, number> | null;
   const contadores = visitas as Record<string, { total: number; semana: number }> | null;
 
   const lista: MiPrenda[] = prendas.map((p) => {
@@ -128,6 +131,7 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
           ? { en: venceEn, texto: vencida ? `Venció el ${diaMes(new Date(venceEn))}` : `${textoVencimiento(p.publicada_en, dias)} · ${diaMes(new Date(venceEn))}` }
           : null,
       visitas: contadores ? contadores[p.id]?.total ?? 0 : null,
+      favoritos: guardadas ? guardadas[p.id] ?? 0 : null,
       ofertas: n?.total ?? 0,
       ofertasPendientes: n?.pendientes ?? 0,
       pocaVisibilidad:

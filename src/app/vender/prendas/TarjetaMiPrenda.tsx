@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Check, ExternalLink, Eye, Lightbulb, Pause, Pencil, Play, RefreshCw, Star, Tag, Trash2, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ExternalLink, Eye, Heart, Lightbulb, Pause, Pencil, Play, RefreshCw, Star, Tag, Trash2, type LucideIcon } from 'lucide-react';
 import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { seAdministra, type MiPrenda, type Situacion } from '@/lib/misPrendas';
@@ -54,6 +54,11 @@ export function TarjetaMiPrenda({
             {p.visitas !== null && (
               <span className="flex items-center gap-1.5 whitespace-nowrap">
                 <Eye className="h-3.5 w-3.5 text-violeta" aria-hidden /> {p.visitas} {p.visitas === 1 ? 'visita' : 'visitas'}
+              </span>
+            )}
+            {p.favoritos !== null && (
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
+                <Heart className="h-3.5 w-3.5 text-violeta" aria-hidden /> {p.favoritos} {p.favoritos === 1 ? 'favorito' : 'favoritos'}
               </span>
             )}
             <span className="flex items-center gap-1.5 whitespace-nowrap">

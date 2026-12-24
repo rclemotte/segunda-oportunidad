@@ -28,6 +28,8 @@ export type MiPrenda = {
   vence: { texto: string; en: number } | null;
   /** null: todavía no se pueden leer las visitas (falta 0103) */
   visitas: number | null;
+  /** null: todavía no se pueden leer los favoritos (falta 0104) */
+  favoritos: number | null;
   ofertas: number;
   ofertasPendientes: number;
   /** Pocas visitas en la última semana y ya se puede republicar */
