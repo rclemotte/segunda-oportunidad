@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Layers, Loader2, Wand2 } from 'lucide-react';
+import { Calculator, Loader2, Wand2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
 import { gs, parseGs } from '@/lib/format';
 import { PRESETS, TOPE_ESCALON } from '@/lib/descuentos';
-import { guardarMultiplica, type DatosMultiplica } from '../actions';
+import { CampoPct, Interruptor } from '@/components/multiplica/Controles';
+import { CAMPO_FECHA, DOS_CAMPOS } from '@/components/multiplica/Piezas';
+import { guardarMultiplica, type DatosMultiplica } from '../../actions';
 
 /** Pasamanos Multiplica (spec §4): % de 2ª/3ª/4ª+, mínimo, fechas, activar y acumulación. Lo paga el vendedor. */
 export function FormMultiplica({ inicial, comision }: { inicial: DatosMultiplica; comision: number }) {
@@ -47,35 +49,16 @@ export function FormMultiplica({ inicial, comision }: { inicial: DatosMultiplica
       router.refresh();
     });
 
-  const campo = (label: string, valor: string, set: (v: string) => void) => (
-    <label>
-      <span className="etiqueta-campo">{label}</span>
-      <div className="relative">
-        <input className="campo pr-8" inputMode="numeric" value={valor} onChange={(e) => set(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="0" />
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-carbon-500">%</span>
-      </div>
-    </label>
-  );
-
   return (
-    <section className="tarjeta space-y-5 p-5">
-      <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violeta text-lila">
-          <Layers className="h-6 w-6" />
-        </span>
-        <div className="flex-1">
-          <h2 className="text-lg font-extrabold text-tinta">Comprá más, ahorrá más</h2>
-          <p className="text-sm text-carbon-500">
-            Si te compran varias prendas en la misma compra, se ordenan de la más cara a la más barata: la primera va a precio normal y las siguientes con
-            tu descuento. Además el comprador paga un solo envío.
-          </p>
-        </div>
-      </div>
+    <section className="tarjeta space-y-5 p-4 md:p-5">
+      <p className="text-[13.5px] leading-snug text-carbon-500">
+        Si te compran varias prendas en la misma compra, se ordenan de la más cara a la más barata: la primera va a precio normal y las siguientes con
+        tu descuento. Además el comprador paga un solo envío.
+      </p>
 
-      <label className="flex items-center justify-between gap-3 rounded-2xl bg-fondo px-4 py-3">
-        <span className="text-sm font-bold text-carbon">{activo ? 'Promoción activa' : 'Promoción apagada'}</span>
-        <input type="checkbox" className="h-5 w-5 accent-violeta" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
-      </label>
+      <div className="rounded-2xl bg-violeta-50 px-4 py-2">
+        <Interruptor titulo={activo ? 'Promoción activa' : 'Promoción apagada'} valor={activo} onCambio={setActivo} />
+      </div>
 
       <div>
         <p className="etiqueta-campo">Configuraciones listas</p>
@@ -84,15 +67,15 @@ export function FormMultiplica({ inicial, comision }: { inicial: DatosMultiplica
             <button
               key={p.nombre}
               type="button"
-              className={`rounded-2xl border-2 px-2 py-2 text-center ${a === p.pct_2 && b === p.pct_3 && c === p.pct_4 ? 'border-violeta bg-lavanda' : 'border-carbon/10'}`}
+              className={`min-w-0 rounded-2xl border-2 px-1 py-2.5 text-center ${a === p.pct_2 && b === p.pct_3 && c === p.pct_4 ? 'border-violeta bg-lavanda' : 'border-violeta-100'}`}
               onClick={() => {
                 setPct2(String(p.pct_2));
                 setPct3(String(p.pct_3));
                 setPct4(String(p.pct_4));
               }}
             >
-              <span className="flex items-center justify-center gap-1 text-[13px] font-bold text-violeta">
-                <Wand2 className="h-3.5 w-3.5" /> {p.nombre}
+              <span className="flex items-center justify-center gap-1 text-[clamp(10.5px,3.2vw,13px)] font-bold text-violeta">
+                <Wand2 className="hidden h-3.5 w-3.5 min-[400px]:block" /> {p.nombre}
               </span>
               <span className="block text-[11px] text-carbon-500">
                 {p.pct_2}% · {p.pct_3}% · {p.pct_4}%
@@ -102,10 +85,10 @@ export function FormMultiplica({ inicial, comision }: { inicial: DatosMultiplica
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        {campo('2ª prenda', pct2, setPct2)}
-        {campo('3ª prenda', pct3, setPct3)}
-        {campo('4ª y siguientes', pct4, setPct4)}
+      <div className="grid grid-cols-3 gap-2.5">
+        <CampoPct etiqueta="2ª prenda" valor={pct2} onCambio={setPct2} />
+        <CampoPct etiqueta="3ª prenda" valor={pct3} onCambio={setPct3} />
+        <CampoPct etiqueta="4ª y más" valor={pct4} onCambio={setPct4} />
       </div>
       <p className="-mt-3 text-[12px] text-carbon-500">Máximo {TOPE_ESCALON}% por prenda. Dejá en 0 lo que no quieras descontar.</p>
 
@@ -124,30 +107,27 @@ export function FormMultiplica({ inicial, comision }: { inicial: DatosMultiplica
         <span className="mt-1 block text-[12px] text-carbon-500">Los descuentos se activan cuando las prendas participantes suman este monto (sin contar el envío).</span>
       </label>
 
-      <div className="grid grid-cols-2 gap-3">
-        <label>
+      <div className={DOS_CAMPOS}>
+        <label className="block min-w-0">
           <span className="etiqueta-campo">Desde (opcional)</span>
-          <input type="date" className="campo" value={desde} onChange={(e) => setDesde(e.target.value)} />
+          <input type="date" className={CAMPO_FECHA} value={desde} onChange={(e) => setDesde(e.target.value)} />
         </label>
-        <label>
+        <label className="block min-w-0">
           <span className="etiqueta-campo">Hasta (opcional)</span>
-          <input type="date" className="campo" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+          <input type="date" className={CAMPO_FECHA} value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </label>
       </div>
 
-      <label className="flex items-center justify-between gap-3">
-        <span>
-          <span className="block text-sm font-bold text-carbon">Sumar con los descuentos de cada prenda</span>
-          <span className="block text-[12px] text-carbon-500">
-            {acumula ? 'Una prenda que ya tiene su propio descuento también entra en esta promoción.' : 'Las prendas con descuento propio no entran en esta promoción.'}
-          </span>
-        </span>
-        <input type="checkbox" className="h-5 w-5 accent-violeta" checked={acumula} onChange={(e) => setAcumula(e.target.checked)} />
-      </label>
+      <Interruptor
+        titulo="Sumar con los descuentos de cada prenda"
+        texto={acumula ? 'Una prenda que ya tiene su propio descuento también entra en esta promoción.' : 'Las prendas con descuento propio no entran en esta promoción.'}
+        valor={acumula}
+        onCambio={setAcumula}
+      />
 
       {(a > 0 || b > 0 || c > 0) && (
-        <div className="rounded-2xl bg-fondo p-3 text-[13px]">
-          <p className="font-bold">Ejemplo: te compran 5 prendas</p>
+        <div className="rounded-2xl bg-violeta-50 p-3.5 text-[13px]">
+          <p className="flex items-center gap-1.5 font-bold text-tinta"><Calculator className="h-4 w-4 text-violeta" aria-hidden /> Simulador: te compran 5 prendas</p>
           <ul className="my-1 text-carbon-500">
             {lineas.map((l) => (
               <li key={l.pos} className="flex justify-between">

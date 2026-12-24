@@ -316,14 +316,12 @@ export type DatosCampana = {
   prendas: string[];
 };
 
-/** Oferta flash (con horario) o liquidación de prendas con más de X días publicadas */
-export async function crearCampana(d: DatosCampana): Promise<{ error?: string }> {
-  const { supabase, user } = await vendedorActual();
-  if (!user) return { error: 'Tu sesión expiró.' };
+/** Valida una campaña y arma sus columnas (sin el dueño ni el tipo). La usan crear y editar. */
+function filaCampana(d: DatosCampana): { error: string } | { fila: Record<string, unknown> } {
   const pct = Math.round(Number(d.pct) || 0);
   if (pct < 1 || pct > 70) return { error: 'El descuento va de 1% a 70%.' };
   const hora = (x: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x) ? new Date(`${x}:00-03:00`).toISOString() : null);
-  const fila: Record<string, unknown> = { vendedor_id: user.id, tipo: d.tipo, nombre: (d.nombre || '').trim().slice(0, 60), pct, prendas: d.prendas?.length ? d.prendas.slice(0, 500) : null };
+  const fila: Record<string, unknown> = { nombre: (d.nombre || '').trim().slice(0, 60), pct, prendas: d.prendas?.length ? d.prendas.slice(0, 500) : null };
   if (d.tipo === 'flash') {
     const desde = hora(d.desde);
     const hasta = hora(d.hasta);
@@ -336,8 +334,30 @@ export async function crearCampana(d: DatosCampana): Promise<{ error?: string }>
     if (dias < 1 || dias > 3650) return { error: 'Poné desde cuántos días publicada entra en liquidación.' };
     fila.dias_min = dias;
   }
-  const { error } = await supabase.from('campanas').insert(fila);
+  return { fila };
+}
+
+/** Oferta flash (con horario) o liquidación de prendas con más de X días publicadas */
+export async function crearCampana(d: DatosCampana): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const r = filaCampana(d);
+  if ('error' in r) return r;
+  const { error } = await supabase.from('campanas').insert({ vendedor_id: user.id, tipo: d.tipo, ...r.fila });
   if (error) return { error: falta0036(error.message) };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+/** Cambia una campaña ya creada. El tipo (flash o liquidación) no se cambia. */
+export async function editarCampana(id: string, d: DatosCampana): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const r = filaCampana(d);
+  if ('error' in r) return r;
+  const { data, error } = await supabase.from('campanas').update(r.fila).eq('id', id).eq('vendedor_id', user.id).eq('tipo', d.tipo).select('id');
+  if (error) return { error: falta0036(error.message) };
+  if (!data?.length) return { error: 'No encontramos esa promoción. Actualizá la página.' };
   revalidatePath('/vender/multiplica');
   return {};
 }
@@ -372,6 +392,32 @@ export type DatosCuponTienda = {
   emitirDesdeGs?: number;
 };
 
+/** Valida un cupón de la tienda y arma las columnas que se pueden editar. La usan crear y editar. */
+function filaCupon(d: DatosCuponTienda): { error: string } | { fila: Record<string, unknown> } {
+  const valor = Math.round(Number(d.valor) || 0);
+  if (d.tipo === 'pct' ? valor < 1 || valor > 70 : valor < 1000) return { error: d.tipo === 'pct' ? 'El % va de 1 a 70.' : 'El monto mínimo del cupón es Gs. 1.000.' };
+  return {
+    fila: {
+      tipo: d.tipo,
+      valor,
+      minimo_gs: Math.max(0, Math.round(Number(d.minimoGs) || 0)),
+      hasta: /^\d{4}-\d{2}-\d{2}$/.test(d.hasta) ? new Date(`${d.hasta}T23:59:59-03:00`).toISOString() : null,
+      usos_max: !d.proxima && Number(d.usosMax) > 0 ? Math.round(Number(d.usosMax)) : null,
+      solo_club: !!d.soloClub,
+    },
+  };
+}
+
+/** Columnas de 0047, según el cupón sea para la próxima compra o para un grupo de compradoras */
+function filaCupon0047(d: DatosCuponTienda): Record<string, unknown> {
+  if (d.proxima)
+    return {
+      dias_validez: Math.min(365, Math.max(1, Math.round(Number(d.diasValidez) || 30))),
+      emitir_desde_gs: Math.max(0, Math.round(Number(d.emitirDesdeGs) || 0)) || null,
+    };
+  return { para: d.para ?? 'todos', compras_min: d.para === 'recurrentes' ? Math.min(50, Math.max(1, Math.round(Number(d.comprasMin) || 1))) : null };
+}
+
 /** Cupón de la tienda: lo paga la tienda y vale solo para sus prendas */
 export async function crearCuponTienda(d: DatosCuponTienda): Promise<{ error?: string }> {
   const { supabase, user } = await vendedorActual();
@@ -380,32 +426,65 @@ export async function crearCuponTienda(d: DatosCuponTienda): Promise<{ error?: s
     ? `PROXIMA-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
     : (d.codigo || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
   if (codigo.length < 3 || codigo.length > 30) return { error: 'El código va de 3 a 30 letras o números.' };
-  const valor = Math.round(Number(d.valor) || 0);
-  if (d.tipo === 'pct' ? valor < 1 || valor > 70 : valor < 1000) return { error: d.tipo === 'pct' ? 'El % va de 1 a 70.' : 'El monto mínimo del cupón es Gs. 1.000.' };
-  const hasta = /^\d{4}-\d{2}-\d{2}$/.test(d.hasta) ? new Date(`${d.hasta}T23:59:59-03:00`).toISOString() : null;
+  const r = filaCupon(d);
+  if ('error' in r) return r;
   const { error } = await supabase.from('cupones').insert({
     codigo,
-    tipo: d.tipo,
-    valor,
-    minimo_gs: Math.max(0, Math.round(Number(d.minimoGs) || 0)),
-    hasta,
-    usos_max: !d.proxima && Number(d.usosMax) > 0 ? Math.round(Number(d.usosMax)) : null,
-    solo_club: !!d.soloClub,
+    ...r.fila,
     vendedor_id: user.id,
     financia: 'vendedor',
     origen: 'tienda',
     creado_por: user.id,
-    ...(d.proxima
-      ? {
-          plantilla: true,
-          dias_validez: Math.min(365, Math.max(1, Math.round(Number(d.diasValidez) || 30))),
-          emitir_desde_gs: Math.max(0, Math.round(Number(d.emitirDesdeGs) || 0)) || null,
-        }
-      : d.para && d.para !== 'todos'
-        ? { para: d.para, compras_min: d.para === 'recurrentes' ? Math.min(50, Math.max(1, Math.round(Number(d.comprasMin) || 1))) : null }
-        : {}),
+    ...(d.proxima ? { plantilla: true } : {}),
+    ...(d.proxima || (d.para && d.para !== 'todos') ? filaCupon0047(d) : {}),
   });
   if (error) return { error: /duplicate|unique/.test(error.message) ? 'Ese código ya existe. Probá con otro.' : falta0036(error.message) };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+/** Cambia un cupón ya creado. El código no se cambia: puede estar compartido. */
+export async function editarCuponTienda(id: string, d: DatosCuponTienda): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const r = filaCupon(d);
+  if ('error' in r) return r;
+  const { data, error } = await supabase
+    .from('cupones')
+    .update({ ...r.fila, ...filaCupon0047(d) })
+    .eq('id', id)
+    .eq('vendedor_id', user.id)
+    .is('comprador_id', null)
+    .eq('plantilla', !!d.proxima)
+    .select('id');
+  if (error) return { error: falta0036(error.message) };
+  if (!data?.length) return { error: 'No encontramos ese cupón. Actualizá la página.' };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+/** Borra un cupón que nadie usó. Con usos solo se pausa: borrarlo se llevaría el registro de esas compras. */
+export async function borrarCuponTienda(id: string): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const { count, error: e1 } = await supabase.from('cupon_usos').select('id', { count: 'exact', head: true }).eq('cupon_id', id);
+  if (e1) return { error: e1.message };
+  if (count) return { error: 'Este cupón ya se usó en una compra. Podés pausarlo.' };
+  const { error } = await supabase.from('cupones').delete().eq('id', id).eq('vendedor_id', user.id).is('comprador_id', null);
+  if (error) return { error: error.message };
+  revalidatePath('/vender/multiplica');
+  return {};
+}
+
+/** Prende o pausa «Comprá más, ahorrá más» o el descuento por monto sin tocar su configuración. */
+export async function alternarPromoTienda(promo: 'cantidad' | 'monto', activo: boolean): Promise<{ error?: string }> {
+  const { supabase, user } = await vendedorActual();
+  if (!user) return { error: 'Tu sesión expiró.' };
+  const { error } = await supabase
+    .from('vendedores')
+    .update(promo === 'cantidad' ? { multiplica_activo: activo } : { monto_activo: activo })
+    .eq('perfil_id', user.id);
+  if (error) return { error: error.message };
   revalidatePath('/vender/multiplica');
   return {};
 }
