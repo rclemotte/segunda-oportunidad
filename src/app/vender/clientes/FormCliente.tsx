@@ -21,7 +21,7 @@ export function BotonCliente({ id, inicial, completa, abrir = false }: { id?: st
   return (
     <>
       <button type="button" className={id ? 'btn-secundario w-full' : 'btn w-full bg-lima text-violeta-800 hover:bg-lima-600'} onClick={() => setAbierta(true)}>
-        {id ? <Pencil className="h-4 w-4" aria-hidden /> : <Plus className="h-5 w-5" strokeWidth={3} aria-hidden />} {id ? 'Editar' : 'Agregar cliente'}
+        {id ? <Pencil className="h-4 w-4" aria-hidden /> : <Plus className="h-5 w-5" strokeWidth={3} aria-hidden />} {id ? 'Editar' : 'Agregar'}
       </button>
       <Hoja titulo={id ? 'Editar cliente' : 'Nuevo cliente'} abierta={abierta} cerrar={() => setAbierta(false)}>
         <FormCliente id={id} inicial={inicial} completa={completa} listo={() => setAbierta(false)} />

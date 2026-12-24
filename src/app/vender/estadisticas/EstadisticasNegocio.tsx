@@ -84,7 +84,7 @@ export function EstadisticasNegocio({ e, dias }: { e: DatosNegocio; dias: number
             <h2 id="mejores" className="text-[16px] font-extrabold text-tinta">Tus mejores clientes</h2>
             {e.clientes ? (
               <>
-                <p className="mb-2 text-[13px] text-carbon-500">{e.clientes === 1 ? 'Te compró 1 cliente de tu agenda' : `Te compraron ${n(e.clientes)} clientes de tu agenda`}{e.clientes_volvieron > 0 && <> y <b className="text-tinta">{n(e.clientes_volvieron)}</b> ya {e.clientes_volvieron === 1 ? 'había' : 'habían'} comprado antes</>}.</p>
+                <p className="mb-2 text-[13px] text-carbon-500">{e.clientes === 1 ? 'Te compró 1 cliente de tu agenda' : `Te compraron ${n(e.clientes)} clientes de tu agenda`}{e.clientes_volvieron > 0 && <> y <b className="text-tinta">{n(e.clientes_volvieron)}</b> {e.clientes_volvieron === 1 ? 'volvió' : 'volvieron'} a comprar</>}.</p>
                 <Lista filas={e.mejores_clientes.map((c) => ({ id: c.id, href: `/vender/clientes/${c.id}`, titulo: c.nombre, nota: `${c.compras} ${c.compras === 1 ? 'compra' : 'compras'}`, valor: gs(c.total) }))} />
               </>
             ) : <p className="tarjeta mt-2 p-4 text-[13px] text-carbon-500">Elegí el cliente al registrar la venta para ver quién te compra más.</p>}

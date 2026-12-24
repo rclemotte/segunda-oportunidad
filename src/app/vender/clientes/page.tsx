@@ -77,7 +77,7 @@ export default async function Clientes({ searchParams }: { searchParams: { q?: s
       )}
       <div className={`grid gap-2 ${crm && todos.length ? 'grid-cols-2' : ''}`}>
         <BotonCliente completa={!!crm} abrir={!!searchParams.nuevo} />
-        {crm && todos.length > 0 && <Link href="/vender/clientes/promocion" className="btn-secundario px-2"><Megaphone className="h-4 w-4 shrink-0" aria-hidden /> Mandar promo</Link>}
+        {crm && todos.length > 0 && <Link href="/vender/clientes/promocion" className="btn-secundario px-2"><Megaphone className="h-4 w-4 shrink-0" aria-hidden /> Promoción</Link>}
       </div>
 
       {todos.length > 0 && (
