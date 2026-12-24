@@ -4,9 +4,12 @@ import { CircleDashed, Share2, Eye, Heart, Package, ShoppingBag, Store, Trending
 import { requerirSesion } from '@/lib/sesion';
 import { Titulo } from '@/components/ui/Titulo';
 import { Aviso } from '@/components/ui/Aviso';
+import { Pestanas } from '@/components/ui/Pestanas';
 import { gs } from '@/lib/format';
+import { planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { TablaSocial, type FilaSocial } from '@/components/social/TablaSocial';
+import { EstadisticasNegocio, PESTANAS_ESTADISTICAS, type DatosNegocio } from './EstadisticasNegocio';
 import { consultarIndicadores, textoEstrellas, textoRespuesta } from '@/lib/indicadores';
 
 export const dynamic = 'force-dynamic';
@@ -47,11 +50,17 @@ function Dato({ icono: I, titulo, valor, nota }: { icono: typeof Eye; titulo: st
 }
 
 /** Panel del vendedor (Pasamanos 2.0, 0074): visitas, seguidores, ventas, ingresos, conversión e historias. */
-export default async function EstadisticasTienda({ searchParams }: { searchParams: { dias?: string } }) {
+export default async function EstadisticasTienda({ searchParams }: { searchParams: { dias?: string; ver?: string } }) {
   const { supabase, user } = await requerirSesion('/vender/estadisticas');
-  const { data: v } = await supabase.from('vendedores').select('perfil_id, alias, slug').eq('perfil_id', user.id).maybeSingle();
+  const { data: v } = await supabase.from('vendedores').select('perfil_id, alias, slug, plan, plan_vence_en').eq('perfil_id', user.id).maybeSingle();
   if (!v) redirect('/vender');
   const dias = PERIODOS.find((p) => String(p) === searchParams.dias) ?? 30;
+  // Plan Profesional: primero el negocio completo (0108) y en la otra pestaña, lo de Pasamanos
+  const { plan } = await planDelVendedor(supabase, v);
+  if (plan.punto_venta && searchParams.ver !== 'pasamanos') {
+    const { data: negocio } = await supabase.rpc('estadisticas_negocio', { p_dias: dias });
+    if (negocio) return <EstadisticasNegocio e={negocio as DatosNegocio} dias={dias} />;
+  }
   const [{ data, error }, indicadores, { data: social, error: errSocial }] = await Promise.all([
     supabase.rpc('panel_tienda', { p_dias: dias }),
     consultarIndicadores([user.id]),
@@ -77,9 +86,10 @@ export default async function EstadisticasTienda({ searchParams }: { searchParam
   return (
     <div className="contenedor max-w-3xl pt-4 md:pt-8">
       <Titulo titulo="Estadísticas" subtitulo={v.alias} volver="/vender" />
+      {plan.punto_venta && <Pestanas etiqueta="Qué estadísticas ver" activa="pasamanos" pestanas={PESTANAS_ESTADISTICAS} />}
       <nav className="mb-4 flex gap-2">
         {PERIODOS.map((d) => (
-          <Link key={d} href={`/vender/estadisticas?dias=${d}`} className={`chip ${d === dias ? 'chip-activo' : ''}`}>
+          <Link key={d} href={`/vender/estadisticas?ver=pasamanos&dias=${d}`} className={`chip ${d === dias ? 'chip-activo' : ''}`}>
             {d} días
           </Link>
         ))}

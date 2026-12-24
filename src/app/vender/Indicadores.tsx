@@ -56,12 +56,12 @@ export function Indicadores({
   const datos: { titulo: string; valor: string; icono: LucideIcon; href: string }[] = [
     { titulo: 'Ventas', valor: gs(monto), icono: ShoppingBag, href: '/vender/pedidos' },
     { titulo: 'Prendas vendidas', valor: String(vendidas), icono: Shirt, href: '/vender/prendas?ver=vendidas' },
-    { titulo: 'Visitas', valor: visitas ? visitas.visitas.toLocaleString('es-PY').replace(/,/g, '.') : '—', icono: Eye, href: `/vender/estadisticas?dias=${p.dias}` },
+    { titulo: 'Visitas', valor: visitas ? visitas.visitas.toLocaleString('es-PY').replace(/,/g, '.') : '—', icono: Eye, href: `/vender/estadisticas?ver=pasamanos&dias=${p.dias}` },
     {
       titulo: 'Conversión',
       valor: conversion === null ? '—' : `${conversion.toLocaleString('es-PY', { maximumFractionDigits: 1 })}%`,
       icono: TrendingUp,
-      href: `/vender/estadisticas?dias=${p.dias}`,
+      href: `/vender/estadisticas?ver=pasamanos&dias=${p.dias}`,
     },
   ];
 

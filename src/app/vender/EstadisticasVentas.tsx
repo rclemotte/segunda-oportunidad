@@ -70,7 +70,7 @@ export function EstadisticasVentas({
         <h2 id="ventas-semana-titulo" className="text-[clamp(16px,4.6vw,18px)] font-extrabold leading-tight text-tinta">
           Ventas por semana <span className="block text-[12px] font-semibold text-carbon-500">Últimas 8 semanas</span>
         </h2>
-        <Link href="/vender/estadisticas" className="-mr-2 flex h-10 shrink-0 items-center gap-1 px-2 text-[13px] font-bold text-violeta">
+        <Link href="/vender/estadisticas?ver=pasamanos" className="-mr-2 flex h-10 shrink-0 items-center gap-1 px-2 text-[13px] font-bold text-violeta">
           Ver más <ChevronRight className="h-4 w-4" aria-hidden />
         </Link>
       </div>

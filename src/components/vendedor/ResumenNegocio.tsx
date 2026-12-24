@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { AlertTriangle, Boxes, Calculator, CalendarClock, ChevronRight, CircleDollarSign, HandCoins, PackageSearch, Receipt, Truck, Users, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Boxes, Cake, Calculator, CalendarClock, ChevronRight, CircleDollarSign, HandCoins, PackageSearch, Receipt, Truck, UserRoundX, Users, type LucideIcon } from 'lucide-react';
+import type { ResumenClientes } from '@/lib/clientes';
 import { gs } from '@/lib/format';
 import type { ResumenNegocio, ResumenPorPagar } from '@/lib/negocio';
 
@@ -54,7 +55,7 @@ export function ResumenNegocioPanel({ r, porPagar, neta }: { r: ResumenNegocio; 
 }
 
 /** Lo que necesita atención hoy: vencimientos, stock y caja */
-export function AlertasNegocio({ r, porPagar, cajaSinCerrar }: { r: ResumenNegocio; porPagar: ResumenPorPagar | null; cajaSinCerrar: boolean }) {
+export function AlertasNegocio({ r, porPagar, cajaSinCerrar, clientes }: { r: ResumenNegocio; porPagar: ResumenPorPagar | null; cajaSinCerrar: boolean; clientes: ResumenClientes | null }) {
   const alertas: { icono: LucideIcon; titulo: string; texto: string; href: string; grave?: boolean }[] = [];
   if (r.cuotas_vencidas)
     alertas.push({ icono: AlertTriangle, grave: true, titulo: r.cuotas_vencidas === 1 ? '1 cuota vencida' : `${r.cuotas_vencidas} cuotas vencidas`, texto: `Te deben ${gs(r.vencido)}. Mandá el recordatorio por WhatsApp.`, href: '/vender/cobranzas?ver=vencidas' });
@@ -70,6 +71,12 @@ export function AlertasNegocio({ r, porPagar, cajaSinCerrar }: { r: ResumenNegoc
     alertas.push({ icono: Receipt, titulo: porPagar.gastos_proximos === 1 ? '1 gasto por vencer' : `${porPagar.gastos_proximos} gastos por vencer`, texto: `${gs(porPagar.gastos_proximos_gs ?? 0)} entre hoy y los próximos 3 días.`, href: '/vender/gastos?ver=pendientes' });
   if (r.por_reponer)
     alertas.push({ icono: PackageSearch, titulo: r.por_reponer === 1 ? '1 producto para reponer' : `${r.por_reponer} productos para reponer`, texto: porPagar ? 'Llegaron a su stock mínimo.' : 'Quedan 2 unidades o menos.', href: '/vender/inventario?filtro=reponer' });
+  if (clientes?.fechas_hoy)
+    alertas.push({ icono: Cake, titulo: clientes.fechas_hoy === 1 ? 'Hoy festeja 1 cliente' : `Hoy festejan ${clientes.fechas_hoy} clientes`, texto: 'Mandale un saludo por WhatsApp.', href: '/vender/clientes?ver=fechas' });
+  if (clientes?.fechas_semana)
+    alertas.push({ icono: Cake, titulo: clientes.fechas_semana === 1 ? '1 fecha especial esta semana' : `${clientes.fechas_semana} fechas especiales esta semana`, texto: 'Cumpleaños y aniversarios de tus clientes.', href: '/vender/clientes?ver=fechas' });
+  if (clientes?.inactivos)
+    alertas.push({ icono: UserRoundX, titulo: clientes.inactivos === 1 ? '1 cliente dejó de comprar' : `${clientes.inactivos} clientes dejaron de comprar`, texto: 'Hace más de 60 días. Escribiles para que vuelvan.', href: '/vender/clientes?ver=inactivos' });
   if (cajaSinCerrar) alertas.push({ icono: Calculator, titulo: 'La caja sigue abierta', texto: 'Lleva más de un día sin cierre. Contá el efectivo y cerrala.', href: '/vender/caja' });
   if (!alertas.length) return null;
   return (

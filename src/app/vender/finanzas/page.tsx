@@ -9,6 +9,7 @@ import { hoyPy, nombreCanal } from '@/lib/ventaLocal';
 import { Aviso } from '@/components/ui/Aviso';
 import { Pestanas } from '@/components/ui/Pestanas';
 import { Titulo } from '@/components/ui/Titulo';
+import { Barra, Desglose } from '@/components/vendedor/Desglose';
 import { SinPlan } from '@/components/vendedor/SinPlan';
 
 export const dynamic = 'force-dynamic';
@@ -124,28 +125,5 @@ function Linea({ t, v, nota, fuerte, href }: { t: string; v: number; nota?: stri
       <dt className={fuerte ? '' : 'text-carbon-500'}>{href ? <Link href={href} className="underline decoration-violeta-200 underline-offset-4">{t}</Link> : t}{nota && <span className="block text-[11.5px]">{nota}</span>}</dt>
       <dd className={`whitespace-nowrap ${fuerte ? (v < 0 ? 'text-error' : '') : 'font-bold'}`}>{signo(v)}</dd>
     </div>
-  );
-}
-
-/** Barra de magnitud: el número siempre va escrito al lado */
-function Barra({ parte, negativa }: { parte: number; negativa?: boolean }) {
-  return <span className="mt-1 block h-2 rounded bg-lila" aria-hidden><span className={`block h-2 rounded ${negativa ? 'bg-error' : 'bg-violeta'}`} style={{ width: `${Math.max(parte > 0 ? 1.5 : 0, parte * 100)}%` }} /></span>;
-}
-
-function Desglose({ titulo, total, filas, vacio }: { titulo: string; total: number; filas: [string, number][]; vacio: string }) {
-  return (
-    <section className="mt-5">
-      <h2 className="mb-2 text-[16px] font-extrabold text-tinta">{titulo}</h2>
-      {filas.length ? (
-        <ul className="tarjeta space-y-3 p-4">
-          {filas.map(([t, n]) => (
-            <li key={t}>
-              <div className="flex justify-between gap-2 text-[13px]"><span className="min-w-0 text-carbon-500">{t}</span><span className="whitespace-nowrap"><b className="text-tinta">{gs(n)}</b> <span className="text-carbon-500">{Math.round((n / Math.max(1, total)) * 100)}%</span></span></div>
-              <Barra parte={n / Math.max(1, filas[0][1])} />
-            </li>
-          ))}
-        </ul>
-      ) : <p className="tarjeta p-4 text-[13px] text-carbon-500">{vacio}</p>}
-    </section>
   );
 }
