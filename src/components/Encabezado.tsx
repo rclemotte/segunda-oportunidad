@@ -136,7 +136,7 @@ function Links() {
         Club <span className="rounded-md bg-lila px-1.5 text-[10px] font-extrabold text-violeta-700">✦</span>
       </Link>
       <Link href="/vender" className="hover:text-violeta">Vender</Link>
-      <Link href="/como-funciona" className="hover:text-violeta">Cómo funciona</Link>
+      <Link href="/como-funciona" className="hidden hover:text-violeta lg:block">Cómo funciona</Link>
     </>
   );
 }
