@@ -7,7 +7,8 @@ import { cuandoVence, diaMes, hoyPy, nombreMedio } from '@/lib/ventaLocal';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
-import { BotonAnularCompra, PagarCompra } from '../AccionesCompra';
+import { BotonConfirmar, RegistrarPago } from '@/components/vendedor/Pagos';
+import { anularCompra, anularPagoCompra, pagarCompra } from '../actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Compra' };
@@ -70,7 +71,7 @@ export default async function VerCompra({ params, searchParams }: { params: { id
           )}
         </dl>
         {debe > 0 && dias !== null && <p className={`mt-1 text-right text-[12.5px] font-bold ${dias < 0 ? 'text-error' : dias <= 3 ? 'text-alerta' : 'text-carbon-500'}`}>{cuandoVence(dias)} ({diaMes(c.vence_el!)})</p>}
-        {debe > 0 && <div className="mt-3"><PagarCompra id={c.id} debe={debe} cajaAbierta={!!turno} /></div>}
+        {debe > 0 && <div className="mt-3"><RegistrarPago titulo="Pagar al proveedor" debe={debe} cajaAbierta={!!turno} pagar={pagarCompra.bind(null, c.id)} /></div>}
       </section>
 
       <section className="tarjeta mt-4 p-4" aria-labelledby="items">
@@ -96,7 +97,7 @@ export default async function VerCompra({ params, searchParams }: { params: { id
               <li key={g.id} className={`flex items-center gap-3 py-2.5 text-[13.5px] ${g.anulado_en ? 'opacity-50' : ''}`}>
                 <span className="min-w-0 flex-1"><b className="block">{nombreMedio(g.medio_pago)}{g.anulado_en && ' (anulado)'}</b><span className="block text-[12px] text-carbon-500">{fechaHora(g.creado_en)}{g.turno_id && ' · salió de la caja'}</span></span>
                 <b className={g.anulado_en ? 'line-through' : ''}>{gs(g.monto_gs)}</b>
-                {!g.anulado_en && !c.anulada_en && <BotonAnularCompra id={g.id} pago pregunta={`¿Anular el pago de ${gs(g.monto_gs)}? Vuelve a quedar por pagar.`} />}
+                {!g.anulado_en && !c.anulada_en && <BotonConfirmar chico pregunta={`¿Anular el pago de ${gs(g.monto_gs)}? Vuelve a quedar por pagar.`} accion={anularPagoCompra.bind(null, g.id)}>Anular</BotonConfirmar>}
               </li>
             ))}
           </ul>
@@ -105,7 +106,7 @@ export default async function VerCompra({ params, searchParams }: { params: { id
 
       {!c.anulada_en && (
         <div className="mt-4">
-          <BotonAnularCompra id={c.id} pregunta={`¿Anular la compra #${c.numero}? Salen del inventario las ${unidades(c.compras_mercaderia_items)} unidades que entraron${c.pagado_gs ? ' y se anulan los pagos' : ''}.`} />
+          <BotonConfirmar accion={anularCompra.bind(null, c.id)} pregunta={`¿Anular la compra #${c.numero}? Salen del inventario las ${unidades(c.compras_mercaderia_items)} unidades que entraron${c.pagado_gs ? ' y se anulan los pagos' : ''}.`}>Anular compra</BotonConfirmar>
         </div>
       )}
     </div>

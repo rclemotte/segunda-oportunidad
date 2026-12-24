@@ -62,7 +62,7 @@ export function enumerar(partes: string[]) {
 }
 
 /** Cobros frenados por una incidencia o un reclamo (0041) */
-async function cobrosFrenados(supabase: SupabaseClient, userId: string): Promise<number> {
+export async function cobrosFrenados(supabase: SupabaseClient, userId: string): Promise<number> {
   const { data } = await supabase.rpc('liq_ventas', { p_vendedor: userId, p_dias: 90 });
   return ((data ?? []) as { estado: string }[]).filter((v) => v.estado === 'suspendida' || v.estado === 'reclamo').length;
 }

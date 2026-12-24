@@ -11,7 +11,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { CampoGs } from '@/components/ui/CampoGs';
 import { Hoja } from '@/components/ui/Hoja';
 import { Buscador, Chips } from '@/components/ui/Selectores';
-import { SalioDeCaja } from '../AccionesCompra';
+import { SalioDeCaja } from '@/components/vendedor/Pagos';
 import { registrarCompra, type RenglonCompra } from '../actions';
 import { FormProveedor } from '../FormProveedor';
 import { FormProductoNuevo, Margen, PRODUCTO_VACIO, unidadesDe, type ProductoNuevo } from './FormProductoNuevo';

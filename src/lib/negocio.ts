@@ -23,8 +23,13 @@ export type ResumenNegocio = {
   deudores: number;
 };
 
-/** Lo que la tienda les debe a sus proveedores (resumen_por_pagar, 0106) */
-export type ResumenPorPagar = { por_pagar: number; por_pagar_vencido: number; pagos_vencidos: number; pagos_proximos: number; pagos_proximos_gs: number };
+/** Lo que la tienda debe: a sus proveedores (0106) y en gastos */
+export type ResumenPorPagar = { por_pagar: number; por_pagar_vencido: number; pagos_vencidos: number; pagos_proximos: number; pagos_proximos_gs: number;
+  /** Gastos y sueldos sin pagar (0107) */
+  gastos?: number; gastos_vencido?: number; gastos_vencidos?: number; gastos_proximos?: number; gastos_proximos_gs?: number };
+
+/** Resultado de un período (finanzas_negocio, 0107) */
+export type Finanzas = { ventas: number; cantidad: number; costo: number; sin_costo: number; comisiones: number; canales: Record<string, number>; gastos: number; por_categoria: Record<string, number>; meses: { mes: string; ventas: number; neta: number }[] };
 
 /** null si la migración 0106 no corrió */
 export async function cargarPorPagar(supabase: SupabaseClient): Promise<ResumenPorPagar | null> {
