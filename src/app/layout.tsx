@@ -66,7 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Suspense>
             <Encabezado logueado={logueado} esAdmin={esAdmin} esLogistica={esLogistica} esTransportadora={esTransportadora} avisos={avisos} mensajes={mensajes} />
           </Suspense>
-          <main className="pb-28 md:pb-12">{children}</main>
+          <main className="pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-12">{children}</main>
           <Pie />
           <BarraCarrito />
           <BarraInferior />
