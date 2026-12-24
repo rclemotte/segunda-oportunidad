@@ -23,6 +23,15 @@ export type ResumenNegocio = {
   deudores: number;
 };
 
+/** Lo que la tienda les debe a sus proveedores (resumen_por_pagar, 0106) */
+export type ResumenPorPagar = { por_pagar: number; por_pagar_vencido: number; pagos_vencidos: number; pagos_proximos: number; pagos_proximos_gs: number };
+
+/** null si la migración 0106 no corrió */
+export async function cargarPorPagar(supabase: SupabaseClient): Promise<ResumenPorPagar | null> {
+  const { data } = await supabase.rpc('resumen_por_pagar');
+  return (data as ResumenPorPagar) ?? null;
+}
+
 /** null si la migración 0105 no corrió: el panel sigue andando sin esta parte */
 export async function cargarResumen(supabase: SupabaseClient): Promise<ResumenNegocio | null> {
   const { data, error } = await supabase.rpc('resumen_negocio');

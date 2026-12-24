@@ -22,19 +22,27 @@ export default async function EditarPrenda({ params }: { params: { id: string } 
   // Una agotada (vendida) se puede editar para reponer stock si el plan tiene inventario
   const bloqueada = p.estado === 'reservada' || (p.estado === 'vendida' && !plan.inventario);
 
+  // Entró al inventario con una compra y todavía no se publicó (0106)
+  const sinPublicar = !p.fotos?.length;
+
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
-      <Titulo titulo="Editar prenda" volver="/vender/prendas" />
+      <Titulo titulo={sinPublicar ? 'Publicar producto' : 'Editar prenda'} volver={sinPublicar ? `/vender/inventario/${p.id}` : '/vender/prendas'} />
       {bloqueada ? (
         <Aviso tipo="alerta">Esta prenda ya está {p.estado}: no se puede editar.</Aviso>
       ) : (
         <>
-          {(p.estado === 'activa' || p.estado === 'pausada') && (
+          {!sinPublicar && (p.estado === 'activa' || p.estado === 'pausada') && (
             <BotonRepublicar
               id={p.id}
               esperaHoras={horasParaRepublicar(p.publicada_en)}
               texto={`${plan.vence_publicacion && p.estado === 'activa' ? `${textoVencimiento(p.publicada_en, plan.dias_publicacion)}. ` : ''}¿Sigue disponible? Republicala y sube al principio del catálogo${plan.vence_publicacion ? ` por ${plan.dias_publicacion} días más` : ''}. Se puede una vez por día.`}
             />
+          )}
+          {sinPublicar && (
+            <div className="mb-4">
+              <Aviso tipo="info">Ya está en tu inventario. Subile fotos, revisá los datos y tocá «Guardar cambios» para que se vea en Pasamanos.</Aviso>
+            </div>
           )}
           {p.estado === 'vendida' && (
             <div className="mb-4">

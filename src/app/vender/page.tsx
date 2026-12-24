@@ -7,7 +7,7 @@ import { CODIGOS_PLAN, ESTADOS_PEDIDO, nombreEnvio, type CodigoPlan } from '@/li
 import { cargarPlanes, planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { cargarInsignias, enumerar, ESTADOS_POR_COORDINAR, faltantesTienda, traerTodas, type VentaPanel } from '@/lib/panelVendedor';
-import { cargarResumen } from '@/lib/negocio';
+import { cargarPorPagar, cargarResumen } from '@/lib/negocio';
 import { Aviso } from '@/components/ui/Aviso';
 import { AvatarTienda } from '@/components/AvatarTienda';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -122,16 +122,18 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
   });
 
   // Plan Profesional: el negocio completo, no solo lo de Pasamanos (0105)
-  const [resumen, { data: cajaAbierta }] = datosPlan.punto_venta
+  const [resumen, { data: cajaAbierta }, porPagar] = datosPlan.punto_venta
     ? await Promise.all([
         cargarResumen(supabase),
         supabase.from('caja_turnos').select('abierta_en').eq('vendedor_id', user.id).is('cerrada_en', null).maybeSingle(),
+        cargarPorPagar(supabase),
       ])
-    : [null, { data: null }];
+    : [null, { data: null }, null];
   const cajaSinCerrar = !!cajaAbierta && ahora - new Date(cajaAbierta.abierta_en).getTime() > 24 * 3600_000;
   if (resumen) {
     if (resumen.por_reponer) insignias.inventario = { tipo: 'pendiente', n: resumen.por_reponer };
     if (resumen.cuotas_vencidas + resumen.cuotas_proximas) insignias.cobranzas = { tipo: 'pendiente', n: resumen.cuotas_vencidas + resumen.cuotas_proximas };
+    if (porPagar && porPagar.pagos_vencidos + porPagar.pagos_proximos) insignias.compras = { tipo: 'pendiente', n: porPagar.pagos_vencidos + porPagar.pagos_proximos };
     if (cajaSinCerrar) insignias.caja = { tipo: 'alerta' };
   }
 
@@ -297,9 +299,9 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <AvisosPanel avisos={avisos} />
 
-      {resumen && <ResumenNegocioPanel r={resumen} />}
+      {resumen && <ResumenNegocioPanel r={resumen} porPagar={porPagar} />}
       {resumen && <Herramientas insignias={insignias} negocio />}
-      {resumen && <AlertasNegocio r={resumen} cajaSinCerrar={cajaSinCerrar} />}
+      {resumen && <AlertasNegocio r={resumen} porPagar={porPagar} cajaSinCerrar={cajaSinCerrar} />}
 
       <Indicadores titulo={resumen ? 'En Pasamanos' : undefined} prendas={prendas} ventas={efectivas} comisionPct={comision} periodo={searchParams.periodo ?? '30'} ahora={ahora} visitas={visitas} />
 

@@ -26,14 +26,14 @@ export function ControlStock({ id, stock, bloqueado }: { id: string; stock: numb
 
   if (bloqueado) return <span className="text-sm font-bold text-carbon-500">{stock}</span>;
 
-  const btn = 'grid h-8 w-8 place-items-center rounded-full bg-lavanda text-violeta disabled:opacity-40';
+  const btn = 'grid h-10 w-10 place-items-center rounded-full bg-lavanda text-violeta disabled:opacity-40';
   return (
     <div className="flex items-center gap-1">
       <button type="button" className={btn} disabled={pendiente || stock <= 0} onClick={() => guardar(stock - 1)} aria-label="Restar una unidad">
         <Minus className="h-3.5 w-3.5" />
       </button>
       <input
-        className="h-8 w-12 rounded-lg border border-carbon/10 bg-white text-center text-sm font-bold"
+        className="h-10 w-14 rounded-xl border border-violeta-200 bg-white text-center text-[16px] font-bold"
         inputMode="numeric"
         value={valor}
         onChange={(e) => setValor(e.target.value.replace(/\D/g, ''))}

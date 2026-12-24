@@ -1,18 +1,22 @@
 import Link from 'next/link';
-import { AlertTriangle, Boxes, Calculator, CalendarClock, ChevronRight, CircleDollarSign, HandCoins, PackageSearch, Users, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Boxes, Calculator, CalendarClock, ChevronRight, CircleDollarSign, HandCoins, PackageSearch, Truck, Users, type LucideIcon } from 'lucide-react';
 import { gs } from '@/lib/format';
-import type { ResumenNegocio } from '@/lib/negocio';
+import type { ResumenNegocio, ResumenPorPagar } from '@/lib/negocio';
 
 const n = (x: number) => x.toLocaleString('es-PY').replace(/,/g, '.');
 
 /** Los números del negocio completo: lo vendido en Pasamanos y en los demás canales */
-export function ResumenNegocioPanel({ r }: { r: ResumenNegocio }) {
+export function ResumenNegocioPanel({ r, porPagar }: { r: ResumenNegocio; porPagar: ResumenPorPagar | null }) {
   const cambio = r.ventas_mes_anterior > 0 ? Math.round(((r.ventas_mes - r.ventas_mes_anterior) / r.ventas_mes_anterior) * 100) : null;
   const tarjetas: { titulo: string; valor: string; nota: string; alerta?: boolean; icono: LucideIcon; href: string }[] = [
     { titulo: 'Por cobrar', valor: gs(r.por_cobrar), nota: r.vencido ? `${gs(r.vencido)} vencido` : r.deudores ? `${n(r.deudores)} ${r.deudores === 1 ? 'cliente' : 'clientes'}` : 'Nadie te debe', alerta: r.vencido > 0, icono: HandCoins, href: '/vender/cobranzas' },
+    ...(porPagar
+      ? [{ titulo: 'Por pagar', valor: gs(porPagar.por_pagar), nota: porPagar.por_pagar_vencido ? `${gs(porPagar.por_pagar_vencido)} vencido` : porPagar.por_pagar ? 'A proveedores' : 'No debés nada', alerta: porPagar.por_pagar_vencido > 0, icono: Truck, href: '/vender/compras?ver=deudas' }]
+      : []),
     { titulo: 'Ganancia del mes', valor: gs(r.ganancia_mes), nota: r.sin_costo_mes ? r.sin_costo_mes === 1 ? 'Falta 1 costo' : `Faltan ${n(r.sin_costo_mes)} costos` : 'Ventas − costo', icono: CircleDollarSign, href: '/vender/caja/ventas?periodo=mes' },
     { titulo: 'Stock', valor: `${n(r.stock)} unid.`, nota: r.reservado ? `${n(r.reservado)} en pedidos` : 'Disponible', icono: Boxes, href: '/vender/inventario' },
-    { titulo: 'Clientes', valor: n(r.clientes), nota: 'En tu agenda', icono: Users, href: '/vender/clientes' },
+    // Con «Por pagar» ya son cuatro tarjetas; los clientes tienen su ícono abajo
+    ...(porPagar ? [] : [{ titulo: 'Clientes', valor: n(r.clientes), nota: 'En tu agenda', icono: Users, href: '/vender/clientes' }]),
   ];
   return (
     <section className="mt-5" aria-labelledby="resumen-titulo">
@@ -45,14 +49,18 @@ export function ResumenNegocioPanel({ r }: { r: ResumenNegocio }) {
 }
 
 /** Lo que necesita atención hoy: vencimientos, stock y caja */
-export function AlertasNegocio({ r, cajaSinCerrar }: { r: ResumenNegocio; cajaSinCerrar: boolean }) {
+export function AlertasNegocio({ r, porPagar, cajaSinCerrar }: { r: ResumenNegocio; porPagar: ResumenPorPagar | null; cajaSinCerrar: boolean }) {
   const alertas: { icono: LucideIcon; titulo: string; texto: string; href: string; grave?: boolean }[] = [];
   if (r.cuotas_vencidas)
     alertas.push({ icono: AlertTriangle, grave: true, titulo: r.cuotas_vencidas === 1 ? '1 cuota vencida' : `${r.cuotas_vencidas} cuotas vencidas`, texto: `Te deben ${gs(r.vencido)}. Mandá el recordatorio por WhatsApp.`, href: '/vender/cobranzas?ver=vencidas' });
   if (r.cuotas_proximas)
     alertas.push({ icono: CalendarClock, titulo: r.cuotas_proximas === 1 ? '1 cuota por vencer' : `${r.cuotas_proximas} cuotas por vencer`, texto: `${gs(r.proximas_gs)} entre hoy y los próximos 3 días.`, href: '/vender/cobranzas?ver=proximas' });
+  if (porPagar?.pagos_vencidos)
+    alertas.push({ icono: Truck, grave: true, titulo: porPagar.pagos_vencidos === 1 ? '1 pago a proveedor vencido' : `${porPagar.pagos_vencidos} pagos a proveedores vencidos`, texto: `Debés ${gs(porPagar.por_pagar_vencido)}.`, href: '/vender/compras?ver=deudas' });
+  if (porPagar?.pagos_proximos)
+    alertas.push({ icono: Truck, titulo: porPagar.pagos_proximos === 1 ? '1 pago a proveedor por vencer' : `${porPagar.pagos_proximos} pagos a proveedores por vencer`, texto: `${gs(porPagar.pagos_proximos_gs)} entre hoy y los próximos 3 días.`, href: '/vender/compras?ver=deudas' });
   if (r.por_reponer)
-    alertas.push({ icono: PackageSearch, titulo: r.por_reponer === 1 ? '1 producto para reponer' : `${r.por_reponer} productos para reponer`, texto: 'Quedan 2 unidades o menos.', href: '/vender/inventario?filtro=reponer' });
+    alertas.push({ icono: PackageSearch, titulo: r.por_reponer === 1 ? '1 producto para reponer' : `${r.por_reponer} productos para reponer`, texto: porPagar ? 'Llegaron a su stock mínimo.' : 'Quedan 2 unidades o menos.', href: '/vender/inventario?filtro=reponer' });
   if (cajaSinCerrar) alertas.push({ icono: Calculator, titulo: 'La caja sigue abierta', texto: 'Lleva más de un día sin cierre. Contá el efectivo y cerrala.', href: '/vender/caja' });
   if (!alertas.length) return null;
   return (

@@ -5,19 +5,20 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Banknote, CalendarDays, Check, ChevronRight, CreditCard, Facebook, Instagram, Link2, Loader2, MessageCircle, Minus, PackagePlus, Plus,
-  Search, Store, Trash2, UserPlus, UserRound, type LucideIcon,
+  Store, Trash2, UserPlus, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
+import { Buscador, Chips } from '@/components/ui/Selectores';
 import { CampoGs } from '@/components/ui/CampoGs';
 import { Hoja } from '@/components/ui/Hoja';
 import { CANALES, diaMes, FRECUENCIAS, hoyPy, MEDIOS_PAGO, planDeCuotas, type Frecuencia } from '@/lib/ventaLocal';
 import { registrarVenta } from '../actions';
 import { guardarCliente } from '../../clientes/actions';
 
-export type ProductoPV = { id: string; titulo: string; talle: string; precio_gs: number; stock: number; foto: string | null; sku: string };
+export type ProductoPV = { id: string; titulo: string; talle: string; precio_gs: number; stock: number; foto: string | null; sku: string; codigo?: string };
 export type ClientePV = { id: string; nombre: string; telefono: string };
 /** `libre`: producto que no está cargado en Pasamanos (no descuenta stock) */
 type Linea = ProductoPV & { cantidad: number; precio: number; libre?: boolean; costo?: number };
@@ -288,25 +289,6 @@ function Paso({ etiqueta, icono: Icono, apagado, tocar }: { etiqueta: string; ic
   );
 }
 
-function Chips({ etiqueta, opciones, valor, elegir }: { etiqueta: string; opciones: readonly { v: string; label: string }[]; valor: string; elegir: (v: string) => void }) {
-  return (
-    <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label={etiqueta}>
-      {opciones.map((o) => (
-        <button key={o.v} type="button" aria-pressed={valor === o.v} className={`chip h-10 px-3.5 text-[13px] ${valor === o.v ? 'chip-activo' : ''}`} onClick={() => elegir(o.v)}>{o.label}</button>
-      ))}
-    </div>
-  );
-}
-
-function Buscador({ valor, cambiar, texto }: { valor: string; cambiar: (v: string) => void; texto: string }) {
-  return (
-    <label className="relative block">
-      <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-carbon-500" aria-hidden />
-      <input className="campo pl-10 text-[16px]" value={valor} onChange={(e) => cambiar(e.target.value)} placeholder={texto} aria-label={texto} />
-    </label>
-  );
-}
-
 function ElegirCliente({ clientes, elegido, elegir, creado }: { clientes: ClientePV[]; elegido: string; elegir: (id: string) => void; creado: (c: ClientePV) => void }) {
   const [q, setQ] = useState('');
   const [nuevo, setNuevo] = useState(!clientes.length);
@@ -365,7 +347,7 @@ function ElegirProducto({ productos, enVenta, elegir, libre }: { productos: Prod
   const [costo, setCosto] = useState(0);
   const lista = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return (t ? productos.filter((p) => `${p.titulo} ${p.sku} ${p.talle}`.toLowerCase().includes(t)) : productos).slice(0, 40);
+    return (t ? productos.filter((p) => `${p.titulo} ${p.sku} ${p.codigo ?? ''} ${p.talle}`.toLowerCase().includes(t)) : productos).slice(0, 40);
   }, [q, productos]);
 
   if (aMano)
@@ -384,7 +366,11 @@ function ElegirProducto({ productos, enVenta, elegir, libre }: { productos: Prod
 
   return (
     <div className="space-y-3">
-      <Buscador valor={q} cambiar={setQ} texto="Buscar por nombre, SKU o talle" />
+      <Buscador valor={q} cambiar={setQ} texto="Nombre, SKU, talle o código de barras" enter={() => {
+        // Los lectores de código de barras escriben el número y mandan Enter
+        const p = productos.find((x) => x.codigo && x.codigo === q.trim()) ?? (lista.length === 1 ? lista[0] : null);
+        if (p && p.stock > enVenta(p.id)) elegir(p);
+      }} />
       <button type="button" className="btn-secundario w-full" onClick={() => { setTitulo(q); setAMano(true); }}><PackagePlus className="h-4 w-4" /> No está en mi inventario</button>
       <ul className="divide-y divide-violeta-100">
         {lista.map((p) => {

@@ -22,11 +22,11 @@ export default async function NuevaVenta({ searchParams }: { searchParams: { cli
     traerTodas<Prenda>((a, b) =>
       supabase.from('prendas').select('id, titulo, talle, precio_gs, stock, fotos').eq('vendedor_id', user.id).in('estado', ['activa', 'pausada']).gt('stock', 0).order('titulo').order('id').range(a, b),
     ),
-    traerTodas<{ prenda_id: string; sku: string }>((a, b) => supabase.from('inventario').select('prenda_id, sku').eq('vendedor_id', user.id).order('prenda_id').range(a, b)),
+    traerTodas<{ prenda_id: string; sku: string; codigo_barras?: string }>((a, b) => supabase.from('inventario').select('*').eq('vendedor_id', user.id).order('prenda_id').range(a, b)),
     traerTodas<ClientePV>((a, b) => supabase.from('clientes').select('id, nombre, telefono').eq('vendedor_id', user.id).order('nombre').order('id').range(a, b)),
   ]);
-  const skus = new Map(inv.map((i) => [i.prenda_id, i.sku]));
-  const productos: ProductoPV[] = prendas.map(({ fotos, ...p }) => ({ ...p, foto: fotos?.[0] ?? null, sku: skus.get(p.id) ?? '' }));
+  const skus = new Map(inv.map((i) => [i.prenda_id, i]));
+  const productos: ProductoPV[] = prendas.map(({ fotos, ...p }) => ({ ...p, foto: fotos?.[0] ?? null, sku: skus.get(p.id)?.sku ?? '', codigo: skus.get(p.id)?.codigo_barras ?? '' }));
 
   return (
     <div className="contenedor max-w-lg pt-4 md:pt-8">
