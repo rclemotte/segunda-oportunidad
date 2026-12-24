@@ -41,6 +41,8 @@ begin
     end if;
     new.estado := 'pausada';   -- p. ej. se vendió la última unidad en el local
   end if;
+  -- Todavía no se publicó: que la espera de 24 h para republicar no frene la primera publicación
+  if tg_op = 'INSERT' then new.publicada_en := now() - interval '2 days'; end if;
   return new;
 end;
 $$;
@@ -159,6 +161,9 @@ begin
   if p_de_caja and p_medio_pago = 'efectivo' then
     select id into v_turno from public.caja_turnos where vendedor_id = v_uid and cerrada_en is null;
     if v_turno is null then raise exception 'Primero abrí la caja, o marcá que el pago no salió de la caja'; end if;
+    if p_monto_gs > public.efectivo_esperado(v_turno) then
+      raise exception 'En la caja hay Gs. %. Si pagaste con otro efectivo, destildá que salió de la caja', replace(to_char(public.efectivo_esperado(v_turno), 'FM999,999,999,990'), ',', '.');
+    end if;
   end if;
   insert into public.compras_mercaderia_pagos (compra_id, vendedor_id, turno_id, monto_gs, medio_pago)
   values (p_compra, v_uid, v_turno, p_monto_gs, p_medio_pago) returning id into v_id;
@@ -290,6 +295,8 @@ begin
       values (v_uid, left(r.titulo, 80), r.categoria, r.tipo, r.genero, r.talle, r.marca, r.color, 'nuevo', 'nuevo_etiqueta', '{sin_detalles}',
               r.precio, r.precio, '{}', r.cantidad, 'pausada')
       returning id into v_id;
+      -- El alta la anotó el trigger; en el historial se lee como lo que fue
+      update public.movimientos_stock set motivo = 'compra' where prenda_id = v_id;
       if v_modelos ? r.modelo then
         v_modelo := (v_modelos ->> r.modelo)::uuid;
       else

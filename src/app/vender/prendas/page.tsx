@@ -52,6 +52,8 @@ export default async function MisPrendas({ searchParams }: { searchParams: { rev
         .select('id, titulo, talle, color, marca, categoria, tipo, precio_gs, fotos, estado, creado_en, publicada_en, stock, destacada, moderacion')
         .eq('vendedor_id', user.id)
         .neq('estado', 'retirada')
+        // Lo que entró por una compra y todavía no tiene fotos está solo en Inventario (0106)
+        .neq('fotos', '{}')
         .order('publicada_en', { ascending: false })
         .order('id')
         .range(desde, hasta),

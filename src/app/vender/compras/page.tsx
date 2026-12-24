@@ -7,6 +7,7 @@ import { hoyPy } from '@/lib/ventaLocal';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { Vacio } from '@/components/ui/Vacio';
+import { Pestanas } from '../inventario/Pestanas';
 import { ListaCompras } from './ListaCompras';
 
 export const dynamic = 'force-dynamic';
@@ -39,6 +40,7 @@ export default async function Compras({ searchParams }: { searchParams: { ver?: 
   return (
     <div className="contenedor max-w-lg pt-4 md:pt-8">
       <Titulo titulo="Compras y proveedores" subtitulo="La mercadería que entra a tu tienda" volver="/vender" />
+      <Pestanas activa="compras" compras />
       {falla && <div className="mb-3"><Aviso tipo="alerta">No pudimos cargar tus compras. Probá de nuevo en unos minutos.</Aviso></div>}
 
       <section className="rounded-[24px] bg-degrade-violeta p-4 text-white shadow-flotante" aria-label="Resumen de compras">

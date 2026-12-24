@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import {
   BadgePercent, BarChart3, Boxes, Calculator, CalendarDays, ChevronDown, CircleDashed, Crown, Handshake, Megaphone, Package, PackageOpen, Rocket, Settings, Shirt,
-  ShoppingCart, Sparkles, Store, TrendingUp, Truck, Users, Wallet, type LucideIcon,
+  ShoppingBasket, ShoppingCart, Sparkles, Store, TrendingUp, Truck, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { Insignia, Insignias } from '@/lib/panelVendedor';
 
@@ -38,6 +38,7 @@ const deLista = (id: string, cambios?: Partial<Herramienta>) => ({ ...HERRAMIENT
 const DE_NEGOCIO: Herramienta[] = [
   deLista('inventario'),
   { id: 'venta', nombre: 'Registrar venta', href: '/vender/caja/nueva', icono: ShoppingCart },
+  { id: 'compras', nombre: 'Compras y proveedores', href: '/vender/compras', icono: ShoppingBasket },
   { id: 'cobranzas', nombre: 'Cobranzas y cuotas', href: '/vender/cobranzas', icono: CalendarDays },
   deLista('clientes'),
   deLista('caja', { nombre: 'Caja' }),
@@ -47,7 +48,6 @@ const DE_NEGOCIO: Herramienta[] = [
   deLista('envios'),
   deLista('prendas'),
   deLista('pedidos'),
-  deLista('tienda'),
 ];
 const PROFESIONAL = [...DE_NEGOCIO, ...HERRAMIENTAS.filter((h) => !DE_NEGOCIO.some((n) => n.id === h.id))];
 

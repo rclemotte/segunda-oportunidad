@@ -53,9 +53,12 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   // El dueño edita lo suyo; el admin puede editar la publicación de cualquier vendedor
   let duenoId = user.id;
   let comoAdmin = false;
+  // Producto que entró por una compra (0106): al cargarle la primera foto se publica
+  let primeraFoto = false;
   if (d.id) {
     const { data: actual } = await supabase.from('prendas').select('vendedor_id, fotos').eq('id', d.id).maybeSingle();
     if (!actual) return { ok: false, error: 'No encontramos la publicación.' };
+    primeraFoto = !actual.fotos?.length;
     if (actual.vendedor_id !== user.id) {
       const { data: perfil } = await supabase.from('perfiles').select('rol').eq('id', user.id).maybeSingle();
       if (perfil?.rol !== 'admin') return { ok: false, error: 'No podés editar esta publicación.' };
@@ -128,7 +131,7 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   };
 
   // Editar con stock 0 una publicación activa la pausa (la base no deja una activa sin stock)
-  let estadoNuevo: { estado?: string } = {};
+  let estadoNuevo: { estado?: string; publicada_en?: string } = primeraFoto && stock > 0 ? { estado: 'activa', publicada_en: new Date().toISOString() } : {};
   if (d.id && stock === 0) {
     const { data: actual } = await supabase.from('prendas').select('estado').eq('id', d.id).maybeSingle();
     if (actual?.estado === 'activa') estadoNuevo = { estado: 'pausada' };

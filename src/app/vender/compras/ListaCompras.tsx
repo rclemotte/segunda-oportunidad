@@ -17,7 +17,7 @@ export function ListaCompras({ compras }: { compras: Compra[] }) {
             <Link href={`/vender/compras/${c.id}`} className={`flex items-center gap-3 py-3 ${c.anulada_en ? 'opacity-50' : ''}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lila text-violeta"><Truck className="h-5 w-5" aria-hidden /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-bold text-tinta">{c.proveedores_tienda?.nombre ?? 'Sin proveedor'}</span>
+                <span className="line-clamp-2 text-[14px] font-bold leading-tight text-tinta">{c.proveedores_tienda?.nombre ?? 'Sin proveedor'}</span>
                 <span className="block truncate text-[12px] text-carbon-500">{resumenItems(c.compras_mercaderia_items)}</span>
                 <span className="block text-[12px] text-carbon-500">{diaMes(c.fecha)} · {unidades(c.compras_mercaderia_items)} unid.</span>
               </span>
