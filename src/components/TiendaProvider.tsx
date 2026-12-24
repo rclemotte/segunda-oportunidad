@@ -1,10 +1,11 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ItemCarrito } from '@/lib/tipos';
 import { usePathname } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { marcarEmbudo } from '@/lib/embudo';
+import { compararCarritos } from '@/lib/carrito';
 
 type Tienda = {
   carrito: ItemCarrito[];
@@ -37,6 +38,10 @@ function guardar(clave: string, valor: unknown) {
   }
 }
 
+/** Último carrito en que este navegador y la cuenta coincidían (ver compararCarritos) */
+type BaseCarrito = { usuario: string; ids: string[] };
+const CLAVE_BASE = 'so-carrito-base';
+
 export function TiendaProvider({ children }: { children: React.ReactNode }) {
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
   const [favoritos, setFavoritos] = useState<string[]>([]);
@@ -51,9 +56,23 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Lo que llegó de otra pestaña no se vuelve a escribir: podría pisar un cambio más nuevo de esa pestaña
+  const deOtraPestana = useRef<ItemCarrito[] | null>(null);
   useEffect(() => {
-    if (listo) guardar('so-carrito', carrito);
+    if (listo && deOtraPestana.current !== carrito) guardar('so-carrito', carrito);
   }, [carrito, listo]);
+
+  // Otra pestaña abierta cambió el carrito: esta muestra lo mismo
+  useEffect(() => {
+    const alCambiar = (e: StorageEvent) => {
+      if (e.key !== 'so-carrito') return;
+      const nuevo = leer<ItemCarrito[]>('so-carrito', []);
+      deOtraPestana.current = nuevo;
+      setCarrito(nuevo);
+    };
+    window.addEventListener('storage', alCambiar);
+    return () => window.removeEventListener('storage', alCambiar);
+  }, []);
 
   useEffect(() => {
     if (listo) guardar('so-favoritos', favoritos);
@@ -94,25 +113,45 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [listo]);
 
+  // Al volver a la página se compara de nuevo: pudo cambiar el carrito en otro dispositivo
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') setSincronizado(null);
+    };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, []);
+
   useEffect(() => {
     if (!listo || !usuario || sincronizado === usuario) return;
     let vigente = true;
     const supabase = crearClienteNavegador();
     (async () => {
+      // La base se lee antes de consultar la cuenta: un guardado en curso puede cambiarla mientras tanto
+      const previa = leer<BaseCarrito | null>(CLAVE_BASE, null);
+      const base = previa?.usuario === usuario ? previa.ids : null;
       const { data: guardados, error } = await supabase.rpc('mi_carrito');
-      if (!vigente) return;
-      const faltan = error ? [] : ((guardados ?? []) as string[]).filter((id) => !carrito.some((i) => i.id === id));
-      if (faltan.length) {
-        const { data } = await supabase
+      // Si falla no se guarda nada en la cuenta: se compara en la próxima visita
+      if (!vigente || error) return;
+      const cuenta = (guardados ?? []) as string[];
+      const { sumar } = compararCarritos(carrito.map((i) => i.id), cuenta, base);
+      let nuevos: ItemCarrito[] = [];
+      if (sumar.length) {
+        const { data, error: errorPrendas } = await supabase
           .from('catalogo')
           .select('id, titulo, precio_gs, talle, fotos, vendedor_id, vendedor_alias, estado, stock')
-          .in('id', faltan);
-        if (!vigente) return;
-        const nuevos = ((data ?? []) as { id: string; titulo: string; precio_gs: number; talle: string; fotos: string[]; vendedor_id: string; vendedor_alias: string | null; estado: string; stock: number }[])
+          .in('id', sumar);
+        if (!vigente || errorPrendas) return;
+        nuevos = ((data ?? []) as { id: string; titulo: string; precio_gs: number; talle: string; fotos: string[]; vendedor_id: string; vendedor_alias: string | null; estado: string; stock: number }[])
           .filter((p) => p.estado === 'activa' && p.stock > 0 && p.vendedor_id !== usuario)
           .map((p) => ({ id: p.id, titulo: p.titulo, precio_gs: p.precio_gs, talle: p.talle, foto: p.fotos?.[0] ?? '', vendedor_id: p.vendedor_id, vendedor_alias: p.vendedor_alias ?? '' }));
-        if (nuevos.length) setCarrito((c) => [...c, ...nuevos.filter((n) => !c.some((i) => i.id === n.id))]);
       }
+      setCarrito((c) => {
+        const sacar = new Set(compararCarritos(c.map((i) => i.id), cuenta, base).sacar);
+        const agregadas = nuevos.filter((n) => !c.some((i) => i.id === n.id));
+        return sacar.size || agregadas.length ? [...c.filter((i) => !sacar.has(i.id)), ...agregadas] : c;
+      });
+      guardar(CLAVE_BASE, { usuario, ids: cuenta } satisfies BaseCarrito);
       setSincronizado(usuario);
     })();
     return () => {
@@ -124,10 +163,13 @@ export function TiendaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!listo || !usuario || sincronizado !== usuario) return;
     const t = setTimeout(() => {
+      const prendas = ids ? ids.split(',') : [];
       crearClienteNavegador()
-        .rpc('guardar_carrito', { p_prendas: ids ? ids.split(',') : [] })
-        .then(() => {});
-    }, 1200);
+        .rpc('guardar_carrito', { p_prendas: prendas })
+        .then(({ error }) => {
+          if (!error) guardar(CLAVE_BASE, { usuario, ids: prendas } satisfies BaseCarrito);
+        });
+    }, 400);
     return () => clearTimeout(t);
   }, [ids, listo, usuario, sincronizado]);
 
