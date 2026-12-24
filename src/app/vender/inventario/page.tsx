@@ -58,7 +58,7 @@ export default async function Inventario({ searchParams }: { searchParams: { fil
     );
   }
 
-  const [{ data: prendasData }, { data: invData }, { data: movData }] = await Promise.all([
+  const [{ data: prendasData }, { data: invData }, { data: movData }, { data: reponerData }] = await Promise.all([
     supabase
       .from('prendas')
       .select('id, titulo, talle, precio_gs, fotos, estado, stock, destacada')
@@ -67,13 +67,17 @@ export default async function Inventario({ searchParams }: { searchParams: { fil
       .order('titulo'),
     supabase.from('inventario').select('prenda_id, sku, costo_gs').eq('vendedor_id', user.id),
     supabase.from('movimientos_stock').select('id, prenda_id, cantidad, stock_resultante, motivo, creado_en').eq('vendedor_id', user.id).order('creado_en', { ascending: false }).limit(15),
+    // Tuvo varias unidades y le quedan 2 o menos (0105). Es lo que cuenta la insignia del panel.
+    supabase.rpc('productos_por_reponer'),
   ]);
 
   const inv = new Map(((invData ?? []) as Inv[]).map((i) => [i.prenda_id, i]));
+  const reponer = new Set((reponerData ?? []) as string[]);
   const todas = (prendasData ?? []) as Fila[];
   const q = (searchParams.q ?? '').trim().toLowerCase();
   const filas = todas.filter((p) => {
     if (q && !`${p.titulo} ${inv.get(p.id)?.sku ?? ''}`.toLowerCase().includes(q)) return false;
+    if (searchParams.filtro === 'reponer') return reponer.has(p.id);
     if (searchParams.filtro === 'bajo') return p.stock > 0 && p.stock <= STOCK_BAJO;
     if (searchParams.filtro === 'agotado') return p.stock === 0;
     return true;
@@ -90,6 +94,7 @@ export default async function Inventario({ searchParams }: { searchParams: { fil
 
   const filtros = [
     { v: '', label: `Todos (${todas.length})` },
+    ...(reponer.size ? [{ v: 'reponer', label: `Para reponer (${todas.filter((p) => reponer.has(p.id)).length})` }] : []),
     { v: 'bajo', label: `Stock bajo (${bajos})` },
     { v: 'agotado', label: `Agotados (${agotados})` },
   ];

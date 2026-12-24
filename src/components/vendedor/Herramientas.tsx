@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  BarChart3, Boxes, Calculator, ChevronDown, CircleDashed, Crown, Handshake, Megaphone, Package, PackageOpen, Rocket, Settings, Shirt,
-  Sparkles, Store, TrendingUp, Truck, Users, Wallet, type LucideIcon,
+  BadgePercent, BarChart3, Boxes, Calculator, CalendarDays, ChevronDown, CircleDashed, Crown, Handshake, Megaphone, Package, PackageOpen, Rocket, Settings, Shirt,
+  ShoppingCart, Sparkles, Store, TrendingUp, Truck, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { Insignia, Insignias } from '@/lib/panelVendedor';
 
-const HERRAMIENTAS: { id: string; nombre: string; href: string; icono: LucideIcon }[] = [
+type Herramienta = { id: string; nombre: string; href: string; icono: LucideIcon };
+const HERRAMIENTAS: Herramienta[] = [
   { id: 'prendas', nombre: 'Mis prendas', href: '/vender/prendas', icono: Shirt },
   { id: 'pedidos', nombre: 'Pedidos', href: '/vender/pedidos', icono: Package },
   { id: 'finanzas', nombre: 'Finanzas', href: '/vender/cobros', icono: Wallet },
@@ -32,10 +33,30 @@ const HERRAMIENTAS: { id: string; nombre: string; href: string; icono: LucideIco
 const INICIALES = 9;
 const INICIALES_ANCHO = 12;
 
+const deLista = (id: string, cambios?: Partial<Herramienta>) => ({ ...HERRAMIENTAS.find((h) => h.id === id)!, ...cambios });
+/** Plan Profesional: primero la gestión del negocio (0105), después lo demás del panel */
+const DE_NEGOCIO: Herramienta[] = [
+  deLista('inventario'),
+  { id: 'venta', nombre: 'Registrar venta', href: '/vender/caja/nueva', icono: ShoppingCart },
+  { id: 'cobranzas', nombre: 'Cobranzas y cuotas', href: '/vender/cobranzas', icono: CalendarDays },
+  deLista('clientes'),
+  deLista('caja', { nombre: 'Caja' }),
+  deLista('finanzas'),
+  deLista('estadisticas'),
+  { id: 'promociones', nombre: 'Promociones', href: '/vender/multiplica', icono: BadgePercent },
+  deLista('envios'),
+  deLista('prendas'),
+  deLista('pedidos'),
+  deLista('tienda'),
+];
+const PROFESIONAL = [...DE_NEGOCIO, ...HERRAMIENTAS.filter((h) => !DE_NEGOCIO.some((n) => n.id === h.id))];
+
 /** Cuadrícula de accesos del panel, estilo pantalla de inicio del celular: ícono, nombre e insignia. */
-export function Herramientas({ insignias }: { insignias: Insignias }) {
+export function Herramientas({ insignias, negocio = false }: { insignias: Insignias; negocio?: boolean }) {
   const [todas, setTodas] = useState(false);
-  const hayOcultas = HERRAMIENTAS.slice(INICIALES).some((h) => insignias[h.id]);
+  const lista = negocio ? PROFESIONAL : HERRAMIENTAS;
+  const iniciales = negocio ? DE_NEGOCIO.length : INICIALES;
+  const hayOcultas = lista.slice(iniciales).some((h) => insignias[h.id]);
 
   return (
     <section className="mt-6" aria-labelledby="herramientas-titulo">
@@ -54,8 +75,8 @@ export function Herramientas({ insignias }: { insignias: Insignias }) {
         </button>
       </div>
       <ul id="herramientas" className="grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-6">
-        {HERRAMIENTAS.map(({ id, nombre, href, icono: Icono }, i) => (
-          <li key={id} className={todas || i < INICIALES ? '' : i < INICIALES_ANCHO ? 'hidden md:block' : 'hidden'}>
+        {lista.map(({ id, nombre, href, icono: Icono }, i) => (
+          <li key={id} className={todas || i < iniciales ? '' : i < INICIALES_ANCHO ? 'hidden md:block' : 'hidden'}>
             <Link href={href} className="group flex flex-col items-center gap-1.5 text-center">
               <span className="relative grid aspect-square w-[clamp(64px,19vw,76px)] place-items-center rounded-[22px] border border-violeta-200/70 bg-gradient-to-br from-violeta-50 to-lila-600/80 text-violeta shadow-tarjeta transition group-hover:border-violeta-300 group-active:scale-95">
                 <Icono className="h-[clamp(28px,8vw,32px)] w-[clamp(28px,8vw,32px)]" strokeWidth={1.9} aria-hidden />

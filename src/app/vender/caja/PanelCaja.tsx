@@ -3,14 +3,15 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Lock, LockOpen } from 'lucide-react';
-import { gs, parseGs } from '@/lib/format';
+import { fechaHora, gs, parseGs } from '@/lib/format';
+import { nombreMedio } from '@/lib/ventaLocal';
 import { Aviso } from '@/components/ui/Aviso';
 import { abrirCaja, cerrarCaja, movimientoCaja } from './actions';
 
 type Turno = { id: string; abierta_en: string; monto_inicial_gs: number } | null;
 
 /** Estado de la caja: abrir, ingresos/egresos y cierre con arqueo */
-export function PanelCaja({ turno, esperado, ventasTurno }: { turno: Turno; esperado: number; ventasTurno: Record<string, number> }) {
+export function PanelCaja({ turno, esperado, entro }: { turno: Turno; esperado: number; entro: Record<string, number> }) {
   const router = useRouter();
   const [pendiente, start] = useTransition();
   const [modo, setModo] = useState<'' | 'abrir' | 'ingreso' | 'egreso' | 'cerrar'>('');
@@ -36,10 +37,10 @@ export function PanelCaja({ turno, esperado, ventasTurno }: { turno: Turno; espe
         <span className="etiqueta-campo">
           {modo === 'abrir' ? 'Efectivo con el que abrís' : modo === 'cerrar' ? 'Efectivo que contaste' : 'Monto'}
         </span>
-        <input className="campo h-10" inputMode="numeric" value={m ? m.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setMonto(e.target.value)} placeholder="Gs." autoFocus />
+        <input className="campo text-[16px]" inputMode="numeric" value={m ? m.toLocaleString('es-PY').replace(/,/g, '.') : ''} onChange={(e) => setMonto(e.target.value)} placeholder="Gs." autoFocus />
       </label>
       {modo !== 'abrir' && (
-        <input className="campo h-10" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={120} placeholder={modo === 'cerrar' ? 'Notas del cierre (opcional)' : 'Concepto (ej. bolsas, cambio)'} />
+        <input className="campo text-[16px]" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={120} placeholder={modo === 'cerrar' ? 'Notas del cierre (opcional)' : 'Concepto (ej. bolsas, cambio)'} />
       )}
       {modo === 'cerrar' && monto !== '' && (
         <p className={`text-sm font-bold ${m - esperado === 0 ? 'text-ok' : 'text-alerta'}`}>
@@ -77,24 +78,27 @@ export function PanelCaja({ turno, esperado, ventasTurno }: { turno: Turno; espe
     );
   }
 
-  const totalTurno = Object.values(ventasTurno).reduce((s, v) => s + v, 0);
+  const total = Object.values(entro).reduce((s, v) => s + v, 0);
   return (
     <section className="tarjeta p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm">
-          <p className="flex items-center gap-2 font-bold text-ok"><LockOpen className="h-4 w-4" /> Caja abierta</p>
-          <p className="text-carbon-500">
-            Vendido en este turno {gs(totalTurno)} · efectivo esperado en caja <b className="text-violeta">{gs(esperado)}</b>
-          </p>
+      <p className="flex items-center gap-2 text-[13.5px] font-bold text-ok"><LockOpen className="h-4 w-4" aria-hidden /> Caja abierta <span className="font-semibold text-carbon-500">desde {fechaHora(turno.abierta_en)}</span></p>
+      <p className="mt-3 text-[12.5px] font-semibold text-carbon-500">Efectivo que debería haber</p>
+      <p className="text-[clamp(24px,7vw,30px)] font-extrabold leading-tight text-tinta">{gs(esperado)}</p>
+      {total > 0 && (
+        <dl className="mt-3 space-y-1 border-t border-violeta-100 pt-3 text-[13px]">
+          {Object.entries(entro).map(([m, v]) => (
+            <div key={m} className="flex justify-between"><dt className="text-carbon-500">{nombreMedio(m)}</dt><dd className="font-bold">{gs(v)}</dd></div>
+          ))}
+          <div className="flex justify-between"><dt className="font-bold">Cobrado en el turno</dt><dd className="font-extrabold text-violeta">{gs(total)}</dd></div>
+        </dl>
+      )}
+      {!modo && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" className="btn-secundario h-11 px-1 text-[13px]" onClick={() => setModo('ingreso')}>+ Ingreso</button>
+          <button type="button" className="btn-secundario h-11 px-1 text-[13px]" onClick={() => setModo('egreso')}>− Salida</button>
+          <button type="button" className="btn-primario h-11 px-1 text-[13px]" onClick={() => setModo('cerrar')}>Cerrar caja</button>
         </div>
-        {!modo && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-secundario h-9 px-3 text-sm" onClick={() => setModo('ingreso')}>+ Ingreso</button>
-            <button type="button" className="btn-secundario h-9 px-3 text-sm" onClick={() => setModo('egreso')}>− Egreso</button>
-            <button type="button" className="btn-primario h-9 px-3 text-sm" onClick={() => setModo('cerrar')}>Cerrar caja</button>
-          </div>
-        )}
-      </div>
+      )}
       {formulario}
       {error && <div className="mt-2"><Aviso tipo="error">{error}</Aviso></div>}
     </section>
