@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { MessageCircle } from 'lucide-react';
+import { ChevronRight, MessageCircle } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
+import { agruparDeudas, type CuotaPendiente } from '@/lib/negocio';
 import { nombreMedio } from '@/lib/ventaLocal';
 import { linkWhatsapp } from '@/lib/whatsapp';
 import { Etiqueta } from '@/components/ui/Etiqueta';
@@ -25,7 +26,7 @@ type Venta = {
 
 export default async function FichaCliente({ params }: { params: { id: string } }) {
   const { supabase, user } = await requerirSesion('/vender/clientes');
-  const [{ data: c }, { data: vData }] = await Promise.all([
+  const [{ data: c }, { data: vData }, { data: qData }] = await Promise.all([
     supabase.from('clientes').select('*').eq('id', params.id).eq('vendedor_id', user.id).maybeSingle(),
     supabase
       .from('ventas_locales')
@@ -34,10 +35,12 @@ export default async function FichaCliente({ params }: { params: { id: string } 
       .eq('vendedor_id', user.id)
       .order('creado_en', { ascending: false })
       .limit(200),
+    supabase.rpc('cuotas_pendientes').eq('cliente_id', params.id),
   ]);
   if (!c) notFound();
   const ventas = (vData ?? []) as unknown as Venta[];
   const validas = ventas.filter((v) => !v.anulada_en);
+  const debe = agruparDeudas((qData ?? []) as CuotaPendiente[]).reduce((s, d) => s + d.saldo_venta_gs, 0);
   const total = validas.reduce((s, v) => s + v.total_gs, 0);
   const talles = Array.from(new Set(validas.flatMap((v) => v.ventas_locales_items.map((i) => i.talle)).filter(Boolean)));
   const w = linkWhatsapp(c.telefono, `Hola ${c.nombre.split(' ')[0]}!`);
@@ -57,6 +60,15 @@ export default async function FichaCliente({ params }: { params: { id: string } 
         <Kpi titulo="Total" valor={gs(total)} />
         <Kpi titulo="Talles que compró" valor={talles.join(', ') || '—'} />
       </div>
+
+      {debe > 0 && (
+        <Link href="/vender/cobranzas" className="tarjeta mb-5 flex min-h-[48px] items-center gap-3 px-4 py-3 text-[14px]">
+          <span className="flex-1">Te debe <b className="text-tinta">{gs(debe)}</b></span>
+          <span className="font-bold text-violeta">Ver cuotas</span>
+          <ChevronRight className="h-4 w-4 text-violeta" aria-hidden />
+        </Link>
+      )}
+      <Link href={`/vender/caja/nueva?cliente=${c.id}`} className="btn-primario mb-5 w-full">Registrar venta</Link>
 
       <FormCliente
         id={c.id}

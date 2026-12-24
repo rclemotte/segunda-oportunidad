@@ -7,12 +7,14 @@ import { CODIGOS_PLAN, ESTADOS_PEDIDO, nombreEnvio, type CodigoPlan } from '@/li
 import { cargarPlanes, planDelVendedor } from '@/lib/planes';
 import { urlFoto } from '@/lib/storage';
 import { cargarInsignias, enumerar, ESTADOS_POR_COORDINAR, faltantesTienda, traerTodas, type VentaPanel } from '@/lib/panelVendedor';
+import { cargarResumen } from '@/lib/negocio';
 import { Aviso } from '@/components/ui/Aviso';
 import { AvatarTienda } from '@/components/AvatarTienda';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
 import { ActualizarSolo } from '@/components/vendedor/ActualizarSolo';
 import { AvisosPanel, type AvisoPanel } from '@/components/vendedor/AvisosPanel';
+import { AlertasNegocio, ResumenNegocioPanel } from '@/components/vendedor/ResumenNegocio';
 import { Herramientas } from '@/components/vendedor/Herramientas';
 import { Promociones, type Promo } from '@/components/vendedor/Promociones';
 import { FormVendedor } from './FormVendedor';
@@ -118,6 +120,20 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
     sinCuenta: !cuenta,
     clubEstado: vendedor.club_estado,
   });
+
+  // Plan Profesional: el negocio completo, no solo lo de Pasamanos (0105)
+  const [resumen, { data: cajaAbierta }] = datosPlan.punto_venta
+    ? await Promise.all([
+        cargarResumen(supabase),
+        supabase.from('caja_turnos').select('abierta_en').eq('vendedor_id', user.id).is('cerrada_en', null).maybeSingle(),
+      ])
+    : [null, { data: null }];
+  const cajaSinCerrar = !!cajaAbierta && ahora - new Date(cajaAbierta.abierta_en).getTime() > 24 * 3600_000;
+  if (resumen) {
+    if (resumen.por_reponer) insignias.inventario = { tipo: 'pendiente', n: resumen.por_reponer };
+    if (resumen.cuotas_vencidas + resumen.cuotas_proximas) insignias.cobranzas = { tipo: 'pendiente', n: resumen.cuotas_vencidas + resumen.cuotas_proximas };
+    if (cajaSinCerrar) insignias.caja = { tipo: 'alerta' };
+  }
 
   // Avisos, del más importante al menos importante (se ven los dos primeros)
   const avisos: AvisoPanel[] = [];
@@ -281,9 +297,13 @@ export default async function Vender({ searchParams }: { searchParams: { guardad
 
       <AvisosPanel avisos={avisos} />
 
-      <Indicadores prendas={prendas} ventas={efectivas} comisionPct={comision} periodo={searchParams.periodo ?? '30'} ahora={ahora} visitas={visitas} />
+      {resumen && <ResumenNegocioPanel r={resumen} />}
+      {resumen && <Herramientas insignias={insignias} negocio />}
+      {resumen && <AlertasNegocio r={resumen} cajaSinCerrar={cajaSinCerrar} />}
 
-      <Herramientas insignias={insignias} />
+      <Indicadores titulo={resumen ? 'En Pasamanos' : undefined} prendas={prendas} ventas={efectivas} comisionPct={comision} periodo={searchParams.periodo ?? '30'} ahora={ahora} visitas={visitas} />
+
+      {!resumen && <Herramientas insignias={insignias} />}
 
       <Promociones promos={promos} />
 

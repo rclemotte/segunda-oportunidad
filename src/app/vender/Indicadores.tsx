@@ -21,6 +21,7 @@ export function Indicadores({
   periodo,
   ahora,
   visitas,
+  titulo = 'Tus números',
 }: {
   prendas: PrendaIndicador[];
   /** Ventas con pago aprobado, sin las canceladas */
@@ -30,6 +31,7 @@ export function Indicadores({
   ahora: number;
   /** Del período elegido, igual que en Estadísticas; null si no se pudo consultar */
   visitas: { visitas: number; vendidos: number } | null;
+  titulo?: string;
 }) {
   const p = PERIODOS_PANEL.find((x) => x.valor === periodo) ?? PERIODOS_PANEL[1];
 
@@ -66,7 +68,7 @@ export function Indicadores({
   return (
     <section id="numeros" className="mt-5 scroll-mt-20" aria-labelledby="numeros-titulo">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="numeros-titulo" className="whitespace-nowrap text-[clamp(16px,4.6vw,18px)] font-extrabold text-tinta">Tus números</h2>
+        <h2 id="numeros-titulo" className="whitespace-nowrap text-[clamp(16px,4.6vw,18px)] font-extrabold text-tinta">{titulo}</h2>
         <div className="flex gap-1">
           {PERIODOS_PANEL.map((x) => (
             <Link
@@ -83,10 +85,10 @@ export function Indicadores({
       </div>
 
       <div className="grid grid-cols-2 gap-1.5 min-[375px]:grid-cols-[1.75fr_1fr_1fr_1.08fr] md:grid-cols-4 md:gap-3">
-        {datos.map(({ titulo, valor: v, icono: Icono, href }) => (
-          <Link key={titulo} href={href} className="tarjeta flex min-w-0 flex-col rounded-2xl px-2 py-2.5 transition min-[375px]:px-1.5 min-[375px]:text-center hover:bg-violeta-50 md:p-4 md:text-left">
+        {datos.map(({ titulo: nombre, valor: v, icono: Icono, href }) => (
+          <Link key={nombre} href={href} className="tarjeta flex min-w-0 flex-col rounded-2xl px-2 py-2.5 transition min-[375px]:px-1.5 min-[375px]:text-center hover:bg-violeta-50 md:p-4 md:text-left">
             <Icono className="h-[18px] w-[18px] text-violeta min-[375px]:mx-auto md:mx-0" aria-hidden />
-            <span className="mt-1 text-[10.5px] font-semibold leading-tight text-carbon-500 md:text-[12px]">{titulo}</span>
+            <span className="mt-1 text-[10.5px] font-semibold leading-tight text-carbon-500 md:text-[12px]">{nombre}</span>
             <span className="mt-auto whitespace-nowrap pt-0.5 text-[clamp(12.5px,3.35vw,14.5px)] font-extrabold text-tinta md:text-lg">{v}</span>
           </Link>
         ))}
