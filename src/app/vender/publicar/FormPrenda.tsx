@@ -6,9 +6,10 @@ import { AlertTriangle, Boxes, Check, ImagePlus, Loader2, Sparkles, X } from 'lu
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
 import { precargarModeracion, revisarFoto } from '@/lib/moderacion';
-import { CATEGORIAS, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, TALLES_NUMERO, TALLES_ROPA, detallesPara, esOrigenNuevo, sistemaDeTalle, tallesPara, tiposPara } from '@/lib/catalogo';
+import { CATEGORIAS, GENEROS_CALZADO, MEDIDAS_ESPECIALES, ORIGENES_PRENDA, SIN_DETALLES, SISTEMAS_CALZADO, TALLES_NUMERO, TALLES_ROPA, detallesPara, esOrigenNuevo, estadosPara, pideGenero, sistemaDeTalle, talleValido, tallesPara, tiposPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
+import { CampoMarca } from '@/components/CampoMarca';
 import { Aviso } from '@/components/ui/Aviso';
 import { guardarPrenda, type DatosPrenda } from './actions';
 
@@ -46,32 +47,12 @@ export function FormPrenda({
   const [genero, setGenero] = useState(inicial?.genero ?? '');
   const [talle, setTalle] = useState(inicial?.talle ?? '');
   const [sistema, setSistema] = useState(sistemaDeTalle(inicial?.talle) ?? 'US');
+  const [escribeMedida, setEscribeMedida] = useState(false);
   const [origen, setOrigen] = useState(inicial?.origen ?? '');
   const [estado, setEstado] = useState(inicial?.estadoPrenda ?? '');
   const [detalles, setDetalles] = useState<string[]>(inicial?.detalles ?? []);
   const [detallesNota, setDetallesNota] = useState(inicial?.detallesNota ?? '');
   const [marca, setMarca] = useState(inicial?.marca ?? '');
-  // Marcas que ya existen: se sugieren al escribir para no tener "PUMA", "puma" y "Puma" por separado
-  const [marcas, setMarcas] = useState<string[]>([]);
-  const [escribiendoMarca, setEscribiendoMarca] = useState(false);
-  useEffect(() => {
-    crearClienteNavegador()
-      .from('marcas_catalogo')
-      .select('marca, cantidad')
-      .limit(2000)
-      .then(({ data }) => {
-        const total = new Map<string, { marca: string; n: number }>();
-        for (const m of (data ?? []) as { marca: string; cantidad: number }[]) {
-          const k = m.marca.trim().toLowerCase();
-          const x = total.get(k);
-          if (!x || m.cantidad > x.n) total.set(k, { marca: m.marca.trim(), n: (x?.n ?? 0) + m.cantidad });
-        }
-        setMarcas([...total.values()].sort((a, b) => b.n - a.n).map((x) => x.marca));
-      });
-  }, []);
-  const buscada = marca.trim().toLowerCase();
-  const exacta = marcas.find((m) => m.toLowerCase() === buscada);
-  const sugeridas = buscada && !(exacta && exacta === marca.trim()) ? marcas.filter((m) => m.toLowerCase().includes(buscada)).slice(0, 6) : [];
   const [color, setColor] = useState(inicial?.color ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial?.precioGs ? String(inicial.precioGs) : '');
@@ -102,12 +83,16 @@ export function FormPrenda({
   const conNumeros = talles === TALLES_ROPA;
   const tallesPrincipales = conNumeros ? talles.filter((t) => !TALLES_NUMERO.includes(t)) : talles;
   const nuevo = esOrigenNuevo(origen);
-  const estados = nuevo ? ESTADOS_PRENDA.filter((e) => e.valor.startsWith('nuevo_')) : ESTADOS_PRENDA;
+  const estados = estadosPara(categoria).filter((e) => !nuevo || e.valor.startsWith('nuevo_'));
+  const medida = MEDIDAS_ESPECIALES[categoria];
+  // Perfumes y relojes: un tamaño que no está en la lista se escribe a mano
+  const otraMedida = !!medida && !!talle && talle !== medida.sinMedida.valor && !medida.opciones.includes(talle);
+  const nombreCosa = categoria === 'perfumes' ? 'el perfume' : categoria === 'relojes' ? 'el reloj' : 'la prenda';
   const ayudaOrigen = ORIGENES_PRENDA.find((o) => o.valor === origen)?.ayuda;
   const subiendo = fotos.some((f) => f.subiendo);
   const opcionesDetalle = detallesPara(categoria);
   const sinDetalles = detalles.includes(SIN_DETALLES);
-  const ayudaEstado = ESTADOS_PRENDA.find((e) => e.valor === estado)?.ayuda;
+  const ayudaEstado = estadosPara(categoria).find((e) => e.valor === estado)?.ayuda;
 
   function alternarDetalle(valor: string) {
     if (valor === SIN_DETALLES) return setDetalles(sinDetalles ? [] : [SIN_DETALLES]);
@@ -125,8 +110,10 @@ export function FormPrenda({
 
   function cambiarCategoria(slug: string) {
     setCategoria(slug);
-    if (!tallesPara(slug).includes(talle)) setTalle('');
-    if (!tiposPara(slug).some((t) => t.valor === tipo)) setTipo('');
+    if (!talleValido(slug, talle)) setTalle('');
+    setEscribeMedida(false);
+    // En Perfumes y Relojes arranca con el tipo más común elegido
+    if (!tiposPara(slug).some((t) => t.valor === tipo)) setTipo(MEDIDAS_ESPECIALES[slug] ? tiposPara(slug)[0].valor : '');
     // Saca los detalles que no aplican a la nueva categoría (p. ej. "suela gastada" fuera de calzados)
     const validos = new Set<string>([SIN_DETALLES, ...detallesPara(slug).map((d) => d.valor)]);
     setDetalles((d) => d.filter((x) => validos.has(x)));
@@ -145,7 +132,7 @@ export function FormPrenda({
         const r = await revisarFoto(blob);
         if (r.bloquear) {
           setFotos((f) => f.filter((x) => x.path !== destino));
-          setError(`${r.motivo} En Pasamanos solo se publican fotos de ropa, calzado y accesorios, sin desnudos ni contenido sexual.`);
+          setError(`${r.motivo} En Pasamanos solo se publican fotos de ropa, calzado, accesorios, perfumes y relojes, sin desnudos ni contenido sexual.`);
           return;
         }
         const { error } = await supabase.storage.from('prendas').upload(destino, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
@@ -194,19 +181,22 @@ export function FormPrenda({
     setError('');
     if (!fotos.length) return setError('Subí al menos una foto.');
     if (!titulo.trim()) return setError('Escribí un título.');
-    if (!tipo) return setError('Elegí qué tipo de prenda es.');
-    if (categoria === 'calzados' && !genero) return setError('Contanos si el calzado es de mujer, de hombre, unisex o de niños.');
-    if (!talle) return setError('Elegí el talle.');
+    if (!tipo) return setError('Elegí qué tipo de producto es.');
+    if (pideGenero(categoria) && !genero) return setError('Contanos para quién es: mujer, hombre, unisex o niños.');
+    if (!talle || !(medida ? talleValido(categoria, talle) : true)) {
+      return setError(medida ? `Elegí el tamaño en ${medida.unidad}, entre ${medida.min} y ${medida.max}.` : 'Elegí el talle.');
+    }
     if (!origen) return setError('Contanos si es nuevo, outlet, liquidación o de segunda mano.');
-    if (!estado) return setError('Elegí el estado de la prenda.');
-    if (!detalles.length) return setError('Contanos si la prenda tiene algún detalle, o marcá "Sin detalles".');
+    if (!estado) return setError('Elegí el estado.');
+    if (!detalles.length) return setError(`Contanos si ${nombreCosa} tiene algún detalle, o marcá "Sin detalles".`);
+    if (categoria === 'perfumes' && !marca.trim()) return setError('Escribí la marca del perfume.');
     if (precioLista < 5000) return setError('Poné un precio (mínimo Gs. 5.000).');
     if (precioNum < 5000) return setError('Con el descuento el precio queda por debajo de Gs. 5.000.');
     if (!inicial?.id && stockNum < 1) return setError('Cargá al menos una unidad en stock.');
     const dudosas = fotos.filter((f) => f.dudosa || f.revisar);
     if (
       fotos.some((f) => f.dudosa) &&
-      !window.confirm('Alguna foto no parece ropa, calzado o accesorio. Si es tu producto, la publicamos después de revisarla (suele ser en el día). ¿Seguir?')
+      !window.confirm('Alguna foto no parece ropa, calzado, accesorio, perfume o reloj. Si es tu producto, la publicamos después de revisarla (suele ser en el día). ¿Seguir?')
     ) {
       return;
     }
@@ -218,7 +208,7 @@ export function FormPrenda({
       descripcion,
       categoria,
       tipo,
-      genero: categoria === 'calzados' ? genero : '',
+      genero: pideGenero(categoria) ? genero : '',
       talle,
       marca,
       color,
@@ -283,13 +273,13 @@ export function FormPrenda({
             </label>
           )}
         </div>
-        <p className="mt-2 text-[12px] text-carbon-500">Con luz natural, de frente, dorso, etiqueta y algún detalle o defecto. Solo fotos del producto: no se publican desnudos ni imágenes que no sean ropa, calzado o accesorios.</p>
+        <p className="mt-2 text-[12px] text-carbon-500">Con luz natural, de frente, dorso, etiqueta y algún detalle o defecto. Solo fotos del producto: no se publican desnudos ni imágenes que no sean ropa, calzado, accesorios, perfumes o relojes.</p>
       </section>
 
       <section className="tarjeta space-y-4 p-5">
         <label className="block">
           <span className="etiqueta-campo">Título</span>
-          <input className="campo" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} placeholder="Ej. Campera de jean clásica" />
+          <input className="campo" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} placeholder={categoria === 'perfumes' ? 'Ej. Khamrah Eau de Parfum' : categoria === 'relojes' ? 'Ej. Reloj con malla de acero' : 'Ej. Campera de jean clásica'} />
         </label>
 
         <Grupo titulo="Categoría">
@@ -300,14 +290,15 @@ export function FormPrenda({
         <label className="block">
           <span className="etiqueta-campo">¿Qué es?</span>
           <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
-            <option value="" disabled>Elegí el tipo de prenda</option>
+            <option value="" disabled>Elegí el tipo de producto</option>
             {tiposPara(categoria).map((t) => (
               <option key={t.valor} value={t.valor}>{t.nombre}</option>
             ))}
           </select>
-          <span className="mt-1 block text-[12px] text-carbon-500">Así te encuentran los que filtran por remeras, jeans, championes…</span>
+          <span className="mt-1 block text-[12px] text-carbon-500">Así te encuentran los que filtran por {medida ? 'tipo de producto.' : 'remeras, jeans, championes…'}</span>
         </label>
-        {categoria === 'calzados' && (
+        {medida && <CampoMarca categoria={categoria} valor={marca} cambiar={setMarca} etiqueta={categoria === 'perfumes' ? 'Marca' : 'Marca (opcional)'} />}
+        {pideGenero(categoria) && (
           <Grupo titulo="¿Para quién es?">
             {GENEROS_CALZADO.map((g) => (
               <Chip key={g.valor} activo={genero === g.valor} onClick={() => setGenero(g.valor)}>{g.nombre}</Chip>
@@ -333,12 +324,42 @@ export function FormPrenda({
             <p className="mt-1 text-[12px] text-carbon-500">Elegí la que figura en la etiqueta o la caja.</p>
           </div>
         )}
-        <Grupo titulo="Talle">
-          {tallesPrincipales.map((t) => (
-            <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{categoria === 'calzados' ? t.replace(/^\S+ /, '') : t}</Chip>
-          ))}
-          {talle && !talles.includes(talle) && <Chip activo onClick={() => setTalle('')}>{talle}</Chip>}
-        </Grupo>
+        {medida ? (
+          <div>
+            <Grupo titulo={`${medida.titulo} (${medida.unidad})`}>
+              {medida.opciones.map((t) => (
+                <Chip key={t} activo={talle === t} onClick={() => { setTalle(t); setEscribeMedida(false); }}>{t.replace(/ .*/, '')}</Chip>
+              ))}
+              <Chip activo={escribeMedida || otraMedida} onClick={() => { setEscribeMedida(true); setTalle(''); }}>Otro</Chip>
+              <Chip activo={talle === medida.sinMedida.valor} onClick={() => { setTalle(medida.sinMedida.valor); setEscribeMedida(false); }}>{medida.sinMedida.nombre}</Chip>
+            </Grupo>
+            {(escribeMedida || otraMedida) && (
+              <label className="relative mt-2 block w-36">
+                <input
+                  className="campo pr-12 text-[16px]"
+                  inputMode="numeric"
+                  autoFocus={escribeMedida}
+                  value={talle.replace(/\D/g, '')}
+                  onChange={(e) => {
+                    const n = e.target.value.replace(/\D/g, '').slice(0, 4);
+                    setEscribeMedida(true);
+                    setTalle(n ? `${Number(n)} ${medida.unidad}` : '');
+                  }}
+                  aria-label={`${medida.titulo} en ${medida.unidad}`}
+                />
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-carbon-500">{medida.unidad}</span>
+              </label>
+            )}
+            <p className="mt-2 text-[12px] text-carbon-500">{medida.ayuda}</p>
+          </div>
+        ) : (
+          <Grupo titulo="Talle">
+            {tallesPrincipales.map((t) => (
+              <Chip key={t} activo={talle === t} onClick={() => setTalle(t)}>{categoria === 'calzados' ? t.replace(/^\S+ /, '') : t}</Chip>
+            ))}
+            {talle && !talles.includes(talle) && <Chip activo onClick={() => setTalle('')}>{talle}</Chip>}
+          </Grupo>
+        )}
         {conNumeros && (
           <div>
             <Grupo titulo="O talle por número">
@@ -383,7 +404,7 @@ export function FormPrenda({
                 value={detallesNota}
                 onChange={(e) => setDetallesNota(e.target.value)}
                 maxLength={200}
-                placeholder="Ej. Mancha chica en la manga izquierda, casi no se nota"
+                placeholder={categoria === 'perfumes' ? 'Ej. Queda más o menos el 80%' : categoria === 'relojes' ? 'Ej. Rayón chico en el vidrio, casi no se nota' : 'Ej. Mancha chica en la manga izquierda, casi no se nota'}
               />
               <span className="mt-1 block text-[12px] text-carbon-500">Sumá una foto del detalle arriba: es lo que más tranquiliza al comprador.</span>
             </label>
@@ -391,39 +412,17 @@ export function FormPrenda({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="etiqueta-campo">Marca (opcional)</span>
-            <input
-              className="campo"
-              value={marca}
-              onChange={(e) => setMarca(e.target.value)}
-              onFocus={() => setEscribiendoMarca(true)}
-              // Si coincide con una que ya existe (sin importar mayúsculas), queda escrita igual que esa
-              onBlur={() => setTimeout(() => {
-                setEscribiendoMarca(false);
-                if (exacta) setMarca(exacta);
-              }, 150)}
-              placeholder="Sin marca visible"
-              autoComplete="off"
-            />
-            {escribiendoMarca && sugeridas.length > 0 && (
-              <span className="mt-1.5 flex flex-wrap gap-1.5">
-                {sugeridas.map((m) => (
-                  <button key={m} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setMarca(m)} className="chip bg-lavanda text-[12px] font-bold text-violeta">
-                    {m}
-                  </button>
-                ))}
-              </span>
-            )}
-          </label>
-          <label className="block">
-            <span className="etiqueta-campo">Color y material (opcional)</span>
-            <input className="campo" value={color} onChange={(e) => setColor(e.target.value)} placeholder="Azul · Algodón" />
-          </label>
+          {!medida && <CampoMarca categoria={categoria} valor={marca} cambiar={setMarca} etiqueta="Marca (opcional)" />}
+          {categoria !== 'perfumes' && (
+            <label className="block">
+              <span className="etiqueta-campo">Color y material (opcional)</span>
+              <input className="campo" value={color} onChange={(e) => setColor(e.target.value)} placeholder={categoria === 'relojes' ? 'Plateado · Malla de acero' : 'Azul · Algodón'} />
+            </label>
+          )}
         </div>
         <label className="block">
           <span className="etiqueta-campo">Descripción (opcional)</span>
-          <textarea className="campo h-24 py-3" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={1000} placeholder={nuevo ? 'Medidas, materiales, colores disponibles…' : 'Medidas, detalles, por qué la vendés…'} />
+          <textarea className="campo h-24 py-3" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={1000} placeholder={categoria === 'perfumes' ? 'Notas, duración, si trae caja y cuánto queda…' : categoria === 'relojes' ? 'Modelo, material, resistencia al agua, garantía…' : nuevo ? 'Medidas, materiales, colores disponibles…' : 'Medidas, detalles, por qué la vendés…'} />
         </label>
       </section>
 
@@ -524,7 +523,7 @@ export function FormPrenda({
       {error && <Aviso tipo="error">{error}</Aviso>}
       <button className="btn-primario w-full" onClick={publicar} disabled={guardando || subiendo}>
         {(guardando || subiendo) && <Loader2 className="h-5 w-5 animate-spin" />}
-        {subiendo ? 'Revisando y subiendo fotos…' : inicial?.id ? 'Guardar cambios' : 'Publicar prenda'}
+        {subiendo ? 'Revisando y subiendo fotos…' : inicial?.id ? 'Guardar cambios' : medida ? `Publicar ${nombreCosa.replace('el ', '')}` : 'Publicar prenda'}
       </button>
     </div>
   );

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { nombreCategoria } from '@/lib/catalogo';
+import { nombreCategoria, textoTalle } from '@/lib/catalogo';
 import { gs } from '@/lib/format';
 import { nombreCanal } from '@/lib/ventaLocal';
 import { Pestanas } from '@/components/ui/Pestanas';
@@ -103,7 +103,7 @@ export function EstadisticasNegocio({ e, dias }: { e: DatosNegocio; dias: number
         <section className="mt-5" aria-labelledby="quietos">
           <h2 id="quietos" className="text-[16px] font-extrabold text-tinta">Lo que no se mueve</h2>
           <p className="mb-2 text-[13px] text-carbon-500">{e.quietos.unidades === 1 ? '1 unidad lleva' : `${n(e.quietos.unidades)} unidades llevan`} más de 60 días sin venderse: <b className="text-tinta">{gs(e.quietos.valor)}</b> a precio de venta.</p>
-          <Lista filas={e.quietos_lista.map((p) => ({ id: p.id, href: `/vender/inventario/${p.id}`, titulo: p.titulo, nota: [p.talle && `Talle ${p.talle}`, `hace ${p.dias} días`].filter(Boolean).join(' · '), valor: `${p.stock} unid.` }))} />
+          <Lista filas={e.quietos_lista.map((p) => ({ id: p.id, href: `/vender/inventario/${p.id}`, titulo: p.titulo, nota: [p.talle && textoTalle(p.talle), `hace ${p.dias} días`].filter(Boolean).join(' · '), valor: `${p.stock} unid.` }))} />
           <Link href="/vender/multiplica" className="btn-secundario mt-2 w-full">Ponerles una promoción</Link>
         </section>
       )}

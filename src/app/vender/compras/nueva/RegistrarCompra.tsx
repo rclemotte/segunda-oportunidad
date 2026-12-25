@@ -15,6 +15,7 @@ import { SalioDeCaja } from '@/components/vendedor/Pagos';
 import { registrarCompra, type RenglonCompra } from '../actions';
 import { FormProveedor } from '../FormProveedor';
 import { FormProductoNuevo, Margen, PRODUCTO_VACIO, unidadesDe, type ProductoNuevo } from './FormProductoNuevo';
+import { textoTalle } from '@/lib/catalogo';
 
 export type ProductoCompra = { id: string; titulo: string; talle: string; color: string; stock: number; foto: string | null; precio: number; costo: number; sku: string; codigo: string };
 type Linea = { tipo: 'existente'; id: string; p: ProductoCompra; cantidad: number; costo: number; precio: number } | { tipo: 'nuevo'; id: string; n: ProductoNuevo };
@@ -111,7 +112,7 @@ export function RegistrarCompra({ productos, proveedores: iniciales, cajaAbierta
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-bold text-tinta">{titulo}</p>
                       <p className="truncate text-[12px] text-carbon-500">
-                        {l.tipo === 'nuevo' ? `Nuevo · ${unid(l)} unid. a ${gs(l.n.costo)}` : `Talle ${l.p.talle}${l.p.color ? ` · ${l.p.color}` : ''} · tenés ${l.p.stock}`}
+                        {l.tipo === 'nuevo' ? `Nuevo · ${unid(l)} unid. a ${gs(l.n.costo)}` : `${textoTalle(l.p.talle)}${l.p.color ? ` · ${l.p.color}` : ''} · tenés ${l.p.stock}`}
                       </p>
                     </div>
                     {l.tipo === 'nuevo' && <button type="button" onClick={() => setNuevo({ id: l.id, inicial: l.n })} aria-label={`Editar ${titulo}`} className="grid h-10 w-9 shrink-0 place-items-center text-violeta"><Pencil className="h-4 w-4" /></button>}
@@ -264,7 +265,7 @@ function ElegirExistente({ productos, elegir }: { productos: ProductoCompra[]; e
               <img src={urlFoto(p.foto)} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" loading="lazy" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-bold">{p.titulo}</span>
-                <span className="block truncate text-[12px] text-carbon-500">Talle {p.talle}{p.color && ` · ${p.color}`} · tenés {p.stock}</span>
+                <span className="block truncate text-[12px] text-carbon-500">{textoTalle(p.talle)}{p.color && ` · ${p.color}`} · tenés {p.stock}</span>
               </span>
               <Plus className="h-5 w-5 shrink-0 text-violeta" aria-hidden />
             </button>

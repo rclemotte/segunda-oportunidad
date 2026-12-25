@@ -7,6 +7,7 @@ import { ESTADO_CONSULTA, type DetalleConsulta, type MensajeConsulta } from '@/l
 import { Titulo } from '@/components/ui/Titulo';
 import { ChatConsulta } from '@/components/chat/ChatConsulta';
 import { ActivarNotificaciones } from '@/components/chat/ActivarNotificaciones';
+import { textoTalle } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Consulta' };
@@ -40,7 +41,7 @@ export default async function Consulta({ params }: { params: { id: string } }) {
         </Link>
         <Link href={`/prenda/${d.prenda_id}`} className="min-w-0 flex-1">
           <span className="block truncate font-bold text-tinta">{d.titulo}</span>
-          <span className="block text-[13px] text-carbon-500">Talle {d.talle}</span>
+          <span className="block text-[13px] text-carbon-500">{textoTalle(d.talle)}</span>
           <span className="block font-extrabold text-violeta">{gs(d.precio_gs)}</span>
         </Link>
         {d.rol === 'comprador' && abierta && d.prenda_estado === 'activa' && (

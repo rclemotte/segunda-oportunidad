@@ -23,9 +23,9 @@ const PASOS = [
     icono: Ruler,
     titulo: 'Categoría, tipo y talle',
     puntos: [
-      'Elegí la categoría y el tipo exacto (remera, jean, cartera, perfume…): así aparece en los filtros de Explorar.',
+      'Elegí la categoría y el tipo exacto (remera, jean, cartera…): así aparece en los filtros de Explorar.',
       'Copiá el talle de la etiqueta. En calzados elegí el sistema (US, EUR, BR o cm) que dice la caja o la plantilla.',
-      'Accesorios y perfumes van con talle único. En un perfume, poné en la descripción los ml y, si está abierto, cuánto queda.',
+      'Los perfumes van en Perfumes, con sus ml, y los relojes en Relojes, con los mm de la caja. Los accesorios van con talle único.',
     ],
   },
   {

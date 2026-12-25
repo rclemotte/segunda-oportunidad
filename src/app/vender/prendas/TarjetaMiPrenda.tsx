@@ -4,6 +4,7 @@ import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { seAdministra, type MiPrenda, type Situacion } from '@/lib/misPrendas';
 import { Etiqueta } from '@/components/ui/Etiqueta';
+import { textoTalle } from '@/lib/catalogo';
 
 const SITUACION: Record<Situacion, { nombre: string; tono: 'ok' | 'alerta' | 'error' | 'violeta' | 'gris' }> = {
   publicada: { nombre: 'Publicada', tono: 'ok' },
@@ -37,7 +38,7 @@ export function TarjetaMiPrenda({
   const administrable = seAdministra(p);
   // Vencida, por vencer o con pocas visitas: Republicar pasa de ícono a botón lleno con el motivo
   const recomendar = administrable && p.esperaHoras === 0 && (p.situacion === 'vencida' || p.situacion === 'por-vencer' || p.pocaVisibilidad);
-  const variante = [`Talle ${p.talle}`, p.color, `Stock: ${p.stock}`, p.sku && `Cód. ${p.sku}`].filter(Boolean).join(' · ');
+  const variante = [textoTalle(p.talle), p.color, `Stock: ${p.stock}`, p.sku && `Cód. ${p.sku}`].filter(Boolean).join(' · ');
 
   const cuerpo = (
     <div className="flex gap-3">

@@ -4,7 +4,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, ChevronLeft, ClipboardList, Lock
 import { hastaCorto, pts, textoBeneficio } from '@/lib/club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { gs, haceCuanto } from '@/lib/format';
-import { NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo } from '@/lib/catalogo';
+import { MEDIDAS_ESPECIALES, NOMBRE_TIENDA_OCULTO, SIN_DETALLES, nombreCategoria, nombreDetalle, nombreEstadoPrenda, nombreGenero, nombreOrigen, nombreTipo, pideGenero, tieneMedida } from '@/lib/catalogo';
 import type { Prenda } from '@/lib/tipos';
 import { Galeria } from './Galeria';
 import { BotonComprar } from './BotonComprar';
@@ -177,7 +177,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
             <span className="flex flex-wrap gap-1.5">
               <span className="rounded-lg bg-lila px-2.5 py-1 text-[13px] font-bold text-violeta-700">{nombreOrigen(prenda.origen)}</span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-lima-50 px-2.5 py-1 text-[13px] font-bold text-tinta">
-                <Sparkles className="h-3.5 w-3.5 text-[#5E8A00]" /> {nombreEstadoPrenda(prenda.estado_prenda)}
+                <Sparkles className="h-3.5 w-3.5 text-[#5E8A00]" /> {nombreEstadoPrenda(prenda.estado_prenda, prenda.categoria)}
               </span>
             </span>
             <span className="hidden text-[12px] text-carbon-500 md:inline">{haceCuanto(prenda.publicada_en ?? prenda.creado_en)}</span>
@@ -231,13 +231,15 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
             </Link>
           )}
 
-          <div>
-            <p className="mb-2 text-[15px] font-extrabold text-tinta">Talle</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="grid h-11 min-w-[52px] place-items-center rounded-full bg-violeta px-4 text-[16px] font-extrabold text-white">{prenda.talle}</span>
-              {prenda.estado === 'activa' && (prenda.stock ?? 1) > 1 && <span className="text-[13px] text-carbon-500">{prenda.stock} disponibles</span>}
+          {tieneMedida(prenda.categoria, prenda.talle) && (
+            <div>
+              <p className="mb-2 text-[15px] font-extrabold text-tinta">{MEDIDAS_ESPECIALES[prenda.categoria]?.titulo ?? 'Talle'}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="grid h-11 min-w-[52px] place-items-center rounded-full bg-violeta px-4 text-[16px] font-extrabold text-white">{prenda.talle}</span>
+                {prenda.estado === 'activa' && (prenda.stock ?? 1) > 1 && <span className="text-[13px] text-carbon-500">{prenda.stock} disponibles</span>}
+              </div>
             </div>
-          </div>
+          )}
           {prenda.estado === 'activa' && (prenda.stock ?? 1) <= 1 && (
             <p className="flex items-center gap-2.5 rounded-2xl bg-ok-bg px-4 py-3 text-[15px] font-bold text-ok">
               <CheckCircle2 className="h-5 w-5 shrink-0" /> ¡Última unidad disponible!
@@ -250,7 +252,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
               <ClipboardList className="h-5 w-5 text-violeta" /> Detalles del producto
             </div>
             <Fila k="Categoría" v={nombreCategoria(prenda.categoria)} />
-            {prenda.categoria === 'calzados' && prenda.genero && <Fila k="Para" v={nombreGenero(prenda.genero)} />}
+            {pideGenero(prenda.categoria) && prenda.genero && <Fila k="Para" v={nombreGenero(prenda.genero)} />}
             {prenda.tipo && (
               <Fila
                 k="Tipo"
@@ -272,7 +274,7 @@ export default async function PaginaPrenda({ params, searchParams }: { params: {
               />
             )}
             {prenda.color && <Fila k="Color" v={prenda.color} />}
-            <Fila k="Estado" v={nombreEstadoPrenda(prenda.estado_prenda)} />
+            <Fila k="Estado" v={nombreEstadoPrenda(prenda.estado_prenda, prenda.categoria)} />
             {prenda.vendedor_ciudad && (
               <Fila
                 k="Ubicación"

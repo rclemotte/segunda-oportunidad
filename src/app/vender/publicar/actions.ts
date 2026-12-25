@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
-import { DETALLES_PRENDA, ESTADOS_PRENDA, GENEROS_CALZADO, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, tiposPara } from '@/lib/catalogo';
+import { DETALLES_PRENDA, ESTADOS_PRENDA, GENEROS_CALZADO, MEDIDAS_ESPECIALES, ORIGENES_PRENDA, SIN_DETALLES, esOrigenNuevo, pideGenero, talleValido, tiposPara } from '@/lib/catalogo';
 import { HORAS_ENTRE_REPUBLICAR } from '@/lib/publicacion';
 
 export type DatosPrenda = {
@@ -12,7 +12,7 @@ export type DatosPrenda = {
   descripcion: string;
   categoria: string;
   tipo: string;
-  /** Solo calzados: mujer, hombre, unisex o niños (0024, 0043) */
+  /** Solo calzados, perfumes y relojes: mujer, hombre, unisex o niños (0024, 0043) */
   genero?: string;
   talle: string;
   marca: string;
@@ -72,11 +72,14 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
   // Fotos válidas: las subidas por quien guarda y, si edita el admin, las que ya tenía el vendedor
   if (d.fotos.some((f) => !f.startsWith(`${user.id}/`) && !f.startsWith(`${duenoId}/`))) return { ok: false, error: 'Foto no válida.' };
   if (!tiposPara(d.categoria).some((t) => t.valor === d.tipo)) return { ok: false, error: 'Elegí qué tipo de prenda es.' };
-  const genero = d.categoria === 'calzados' ? d.genero ?? '' : '';
-  if (d.categoria === 'calzados' && !GENEROS_CALZADO.some((g) => g.valor === genero)) {
-    return { ok: false, error: 'Contanos si el calzado es de mujer, de hombre, unisex o de niños.' };
+  const conGenero = pideGenero(d.categoria);
+  const genero = conGenero ? d.genero ?? '' : '';
+  if (conGenero && !GENEROS_CALZADO.some((g) => g.valor === genero)) {
+    return { ok: false, error: 'Contanos para quién es: mujer, hombre, unisex o niños.' };
   }
   if (!d.talle?.trim()) return { ok: false, error: 'Elegí el talle.' };
+  if (MEDIDAS_ESPECIALES[d.categoria] && !talleValido(d.categoria, d.talle)) return { ok: false, error: `Revisá el tamaño (en ${MEDIDAS_ESPECIALES[d.categoria].unidad}).` };
+  if (d.categoria === 'perfumes' && !d.marca.trim()) return { ok: false, error: 'Escribí la marca del perfume.' };
   if (!ORIGENES_PRENDA.some((o) => o.valor === d.origen)) return { ok: false, error: 'Contanos si es nuevo, outlet, liquidación o de segunda mano.' };
   if (!ESTADOS_PRENDA.some((e) => e.valor === d.estadoPrenda)) return { ok: false, error: 'Elegí el estado de la prenda.' };
   if (esOrigenNuevo(d.origen) && !d.estadoPrenda.startsWith('nuevo_')) {
@@ -103,8 +106,8 @@ export async function guardarPrenda(d: DatosPrenda): Promise<{ ok: true; id: str
     descripcion: d.descripcion.trim(),
     categoria: d.categoria,
     tipo: d.tipo,
-    // Solo se manda en calzados: así el resto se puede publicar aunque falte correr 0024
-    ...(d.categoria === 'calzados' ? { genero } : {}),
+    // Solo se manda donde se pide: así el resto se puede publicar aunque falte correr 0024
+    ...(conGenero ? { genero } : {}),
     talle: d.talle,
     marca: d.marca.trim(),
     color: d.color.trim(),

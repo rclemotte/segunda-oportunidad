@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
-import { COLORES, ESTADOS_PRENDA, ORIGENES_PRENDA, SISTEMAS_CALZADO, sistemaDeTalle } from '@/lib/catalogo';
+import { COLORES, ORIGENES_PRENDA, SISTEMAS_CALZADO, estadosPara, sistemaDeTalle } from '@/lib/catalogo';
+import { marcasConocidas } from '@/lib/marcas';
 import { parseGs } from '@/lib/format';
 import { armarUrl, unir, valores, type ClaveMultiple, type ParamsBusqueda } from './filtros';
 
@@ -19,12 +20,14 @@ type Props = {
   actual: ParamsBusqueda;
   talles: string[];
   marcas: { marca: string; cantidad: number }[];
+  /** Perfumes y Relojes: título del filtro de medida (ml o mm), en lugar de talle */
+  medida?: string;
   /** Cuántos filtros del panel hay aplicados (para el número del botón) */
   activos: number;
 };
 
 /** Botón "Filtros" + hoja con marca, talle, color, estado, precio y orden. */
-export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
+export function PanelFiltros({ actual, talles, medida, marcas, activos }: Props) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [f, setF] = useState<ParamsBusqueda>(actual);
@@ -132,7 +135,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
                     className="campo h-10 pl-10 text-sm"
                     value={buscaMarca}
                     onChange={(e) => setBuscaMarca(e.target.value)}
-                    placeholder="Buscar marca (Nike, Zara, Adidas…)"
+                    placeholder={`Buscar marca (${marcasConocidas(actual.categoria ?? '').slice(0, 2).join(', ') || 'Nike, Zara, Adidas'}…)`}
                   />
                 </label>
                 <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto">
@@ -150,7 +153,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
                 </div>
               </div>
 
-              <Seccion titulo="Talle">
+              <Seccion titulo={medida ?? 'Talle'}>
                 {esCalzado && (
                   <div className="mb-1 flex w-full gap-1">
                     {SISTEMAS_CALZADO.map((x) => (
@@ -176,25 +179,27 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
                 ))}
               </Seccion>
 
-              <div>
-                <p className="etiqueta-campo">Color</p>
-                <div className="flex flex-wrap gap-2">
-                  {COLORES.map((c) => (
-                    <button
-                      key={c.valor}
-                      type="button"
-                      onClick={() => alternarVarios('color', c.valor)}
-                      className={`chip gap-2 pl-2 ${elegido('color', c.valor) ? 'chip-activo' : ''}`}
-                    >
-                      <span className="h-5 w-5 rounded-full border border-carbon/15" style={{ background: c.hex }} />
-                      {c.nombre}
-                    </button>
-                  ))}
+              {actual.categoria !== 'perfumes' && (
+                <div>
+                  <p className="etiqueta-campo">Color</p>
+                  <div className="flex flex-wrap gap-2">
+                    {COLORES.map((c) => (
+                      <button
+                        key={c.valor}
+                        type="button"
+                        onClick={() => alternarVarios('color', c.valor)}
+                        className={`chip gap-2 pl-2 ${elegido('color', c.valor) ? 'chip-activo' : ''}`}
+                      >
+                        <span className="h-5 w-5 rounded-full border border-carbon/15" style={{ background: c.hex }} />
+                        {c.nombre}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <Seccion titulo="Estado">
-                {ESTADOS_PRENDA.map((e) => (
+                {estadosPara(actual.categoria ?? '').map((e) => (
                   <Chip key={e.valor} activo={elegido('estado', e.valor)} onClick={() => alternarVarios('estado', e.valor)}>{e.nombre}</Chip>
                 ))}
                 <Chip activo={f.sin_detalles === '1'} onClick={() => alternar('sin_detalles', '1')}>
@@ -220,7 +225,7 @@ export function PanelFiltros({ actual, talles, marcas, activos }: Props) {
 
             <div className="flex gap-3 border-t border-carbon/5 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button type="button" onClick={limpiar} className="btn-secundario flex-1">Limpiar</button>
-              <button type="button" onClick={aplicar} className="btn-primario flex-[2]">Ver prendas</button>
+              <button type="button" onClick={aplicar} className="btn-primario flex-[2]">{medida ? 'Ver productos' : 'Ver prendas'}</button>
             </div>
           </div>
         </div>

@@ -6,6 +6,8 @@ export const CATEGORIAS = [
   { slug: 'ninos', nombre: 'Niños' },
   { slug: 'calzados', nombre: 'Calzados' },
   { slug: 'accesorios', nombre: 'Accesorios' },
+  { slug: 'perfumes', nombre: 'Perfumes' },
+  { slug: 'relojes', nombre: 'Relojes' },
   { slug: 'deportivo', nombre: 'Deportivo' },
   { slug: 'premium', nombre: 'Premium' },
   { slug: 'ofertas', nombre: 'Ofertas' },
@@ -53,18 +55,23 @@ export const TIPOS_PRENDA = [
   { valor: 'gorra', nombre: 'Gorras y sombreros', grupo: 'accesorio' },
   { valor: 'lentes', nombre: 'Lentes', grupo: 'accesorio' },
   { valor: 'bijouterie', nombre: 'Bijouterie', grupo: 'accesorio' },
-  { valor: 'reloj', nombre: 'Relojes', grupo: 'accesorio' },
   { valor: 'bufanda', nombre: 'Bufandas y pañuelos', grupo: 'accesorio' },
-  { valor: 'perfume', nombre: 'Perfumes', grupo: 'accesorio' },
+  { valor: 'perfume', nombre: 'Perfumes', grupo: 'perfume' },
+  { valor: 'body_splash', nombre: 'Body splash y colonias', grupo: 'perfume' },
+  { valor: 'set_perfume', nombre: 'Sets de perfumería', grupo: 'perfume' },
+  { valor: 'reloj', nombre: 'Relojes', grupo: 'reloj' },
+  { valor: 'smartwatch', nombre: 'Smartwatches', grupo: 'reloj' },
   { valor: 'otro', nombre: 'Otro', grupo: 'todos' },
 ] as const;
 
 /** Tipos más buscados: los que se muestran como atajo cuando no hay categoría elegida. */
 export const TIPOS_DESTACADOS = ['remera', 'jean', 'vestido', 'buzo', 'campera', 'pantalon', 'short', 'pollera', 'championes', 'zapatos', 'sandalias', 'cartera'];
 
+const GRUPO_DE_CATEGORIA: Record<string, string> = { calzados: 'calzado', accesorios: 'accesorio', perfumes: 'perfume', relojes: 'reloj' };
+
 /** Tipos que tienen sentido en una categoría. Sin categoría (o Premium/Ofertas), todos. */
 export function tiposPara(categoria: string) {
-  const grupo = categoria === 'calzados' ? 'calzado' : categoria === 'accesorios' ? 'accesorio' : ['', 'premium', 'ofertas'].includes(categoria) ? null : 'ropa';
+  const grupo = ['', 'premium', 'ofertas'].includes(categoria) ? null : GRUPO_DE_CATEGORIA[categoria] ?? 'ropa';
   return TIPOS_PRENDA.filter((t) => !grupo || t.grupo === grupo || t.grupo === 'todos');
 }
 
@@ -128,9 +135,10 @@ export const ESTADOS_PRENDA = [
 /**
  * Detalles a tener en cuenta (selección múltiple). 'sin_detalles' es la
  * declaración explícita de que no tiene ninguno y no se combina con los demás.
- * `soloCalzado` / `noCalzado` limitan en qué categorías se ofrece cada uno.
+ * `en` limita en qué categorías se ofrece cada uno; sin `en`, en ropa, calzado y accesorios.
+ * `noCalzado` lo saca de Calzados.
  */
-export const DETALLES_PRENDA = [
+export const DETALLES_PRENDA: readonly { valor: string; nombre: string; en?: readonly string[]; noCalzado?: boolean }[] = [
   { valor: 'mancha', nombre: 'Mancha' },
   { valor: 'agujero', nombre: 'Agujero pequeño' },
   { valor: 'descosido', nombre: 'Descosido' },
@@ -142,24 +150,53 @@ export const DETALLES_PRENDA = [
   { valor: 'olor', nombre: 'Olor (guardado, perfume…)' },
   { valor: 'arreglo', nombre: 'Tiene un arreglo o costura' },
   { valor: 'falta_etiqueta', nombre: 'Sin etiqueta de talle' },
-  { valor: 'suela_gastada', nombre: 'Suela gastada', soloCalzado: true },
-  { valor: 'plantilla_gastada', nombre: 'Plantilla gastada', soloCalzado: true },
-  { valor: 'raspones', nombre: 'Raspones o marcas', soloCalzado: true },
-] as const;
+  { valor: 'suela_gastada', nombre: 'Suela gastada', en: ['calzados'] },
+  { valor: 'plantilla_gastada', nombre: 'Plantilla gastada', en: ['calzados'] },
+  { valor: 'raspones', nombre: 'Raspones o marcas', en: ['calzados'] },
+  { valor: 'abierto', nombre: 'Abierto o probado', en: ['perfumes'] },
+  { valor: 'falta_contenido', nombre: 'Falta contenido', en: ['perfumes'] },
+  { valor: 'tester', nombre: 'Es tester', en: ['perfumes'] },
+  { valor: 'sin_tapa', nombre: 'Sin tapa', en: ['perfumes'] },
+  { valor: 'vidrio_rayado', nombre: 'Vidrio o caja con rayones', en: ['relojes'] },
+  { valor: 'malla_gastada', nombre: 'Malla gastada o cambiada', en: ['relojes'] },
+  { valor: 'sin_pila', nombre: 'Necesita pila o batería', en: ['relojes'] },
+  { valor: 'no_funciona', nombre: 'No funciona', en: ['relojes'] },
+  { valor: 'sin_caja', nombre: 'Sin caja original', en: ['perfumes', 'relojes'] },
+];
 
 export const SIN_DETALLES = 'sin_detalles';
 
 export function detallesPara(categoria: string) {
-  const calzado = categoria === 'calzados';
-  return DETALLES_PRENDA.filter((d) => (calzado ? !('noCalzado' in d) : !('soloCalzado' in d)));
+  return DETALLES_PRENDA.filter((d) => (d.en ? d.en.includes(categoria) : !(d.noCalzado && categoria === 'calzados') && !MEDIDAS_ESPECIALES[categoria]));
 }
 
 export function nombreDetalle(valor: string) {
   return DETALLES_PRENDA.find((d) => d.valor === valor)?.nombre ?? valor;
 }
 
-export function nombreEstadoPrenda(valor: string) {
-  return ESTADOS_PRENDA.find((e) => e.valor === valor)?.nombre ?? valor;
+/** En Perfumes el estado dice cuánto queda, y en Perfumes y Relojes "etiqueta" es la caja sellada. */
+const ESTADOS_ESPECIALES: Record<string, Record<string, { nombre?: string; ayuda?: string }>> = {
+  perfumes: {
+    nuevo_etiqueta: { nombre: 'Nuevo sellado', ayuda: 'En su caja, con el celofán sin abrir.' },
+    nuevo_sin_etiqueta: { nombre: 'Nuevo sin sellar', ayuda: 'Lleno y sin usar, pero sin el celofán o sin la caja.' },
+    como_nuevo: { ayuda: 'Se probó unas pocas veces: está casi lleno.' },
+    muy_bueno: { ayuda: 'Queda más de la mitad.' },
+    bueno: { ayuda: 'Queda alrededor de la mitad.' },
+    aceptable: { ayuda: 'Queda menos de la mitad.' },
+  },
+  relojes: {
+    nuevo_etiqueta: { nombre: 'Nuevo en caja', ayuda: 'Nunca se usó y viene en su caja original.' },
+    nuevo_sin_etiqueta: { nombre: 'Nuevo sin caja', ayuda: 'Nunca se usó, pero no tiene la caja original.' },
+  },
+};
+
+/** Estados con el nombre y la ayuda que corresponden a la categoría */
+export function estadosPara(categoria: string) {
+  return ESTADOS_PRENDA.map((e) => ({ valor: e.valor as string, nombre: e.nombre as string, ayuda: e.ayuda as string, ...ESTADOS_ESPECIALES[categoria]?.[e.valor] }));
+}
+
+export function nombreEstadoPrenda(valor: string, categoria = '') {
+  return estadosPara(categoria).find((e) => e.valor === valor)?.nombre ?? valor;
 }
 
 export const TALLES_LETRA = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
@@ -176,13 +213,18 @@ export const SISTEMAS_CALZADO = [
   { codigo: 'BR', nombre: 'BR', ayuda: 'Numeración brasileña', talles: Array.from({ length: 15 }, (_, i) => `BR ${31 + i}`) },
   { codigo: 'CM', nombre: 'CM', ayuda: 'Largo del pie en centímetros', talles: Array.from({ length: 21 }, (_, i) => `CM ${21 + i / 2}`) },
 ] as const;
-/** Para quién es el calzado (prendas.genero, 0024). Unisex aparece al filtrar Mujer y al filtrar Hombre. */
+/** Para quién es el calzado, perfume o reloj (prendas.genero, 0024 y 0109). Unisex aparece al filtrar Mujer y al filtrar Hombre. */
 export const GENEROS_CALZADO = [
   { valor: 'mujer', nombre: 'Mujer' },
   { valor: 'hombre', nombre: 'Hombre' },
   { valor: 'unisex', nombre: 'Unisex' },
   { valor: 'ninos', nombre: 'Niños' },
 ] as const;
+
+/** Categorías donde se pide y se filtra para quién es (en Mujer, Hombre y Niños ya lo dice la categoría) */
+export function pideGenero(categoria: string) {
+  return ['calzados', 'perfumes', 'relojes'].includes(categoria);
+}
 
 export function nombreGenero(valor?: string) {
   return GENEROS_CALZADO.find((g) => g.valor === valor)?.nombre ?? '';
@@ -201,7 +243,53 @@ export function tallesPara(categoria: string) {
   if (categoria === 'calzados') return TALLES_CALZADO;
   if (categoria === 'ninos') return TALLES_NINOS;
   if (categoria === 'accesorios') return ['Único'];
+  if (MEDIDAS_ESPECIALES[categoria]) return MEDIDAS_ESPECIALES[categoria].opciones;
   return TALLES_ROPA;
+}
+
+/**
+ * Perfumes y Relojes no tienen talle: en prendas.talle se guarda el contenido ("100 ml") o el
+ * ancho de la caja ("42 mm"). `sinMedida` es lo que se guarda cuando no aplica o no se sabe.
+ */
+type MedidaEspecial = { titulo: string; unidad: string; min: number; max: number; opciones: string[]; sinMedida: { valor: string; nombre: string }; ayuda: string };
+export const MEDIDAS_ESPECIALES: Record<string, MedidaEspecial> = {
+  perfumes: {
+    titulo: 'Contenido',
+    unidad: 'ml',
+    min: 1,
+    max: 1000,
+    opciones: [5, 10, 15, 30, 50, 60, 75, 80, 90, 100, 105, 120, 125, 150, 200, 250].map((n) => `${n} ml`),
+    sinMedida: { valor: 'Único', nombre: 'Set o varios' },
+    ayuda: 'Es el que dice el frasco, aunque ya esté usado.',
+  },
+  relojes: {
+    titulo: 'Tamaño de la caja',
+    unidad: 'mm',
+    min: 10,
+    max: 70,
+    opciones: [24, 26, 28, 30, 32, 34, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50].map((n) => `${n} mm`),
+    sinMedida: { valor: 'Único', nombre: 'No lo sé' },
+    ayuda: 'El ancho del reloj sin contar la perilla. Suele figurar atrás o en el manual.',
+  },
+};
+
+/** ¿El talle sirve para la categoría? En Perfumes y Relojes vale cualquier número con su unidad */
+export function talleValido(categoria: string, talle: string) {
+  const m = MEDIDAS_ESPECIALES[categoria];
+  if (!m) return tallesPara(categoria).includes(talle);
+  if (talle === m.sinMedida.valor) return true;
+  const x = /^(\d{1,4}) (ml|mm)$/.exec(talle);
+  return !!x && x[2] === m.unidad && Number(x[1]) >= m.min && Number(x[1]) <= m.max;
+}
+
+/** "Talle M", pero "100 ml" o "42 mm" sin la palabra talle */
+export function textoTalle(talle: string) {
+  return /^\d+ (ml|mm)$/.test(talle) ? talle : `Talle ${talle}`;
+}
+
+/** Categorías donde "Único" quiere decir que no hay medida para mostrar */
+export function tieneMedida(categoria: string, talle: string) {
+  return !(MEDIDAS_ESPECIALES[categoria] && talle === MEDIDAS_ESPECIALES[categoria].sinMedida.valor);
 }
 
 export const ESTADOS_PEDIDO: Record<string, { nombre: string; tono: 'ok' | 'alerta' | 'error' | 'violeta' | 'gris' }> = {

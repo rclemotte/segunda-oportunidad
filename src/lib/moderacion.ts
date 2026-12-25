@@ -30,11 +30,11 @@ const UMBRAL_REVISION = 0.3;
 // Suma mínima de probabilidad de clases de prendas entre las 10 más probables de MobileNet
 const UMBRAL_PRENDA = 0.05;
 
-/** Índices de ImageNet que son ropa, calzado, accesorios o fotos típicas de ropa (placard, pila de ropa) */
+/** Índices de ImageNet que son ropa, calzado, accesorios, perfumes (perfume, loción), relojes (agujas, cronómetro, digital) o fotos típicas de ropa (placard, pila de ropa) */
 const CLASES_PRENDA = new Set([
-  399, 400, 411, 414, 433, 443, 445, 451, 452, 457, 459, 464, 465, 474, 488, 496, 501, 502, 514, 515, 518, 529, 531, 533,
-  552, 568, 578, 591, 601, 608, 610, 614, 617, 630, 636, 638, 639, 652, 655, 658, 667, 679, 689, 697, 735, 748, 750, 770,
-  774, 775, 788, 806, 808, 824, 834, 836, 837, 841, 842, 869, 885, 887, 893, 894, 906, 911,
+  399, 400, 409, 411, 414, 433, 443, 445, 451, 452, 457, 459, 464, 465, 474, 488, 496, 501, 502, 514, 515, 518, 529, 531, 533,
+  552, 568, 578, 591, 601, 608, 610, 614, 617, 630, 631, 636, 638, 639, 652, 655, 658, 667, 679, 689, 697, 711, 735, 748, 750, 770,
+  774, 775, 788, 806, 808, 824, 826, 834, 836, 837, 841, 842, 869, 885, 887, 892, 893, 894, 906, 911,
 ]);
 
 type Clasificador = { classify: (img: HTMLImageElement, top?: number) => Promise<{ className: string; probability: number }[]> };
@@ -130,7 +130,7 @@ export async function revisarFoto(blob: Blob): Promise<ResultadoFoto> {
       const prenda = top.filter((x) => nombresPrenda?.has(x.className)).reduce((s, x) => s + x.probability, 0);
       if (prenda < UMBRAL_PRENDA) {
         ok.noPrenda = true;
-        ok.motivo ||= 'La foto no parece ropa, calzado ni accesorio';
+        ok.motivo ||= 'La foto no parece ropa, calzado, accesorio, perfume ni reloj';
       }
     } catch (e) {
       console.warn('moderación: MobileNet falló', e);

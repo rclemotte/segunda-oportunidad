@@ -1,4 +1,4 @@
-import { envioEsVariable, nombreEnvio } from '@/lib/catalogo';
+import { envioEsVariable, nombreEnvio, textoTalle } from '@/lib/catalogo';
 import { diaCorto } from '@/lib/envios';
 import { gs } from '@/lib/format';
 import { MULTIENVIOS, esMultienvios, esRetiroEnSucursal } from '@/lib/multienvios';
@@ -25,7 +25,7 @@ const armar = (...bloques: (string | false | null | undefined)[][]) =>
 
 function lineasPrendas(p: PedidoLogistica, sitio: string) {
   return p.items.flatMap((i) => [
-    `👗 *${limpio(i.titulo)}* · talle ${i.talle} · ${gs(i.precio_gs)}`,
+    `👗 *${limpio(i.titulo)}* · ${textoTalle(i.talle)} · ${gs(i.precio_gs)}`,
     i.prenda_id && sitio ? `${sitio}/prenda/${i.prenda_id}` : '',
   ]);
 }

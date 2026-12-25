@@ -9,6 +9,7 @@ import { urlFoto } from '@/lib/storage';
 import { Buscador } from '@/components/ui/Selectores';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
+import { textoTalle } from '@/lib/catalogo';
 
 export type ProductoInv = { id: string; titulo: string; talle: string; color: string; precio: number; stock: number; reservado: number; foto: string | null; estado: string; sku: string; codigo: string; modelo: string | null; reponer: boolean };
 
@@ -85,7 +86,7 @@ export function ListaInventario({ productos, filtroInicial = '' }: { productos: 
   );
 }
 
-const variante = (p: ProductoInv) => `Talle ${p.talle}${p.color ? ` · ${p.color}` : ''}`;
+const variante = (p: ProductoInv) => `${textoTalle(p.talle)}${p.color ? ` · ${p.color}` : ''}`;
 
 function Stock({ n }: { n: number }) {
   return <Etiqueta tono={n === 0 ? 'error' : n <= STOCK_BAJO ? 'alerta' : 'ok'}>{n === 0 ? 'Agotado' : `${n} unid.`}</Etiqueta>;

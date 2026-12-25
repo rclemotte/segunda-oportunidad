@@ -66,7 +66,9 @@ export function ElegirPreferencias({ valor, onCambio }: { valor: Preferencias; o
   const grupos = [
     { titulo: 'Ropa', grupo: 'ropa' },
     { titulo: 'Calzado', grupo: 'calzado' },
-    { titulo: 'Accesorios y perfumes', grupo: 'accesorio' },
+    { titulo: 'Accesorios', grupo: 'accesorio' },
+    { titulo: 'Perfumes', grupo: 'perfume' },
+    { titulo: 'Relojes', grupo: 'reloj' },
   ];
 
   return (

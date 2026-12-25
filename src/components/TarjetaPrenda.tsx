@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Prenda } from '@/lib/tipos';
 import { gs } from '@/lib/format';
-import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen } from '@/lib/catalogo';
+import { esOrigenNuevo, nombreEstadoPrenda, nombreOrigen, textoTalle, tieneMedida } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { NOMBRE_CAMPANA, precioConCampana } from '@/lib/campanas';
 import { Sparkles, Star, Store } from 'lucide-react';
@@ -75,7 +75,7 @@ export function TarjetaPrenda({ prenda, conPorcentaje = false }: { prenda: Prend
         <div className="px-3 pt-2.5">
           <p className="truncate text-[14px] font-bold text-tinta">{prenda.titulo}</p>
           <p className="truncate text-[12px] text-carbon-500">
-            Talle {prenda.talle} · {esOrigenNuevo(prenda.origen) ? nombreOrigen(prenda.origen) : nombreEstadoPrenda(prenda.estado_prenda)}
+            {tieneMedida(prenda.categoria, prenda.talle) && `${textoTalle(prenda.talle)} · `}{esOrigenNuevo(prenda.origen) ? nombreOrigen(prenda.origen) : nombreEstadoPrenda(prenda.estado_prenda, prenda.categoria)}
           </p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-[16px] font-extrabold text-violeta">{gs(precio)}</span>

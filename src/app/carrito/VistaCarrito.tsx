@@ -7,7 +7,7 @@ import { ArrowRight, Lock, ShoppingBag, Sparkles, Tag, Ticket, Trash2, Truck } f
 import { useTienda } from '@/components/TiendaProvider';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { gs } from '@/lib/format';
-import { NOMBRE_TIENDA_OCULTO } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, textoTalle } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -143,7 +143,7 @@ export function VistaCarrito() {
                     </Link>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold">{i.titulo}</p>
-                      <p className="text-[12px] text-carbon-500">Talle {i.talle}</p>
+                      <p className="text-[12px] text-carbon-500">{textoTalle(i.talle)}</p>
                       {!fuera && anticipadas[i.id] && (
                         <p className="flex items-center gap-1 text-[12px] font-bold text-violeta">
                           <Sparkles className="h-3.5 w-3.5 shrink-0" /> Acceso anticipado Club hasta el {hastaCorto(anticipadas[i.id])}

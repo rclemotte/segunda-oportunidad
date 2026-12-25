@@ -10,6 +10,7 @@ import { gs } from '@/lib/format';
 import { AvatarTienda } from '@/components/AvatarTienda';
 import { useTienda } from '@/components/TiendaProvider';
 import { haceHistoria, idVisitante, marcarVista, nombreCategoriaHistoria, type GrupoHistorias, type ProductoHistoria } from '@/lib/historias';
+import { textoTalle } from '@/lib/catalogo';
 
 /** Cuánto dura cada foto en pantalla */
 const DURACION_MS = 6000;
@@ -198,7 +199,7 @@ export function VisorHistorias({ grupos, inicio, onCerrar, onVista }: { grupos: 
                         <span className="text-[14px] font-extrabold text-violeta">{gs(p.precio_gs)}</span>
                         {p.antes_gs && <span className="text-[11px] text-carbon-500 line-through">{gs(p.antes_gs)}</span>}
                       </span>
-                      <span className="block text-[11px] text-carbon-500">Talle {p.talle}</span>
+                      <span className="block text-[11px] text-carbon-500">{textoTalle(p.talle)}</span>
                     </span>
                   </Link>
                   <button

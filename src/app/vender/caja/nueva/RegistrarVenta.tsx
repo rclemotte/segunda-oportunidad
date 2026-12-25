@@ -17,6 +17,7 @@ import { Hoja } from '@/components/ui/Hoja';
 import { CANALES, diaMes, FRECUENCIAS, hoyPy, MEDIOS_PAGO, planDeCuotas, type Frecuencia } from '@/lib/ventaLocal';
 import { registrarVenta } from '../actions';
 import { guardarCliente } from '../../clientes/actions';
+import { textoTalle } from '@/lib/catalogo';
 
 export type ProductoPV = { id: string; titulo: string; talle: string; precio_gs: number; stock: number; foto: string | null; sku: string; codigo?: string };
 export type ClientePV = { id: string; nombre: string; telefono: string };
@@ -145,7 +146,7 @@ export function RegistrarVenta({ productos, clientes: clientesIniciales, cliente
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-bold text-tinta">{l.titulo}</p>
-                        <p className="text-[12px] text-carbon-500">{l.libre ? 'No descuenta stock' : `Talle ${l.talle} · quedan ${l.stock}`}</p>
+                        <p className="text-[12px] text-carbon-500">{l.libre ? 'No descuenta stock' : `${textoTalle(l.talle)} · quedan ${l.stock}`}</p>
                       </div>
                       <button type="button" onClick={() => setLineas((ls) => ls.filter((x) => x.id !== l.id))} aria-label={`Quitar ${l.titulo}`} className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center text-carbon-500">
                         <Trash2 className="h-4 w-4" />
@@ -390,7 +391,7 @@ function ElegirProducto({ productos, enVenta, elegir, libre }: { productos: Prod
                 <img src={urlFoto(p.foto)} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-bold">{p.titulo}</span>
-                  <span className="block truncate text-[12px] text-carbon-500">Talle {p.talle} · {quedan} disp.{p.sku && ` · ${p.sku}`}</span>
+                  <span className="block truncate text-[12px] text-carbon-500">{textoTalle(p.talle)} · {quedan} disp.{p.sku && ` · ${p.sku}`}</span>
                 </span>
                 <b className="shrink-0 text-[13.5px] text-violeta">{gs(p.precio_gs)}</b>
               </button>

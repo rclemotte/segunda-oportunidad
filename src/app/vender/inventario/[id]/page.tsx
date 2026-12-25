@@ -13,6 +13,7 @@ import { Titulo } from '@/components/ui/Titulo';
 import { ControlStock } from '../ControlStock';
 import { Movimientos } from '../Movimientos';
 import { FormInventario } from './FormInventario';
+import { textoTalle } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Producto' };
@@ -55,7 +56,7 @@ export default async function ProductoInventario({ params }: { params: { id: str
           <img src={urlFoto(foto)} alt="" className="h-[72px] w-[72px] shrink-0 rounded-2xl object-cover" />
           <div className="min-w-0 flex-1">
             <h2 className="text-[16px] font-extrabold leading-tight text-tinta">{p.titulo}</h2>
-            <p className="text-[13px] text-carbon-500">Talle {p.talle}{p.color && ` · ${p.color}`}</p>
+            <p className="text-[13px] text-carbon-500">{textoTalle(p.talle)}{p.color && ` · ${p.color}`}</p>
             <p className="text-[15px] font-extrabold text-violeta">{gs(p.precio_gs)}</p>
           </div>
         </div>

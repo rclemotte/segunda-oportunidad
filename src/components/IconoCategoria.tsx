@@ -1,4 +1,4 @@
-import { Baby, Crown, Dumbbell, Footprints, Gem, Percent, Shirt, User } from 'lucide-react';
+import { Baby, Crown, Dumbbell, Footprints, Gem, Percent, Shirt, SprayCan, User, Watch } from 'lucide-react';
 
 const ICONOS: Record<string, typeof Shirt> = {
   mujer: User,
@@ -6,6 +6,8 @@ const ICONOS: Record<string, typeof Shirt> = {
   ninos: Baby,
   calzados: Footprints,
   accesorios: Gem,
+  perfumes: SprayCan,
+  relojes: Watch,
   deportivo: Dumbbell,
   premium: Crown,
   ofertas: Percent,

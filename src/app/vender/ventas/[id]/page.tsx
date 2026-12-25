@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
-import { ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
+import { ESTADOS_PEDIDO, nombreEnvio, textoTalle } from '@/lib/catalogo';
 import { ACREDITADA_POR, ESTADOS_ENTREGA, type Entrega } from '@/lib/entregas';
 import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
@@ -84,7 +84,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-2 rounded-xl bg-fondo p-1.5 pr-3 text-sm">
               <img src={urlFoto(i.foto)} alt="" className="h-10 w-8 rounded-lg object-cover" />
-              <span><span className="block font-semibold leading-tight">{i.titulo}</span><span className="text-[12px] text-carbon-500">Talle {i.talle}</span></span>
+              <span><span className="block font-semibold leading-tight">{i.titulo}</span><span className="text-[12px] text-carbon-500">{textoTalle(i.talle)}</span></span>
             </li>
           ))}
         </ul>

@@ -11,6 +11,7 @@ import { AccionesCobro, BotonAnularCobro } from '../../../cobranzas/AccionesCobr
 import { BotonAnular } from '../../BotonAnular';
 import { QuienVendio } from './QuienVendio';
 import { BotonImprimir } from './BotonImprimir';
+import { textoTalle } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Venta' };
@@ -100,7 +101,7 @@ export default async function VentaLocal({ params, searchParams }: { params: { i
               <span className="min-w-0">
                 <span className="block truncate font-bold">{i.titulo}</span>
                 <span className="text-[12px] text-carbon-500">
-                  {i.cantidad} × {gs(i.precio_unit_gs)}{i.talle && ` · talle ${i.talle}`}
+                  {i.cantidad} × {gs(i.precio_unit_gs)}{i.talle && ` · ${textoTalle(i.talle)}`}
                 </span>
               </span>
               <span className="shrink-0 font-bold">{gs(i.cantidad * i.precio_unit_gs)}</span>

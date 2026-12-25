@@ -110,7 +110,7 @@ export function Encabezado({
         </form>
       )}
       {conCategorias && (
-        <nav className="sin-scroll contenedor hidden h-11 items-center gap-5 overflow-x-auto whitespace-nowrap text-[13.5px] font-semibold text-carbon md:flex lg:gap-6">
+        <nav className="sin-scroll contenedor hidden h-11 items-center gap-3.5 overflow-x-auto whitespace-nowrap text-[13px] font-semibold text-carbon md:flex lg:gap-4">
           <Link href="/buscar" className="flex shrink-0 items-center gap-2 rounded-xl bg-violeta-50 px-3 py-1.5 font-bold text-tinta hover:bg-lila">
             <LayoutGrid className="h-4 w-4 text-violeta" /> Categorías
           </Link>
@@ -120,7 +120,7 @@ export function Encabezado({
             </Link>
           ))}
           <Link href="/buscar?origen=outlet" className="hover:text-violeta">Outlet</Link>
-          <span className="ml-auto flex items-center gap-5 border-l lg:gap-6 border-violeta-100 pl-6">
+          <span className="ml-auto flex items-center gap-3.5 border-l border-violeta-100 pl-4">
             <Links />
           </span>
         </nav>
