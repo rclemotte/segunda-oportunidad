@@ -4,7 +4,7 @@ import { ChatPedido, type Mensaje } from '@/components/pedidos/ChatPedido';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Clock, MapPin, MessageCircle, Store, User } from 'lucide-react';
-import { ESTADOS_PEDIDO, PASOS_LOGISTICA, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
+import { ESTADOS_PEDIDO, PASOS_LOGISTICA, envioEsVariable, nombreEnvio, textoTalle } from '@/lib/catalogo';
 import { fechaHora, gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { linkWhatsapp } from '@/lib/whatsapp';
@@ -130,7 +130,7 @@ export function TarjetaLogistica({
             <img src={urlFoto(i.foto)} alt="" className="h-10 w-8 rounded-lg object-cover" />
             <span>
               <span className="block font-semibold leading-tight">{i.titulo}</span>
-              <span className="text-[12px] text-carbon-500">Talle {i.talle} · {gs(i.precio_gs)}</span>
+              <span className="text-[12px] text-carbon-500">{textoTalle(i.talle)} · {gs(i.precio_gs)}</span>
             </span>
           </li>
         ))}

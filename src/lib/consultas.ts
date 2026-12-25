@@ -1,7 +1,7 @@
 import type { TipoBeneficio } from './club';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import type { Prenda, Tienda } from '@/lib/tipos';
-import { COLORES, GENEROS_PERFIL, tienePreferencias, type Preferencias } from '@/lib/catalogo';
+import { COLORES, GENEROS_PERFIL, tienePreferencias, tiposPara, type Preferencias } from '@/lib/catalogo';
 
 export type FiltrosCatalogo = {
   q?: string;
@@ -67,12 +67,18 @@ export async function consultarSugerencias(
     .slice(0, limite);
 }
 
+/** Perfumes y Relojes también muestran los que se publicaron en Premium u Ofertas */
+function filtroCategoria(categoria: string) {
+  const base = `categoria.eq."${categoria.replace(/["\\]/g, '')}"`;
+  return ['perfumes', 'relojes'].includes(categoria) ? `${base},tipo.in.(${tiposPara(categoria).filter((t) => t.grupo !== 'todos').map((t) => t.valor).join(',')})` : base;
+}
+
 export async function consultarCatalogo(f: FiltrosCatalogo = {}): Promise<Prenda[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
   let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa');
   if (f.vendedor) consulta = consulta.eq('vendedor_id', f.vendedor);
-  if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
+  if (f.categoria) consulta = consulta.or(filtroCategoria(f.categoria));
   // Talle, estado, origen, marca y color admiten varias opciones a la vez (separadas por coma): alcanza con una
   const talles = valoresFiltro(f.talle);
   const estados = valoresFiltro(f.estado);
@@ -203,10 +209,10 @@ export async function consultarParaVos(p: Preferencias, limite = 10): Promise<Pr
       const otras = GENEROS_PERFIL.map((g) => g.valor).filter((g) => !p.generos.includes(g));
       if (otras.length) grupos.push(`categoria.not.in.(${otras.join(',')})`);
       const generosCalzado = p.generos; // 0043: también hay calzado de niños
-      if (generosCalzado.length) grupos.push(`categoria.neq.calzados,genero.in.${listaPgrst([...generosCalzado, 'unisex', ''])}`);
+      if (generosCalzado.length) grupos.push(`categoria.not.in.(calzados,perfumes,relojes),genero.in.${listaPgrst([...generosCalzado, 'unisex', ''])}`);
     }
     if (conTalles) {
-      if (p.talles_ropa.length) grupos.push(`categoria.in.(calzados,accesorios),talle.in.${listaPgrst([...p.talles_ropa, 'Único'])}`);
+      if (p.talles_ropa.length) grupos.push(`categoria.in.(calzados,accesorios,perfumes,relojes),talle.in.${listaPgrst([...p.talles_ropa, 'Único'])}`);
       if (p.talles_calzado.length) grupos.push(`categoria.neq.calzados,talle.in.${listaPgrst(p.talles_calzado)}`);
     }
     if (grupos.length) consulta = consulta.or(`and(${grupos.map((g) => `or(${g})`).join(',')})`);
@@ -232,7 +238,7 @@ export async function consultarDestacados(f: { categoria?: string; tipo?: string
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
   const supabase = crearClienteServidor();
   let consulta = supabase.from('catalogo').select('*').eq('estado', 'activa').eq('destacada', true);
-  if (f.categoria) consulta = consulta.eq('categoria', f.categoria);
+  if (f.categoria) consulta = consulta.or(filtroCategoria(f.categoria));
   if (f.tipo) consulta = consulta.eq('tipo', f.tipo);
   const { data, error } = await consulta.order('publicada_en', { ascending: false }).limit(300);
   if (error) {

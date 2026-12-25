@@ -9,6 +9,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
 import { BotonConfirmar, RegistrarPago } from '@/components/vendedor/Pagos';
 import { anularCompra, anularPagoCompra, pagarCompra } from '../actions';
+import { textoTalle } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Compra' };
@@ -80,7 +81,7 @@ export default async function VerCompra({ params, searchParams }: { params: { id
           {c.compras_mercaderia_items.map((i) => (
             <li key={i.id}>
               <Link href={i.prenda_id ? `/vender/inventario/${i.prenda_id}` : '#items'} className="flex items-center justify-between gap-3 py-2.5 text-[14px]">
-                <span className="min-w-0"><b className="block truncate">{i.titulo}</b><span className="block text-[12px] text-carbon-500">Talle {i.talle}{i.color && ` · ${i.color}`} · {i.cantidad} × {gs(i.costo_unit_gs)}</span></span>
+                <span className="min-w-0"><b className="block truncate">{i.titulo}</b><span className="block text-[12px] text-carbon-500">{textoTalle(i.talle)}{i.color && ` · ${i.color}`} · {i.cantidad} × {gs(i.costo_unit_gs)}</span></span>
                 <b className="shrink-0">{gs(i.cantidad * i.costo_unit_gs)}</b>
               </Link>
             </li>

@@ -9,6 +9,7 @@ import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Vacio } from '@/components/ui/Vacio';
 import { BotonAccion } from '../../Boton';
 import { avanzarPedidoMayorista } from '../actions';
+import { textoTalle } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function PedidosMayoristasAdmin({ searchParams }: { searchP
                     <Etiqueta tono={e.tono}>{e.nombre}</Etiqueta>
                     <span className="text-[12px] text-carbon-500">{fecha(p.creado_en)} · revende {alias.get(p.revendedor_id) ?? '—'}</span>
                   </div>
-                  <p className="font-bold">{p.cantidad} × {p.titulo}{p.talle ? ` · talle ${p.talle}` : ''}</p>
+                  <p className="font-bold">{p.cantidad} × {p.titulo}{p.talle ? ` · ${textoTalle(p.talle)}` : ''}</p>
                   <p>
                     <b>{p.cliente_nombre}</b> · {p.cliente_telefono}
                     <br />

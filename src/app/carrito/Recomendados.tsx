@@ -5,7 +5,7 @@ import { Plus, Sparkles } from 'lucide-react';
 import { useTienda } from '@/components/TiendaProvider';
 import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
-import { NOMBRE_TIENDA_OCULTO } from '@/lib/catalogo';
+import { NOMBRE_TIENDA_OCULTO, textoTalle } from '@/lib/catalogo';
 import { ordenarRecomendadas, type Preferencias, type Recomendada } from '@/lib/useRecomendaciones';
 
 /** "Sumá de esta tienda" debajo de cada grupo del carrito (spec §12) */
@@ -59,7 +59,7 @@ export function Recomendados({
               <span className="font-extrabold text-violeta">{gs(p.precio_gs)}</span>
               {(p.descuento_pct ?? 0) > 0 && p.precio_lista_gs ? <span className="text-[10px] text-carbon-500 line-through">{gs(p.precio_lista_gs)}</span> : null}
             </p>
-            <p className="text-[11px] text-carbon-500">Talle {p.talle}</p>
+            <p className="text-[11px] text-carbon-500">{textoTalle(p.talle)}</p>
             <button
               className="mt-1 flex h-8 w-full items-center justify-center gap-1 rounded-full border-2 border-violeta text-[12px] font-bold text-violeta hover:bg-lavanda"
               onClick={() =>

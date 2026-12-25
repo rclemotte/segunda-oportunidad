@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { comprimirImagen, idAleatorio } from '@/lib/imagen';
-import { CATEGORIAS, tallesPara } from '@/lib/catalogo';
+import { CATEGORIAS, MEDIDAS_ESPECIALES, tallesPara } from '@/lib/catalogo';
 import { gs, parseGs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import type { ProductoMayorista } from '@/lib/mayoristas';
@@ -133,7 +133,7 @@ export function FormProducto({
       </div>
 
       <div>
-        <p className="etiqueta-campo">Talles disponibles (ninguno = talle único)</p>
+        <p className="etiqueta-campo">{MEDIDAS_ESPECIALES[categoria] ? `${MEDIDAS_ESPECIALES[categoria].titulo} disponible (opcional)` : 'Talles disponibles (ninguno = talle único)'}</p>
         <div className="flex flex-wrap gap-2">
           {opcionesTalle.map((t) => (
             <button key={t} type="button" className={`chip ${talles.includes(t) ? 'chip-activo' : ''}`} onClick={() => setTalles((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))}>

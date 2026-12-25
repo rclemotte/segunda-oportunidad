@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { avisarAdmins } from '@/lib/avisos';
+import { textoTalle } from '@/lib/catalogo';
 
 export type DatosPedido = {
   productoId: string;
@@ -38,7 +39,7 @@ export async function crearPedidoMayorista(d: DatosPedido): Promise<{ id?: strin
   await avisarAdmins({
     asunto: `Pedido mayorista nuevo: ${prod?.titulo ?? 'producto'}`,
     titulo: 'Entró un pedido mayorista',
-    lineas: [['Producto', prod?.titulo ?? '—'], ['Cantidad', `${Math.round(d.cantidad)}${d.talle ? ` · talle ${d.talle}` : ''}`], ['Entrega', `${d.ciudad}, ${d.departamento}`], 'Confirmalo con el proveedor y coordiná la entrega.'],
+    lineas: [['Producto', prod?.titulo ?? '—'], ['Cantidad', `${Math.round(d.cantidad)}${d.talle ? ` · ${textoTalle(d.talle)}` : ''}`], ['Entrega', `${d.ciudad}, ${d.departamento}`], 'Confirmalo con el proveedor y coordiná la entrega.'],
     boton: { texto: 'Ir a pedidos mayoristas', ruta: '/admin/mayoristas/pedidos' },
   });
   return { id: data as string };

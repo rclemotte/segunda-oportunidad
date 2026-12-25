@@ -7,6 +7,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { gs } from '@/lib/format';
 import { urlFoto } from '@/lib/storage';
 import { participarMultiplica } from '../../actions';
+import { textoTalle } from '@/lib/catalogo';
 
 type Item = { id: string; titulo: string; talle: string; precio: number; foto: string; participa: boolean; conDescuento: boolean };
 
@@ -57,7 +58,7 @@ export function Participantes({ prendas, acumula }: { prendas: Item[]; acumula: 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold">{p.titulo}</span>
                   <span className="block text-[12px] text-carbon-500">
-                    Talle {p.talle} · {gs(p.precio)}
+                    {textoTalle(p.talle)} · {gs(p.precio)}
                     {p.conDescuento && (acumula ? ' · con descuento propio' : ' · con descuento propio (no entra: no acumulás)')}
                   </span>
                 </span>

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import { requerirSesion } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
-import { ESTADOS_PAGO, ESTADOS_PEDIDO, envioEsVariable, nombreEnvio } from '@/lib/catalogo';
+import { ESTADOS_PAGO, ESTADOS_PEDIDO, envioEsVariable, nombreEnvio, textoTalle } from '@/lib/catalogo';
 import { urlFoto } from '@/lib/storage';
 import { esMultienvios, esRetiroEnSucursal, nombreEtapaGuia } from '@/lib/multienvios';
 import { Aviso } from '@/components/ui/Aviso';
@@ -137,7 +137,7 @@ export default async function DetalleCompra({ params, searchParams }: { params: 
                     <img src={urlFoto(i.foto)} alt="" className="h-16 w-14 rounded-xl object-cover" />
                     <div className="flex-1">
                       <p className="font-bold">{i.titulo}</p>
-                      <p className="text-[12px] text-carbon-500">Talle {i.talle}</p>
+                      <p className="text-[12px] text-carbon-500">{textoTalle(i.talle)}</p>
                     </div>
                     <p className="font-bold text-violeta">{gs(i.precio_gs)}</p>
                   </li>

@@ -4,6 +4,7 @@ import { urlFoto } from '@/lib/storage';
 import { precioConCampana } from '@/lib/campanas';
 import { gs } from '@/lib/format';
 import type { Prenda } from '@/lib/tipos';
+import { textoTalle } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,7 +70,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
             <div style={{ fontSize: 84, fontWeight: 800, color: '#C6F30F' }}>{gs(c.precio)}</div>
             {tachado ? <div style={{ fontSize: 44, opacity: 0.7, textDecoration: 'line-through' }}>{gs(tachado)}</div> : null}
           </div>
-          <div style={{ fontSize: 34, opacity: 0.85, marginTop: 6 }}>{`Talle ${p.talle}`}</div>
+          <div style={{ fontSize: 34, opacity: 0.85, marginTop: 6 }}>{textoTalle(p.talle)}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 40, background: 'white', color: '#6F1DBE', borderRadius: 999, padding: '26px 32px', fontSize: 34, fontWeight: 800, whiteSpace: 'nowrap' }}>
           {`Comprala en ${link}`}
