@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ChevronRight, ListChecks, Loader2, Pause, Pencil, Play, Plus } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
-import { Marca } from '@/components/vendedor/Herramientas';
+import { Marca } from '@/components/panel/IconoApp';
 import { estadoHerramienta, HERRAMIENTAS, type Herramienta, type Promo } from '@/lib/multiplica';
 import { Hoja, useAccion } from './Controles';
 import { EstadoPill, IconoLila, ICONOS } from './Piezas';

@@ -1,6 +1,6 @@
 /**
  * Mapa del panel de administración: 6 grupos → secciones → sub-pestañas.
- * El menú lateral (NavAdmin) y la barra de sub-pestañas (SubPestanas) salen de acá.
+ * La cuadrícula del inicio (AccesosAdmin, con un ícono por sección), el menú lateral (NavAdmin) y la barra de sub-pestañas (SubPestanas) salen de acá.
  * Una sub-pestaña puede llevar ?tab=… (o ?ver=…) para mostrar solo una parte de una página.
  */
 export type SubPestana = { href: string; label: string; externo?: boolean };
@@ -14,9 +14,9 @@ export const MENU_ADMIN: Grupo[] = [
     secciones: [
       {
         label: 'Pagos por validar',
-        href: '/admin',
+        href: '/admin/pagos',
         subs: [
-          { href: '/admin', label: 'Compras' },
+          { href: '/admin/pagos', label: 'Compras' },
           { href: '/admin/suscripciones?tab=pagos', label: 'Suscripciones' },
           { href: '/admin/ads/pagos', label: 'Ads' },
           { href: '/admin/pasamanos-envios/pagos', label: 'Pasamanos Envíos' },
@@ -312,6 +312,10 @@ export const MENU_ADMIN: Grupo[] = [
   },
 ];
 
+/** Los grupos que ve esta persona (Finanzas es solo para los socios) */
+export const gruposVisibles = (socio: boolean): Grupo[] =>
+  MENU_ADMIN.map((g) => ({ ...g, secciones: g.secciones.filter((s) => socio || !s.soloSocios) })).filter((g) => g.secciones.length);
+
 type Ubicacion = { grupo: Grupo; seccion: Seccion; sub: SubPestana | null };
 
 /**
@@ -328,7 +332,7 @@ export function ubicar(ruta: string, params: URLSearchParams): Ubicacion | null 
         const href = sub?.href ?? seccion.href;
         if (sub?.externo || (!sub && seccion.externo)) continue;
         const [camino, consulta = ''] = href.split('?');
-        const coincide = ruta === camino || (camino !== '/admin' && ruta.startsWith(camino + '/'));
+        const coincide = ruta === camino || ruta.startsWith(camino + '/');
         if (!coincide) continue;
         const pedidos = new URLSearchParams(consulta);
         let ok = true;

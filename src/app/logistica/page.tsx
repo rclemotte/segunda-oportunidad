@@ -5,6 +5,8 @@ import { ESTADOS_EN_CURSO, PASOS_LOGISTICA, SEMAFORO_MIN } from '@/lib/catalogo'
 import { Vacio } from '@/components/ui/Vacio';
 import { AutoRefresco } from '@/components/Semaforo';
 import { TarjetaLogistica } from './TarjetaLogistica';
+import { BarraLogistica } from './BarraLogistica';
+import { InicioLogistica } from './Inicio';
 import type { PedidoLogistica } from './tipos';
 import { gs } from '@/lib/format';
 import { pagosAVendedores } from '@/lib/pagosVendedores';
@@ -14,7 +16,7 @@ import { firmarEvidencias, sitioPublico } from '@/lib/entregasServidor';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Logística' };
 
-export default async function Logistica({ searchParams }: { searchParams: { paso?: string } }) {
+export default async function Logistica({ searchParams }: { searchParams: { paso?: string; periodo?: string } }) {
   const { supabase, perfil } = await requerirLogistica();
   // Los datos bancarios y los montos de los vendedores los ven solo los administradores, no el rol logística
   const esAdmin = perfil?.rol === 'admin';
@@ -33,6 +35,24 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
   const pedidos = (verEntregas ? conEntrega : paso ? todos.filter((p) => p.estado === paso.estado) : todos).sort((a, b) =>
     verEntregados ? (b.entregado_en ?? '').localeCompare(a.entregado_en ?? '') : a.estado_desde.localeCompare(b.estado_desde),
   );
+  const barra = (porDespachar: number) => <BarraLogistica paso={searchParams.paso} esAdmin={esAdmin} porDespachar={porDespachar} />;
+  if (!searchParams.paso)
+    return (
+      <>
+        <InicioLogistica
+          supabase={supabase}
+          nombre={perfil?.nombre ?? ''}
+          esAdmin={esAdmin}
+          enCurso={todos}
+          conEntrega={conEntrega}
+          porPagar={plata?.pagos.length ?? 0}
+          periodo={searchParams.periodo}
+          error={error?.message}
+        />
+        {barra(todos.filter((p) => p.estado === 'generar_envio').length)}
+      </>
+    );
+  const verCurso = !verPagos && !verEntregados && !verEntregas && !paso;
   const cuenta = (estado: string) => todos.filter((p) => p.estado === estado).length;
   const firmados = await firmarEvidencias(supabase, pedidos);
   // Envíos del panel de la transportadora (0039); si la tabla no existe, queda vacío
@@ -49,13 +69,15 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
   return (
     <div className="contenedor pt-4 md:pt-8">
       <AutoRefresco segundos={60} />
+      {barra(cuenta('generar_envio'))}
       <h1 className="text-2xl font-extrabold text-tinta">Logística</h1>
       <p className="mt-1 text-sm text-carbon-500">
         Cada paso tiene {SEMAFORO_MIN.rojo} minutos como máximo. Semáforo: verde hasta {SEMAFORO_MIN.amarillo} min, amarillo hasta {SEMAFORO_MIN.rojo}, rojo pasados los {SEMAFORO_MIN.rojo}.
       </p>
 
       <nav className="sin-scroll -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <Link href="/logistica" className={`chip shrink-0 ${!searchParams.paso ? 'chip-activo' : ''}`}>
+        <Link href="/logistica" className="chip hidden shrink-0 md:inline-flex">← Inicio</Link>
+        <Link href="/logistica?paso=curso" className={`chip shrink-0 ${verCurso ? 'chip-activo' : ''}`}>
           En curso{!verEntregados && ` (${todos.length})`}
         </Link>
         {plata && (
@@ -102,7 +124,9 @@ export default async function Logistica({ searchParams }: { searchParams: { paso
           />
         )}
         {pedidos.map((p) => (
-          <TarjetaLogistica key={p.id} pedido={p} firmados={firmados} sitio={sitioPublico()} envioTr={envioDe.get(p.id) ?? null} mensajes={msgsDe(p.id)} venta={verEntregados ? ventaDe.get(p.id) ?? null : null} />
+          <div key={p.id} id={`p-${p.id}`} className="scroll-mt-20">
+            <TarjetaLogistica pedido={p} firmados={firmados} sitio={sitioPublico()} envioTr={envioDe.get(p.id) ?? null} mensajes={msgsDe(p.id)} venta={verEntregados ? ventaDe.get(p.id) ?? null : null} />
+          </div>
         ))}
       </div>}
     </div>

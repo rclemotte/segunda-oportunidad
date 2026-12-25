@@ -54,7 +54,7 @@ export default async function TareasAdmin() {
         <p className="mt-1">Todo lo que espera una decisión de Pasamanos, en un solo lugar. Cuando lo resolvés, desaparece de acá.</p>
         {t.pagos > 0 && (
           <p className="mt-2">
-            <Link href="/admin" className="font-bold text-violeta underline">{t.pagos} pago{t.pagos === 1 ? '' : 's'} por validar</Link>
+            <Link href="/admin/pagos" className="font-bold text-violeta underline">{t.pagos} pago{t.pagos === 1 ? '' : 's'} por validar</Link>
           </p>
         )}
       </div>

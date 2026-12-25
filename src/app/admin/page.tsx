@@ -1,104 +1,223 @@
-import { ExternalLink, Inbox } from 'lucide-react';
-import { requerirAdmin } from '@/lib/sesion';
-import { fechaHora, gs } from '@/lib/format';
-import { urlFoto } from '@/lib/storage';
-import { linkWhatsapp } from '@/lib/whatsapp';
-import { Vacio } from '@/components/ui/Vacio';
-import { AutoRefresco, Semaforo } from '@/components/Semaforo';
-import { nombreEnvio } from '@/lib/catalogo';
-import { textoDireccion } from '@/lib/multienvios';
-import { BotonAccion } from './Boton';
-import { PedidosTrabados } from './PedidosTrabados';
-import { aprobarPago, rechazarPago } from './actions';
+import { Banknote, Coins, Eye, Shirt, ShieldCheck, ShoppingBag, Store, TrendingUp, UserPlus, Users } from 'lucide-react';
+import { esSocio, requerirAdmin } from '@/lib/sesion';
+import { gs } from '@/lib/format';
+import { ESTADOS_PEDIDO, nombreEnvio } from '@/lib/catalogo';
+import { ESTADOS_NO_VENTA } from '@/lib/ventas';
+import { traerTodas } from '@/lib/panelVendedor';
+import { cargarPendientes, insigniasAdmin, rutaPagos } from '@/lib/panelAdmin';
+import { porSemanas } from '@/lib/semanas';
+import { Semaforo } from '@/components/Semaforo';
+import { Etiqueta } from '@/components/ui/Etiqueta';
+import { ActualizarSolo } from '@/components/vendedor/ActualizarSolo';
+import { AvisosPanel, type AvisoPanel } from '@/components/vendedor/AvisosPanel';
+import { Promociones, type Promo } from '@/components/vendedor/Promociones';
+import { VentasSemanales } from '@/components/vendedor/VentasSemanales';
+import { FilaPedido } from '@/components/panel/FilaPedido';
+import { MasVendidos } from '@/components/panel/MasVendidos';
+import { Numeros, periodoElegido } from '@/components/panel/Numeros';
+import { Seccion } from '@/components/panel/Seccion';
+import { TarjetaPanel } from '@/components/panel/TarjetaPanel';
+import { AccesosAdmin } from './AccesosAdmin';
 
-type Compra = {
+const DIA = 86400000;
+
+type Venta = {
   id: string;
-  numero: number;
-  total_gs: number;
+  estado: string;
   subtotal_gs: number;
-  descuento_gs?: number;
-  envio_gs: number;
-  metodo_envio: string;
-  nombre_contacto: string;
-  telefono: string;
-  direccion: Record<string, string>;
-  comprobante_path: string | null;
+  comision_gs: number;
   creado_en: string;
-  pedidos: { id: string; vendedores: { alias: string } | null; pedido_items: { titulo: string; foto: string | null; precio_gs: number }[] }[];
+  metodo_envio: string;
+  ciudad_destino: string;
+  compras: { numero: number } | null;
+  pedido_items: { prenda_id: string; titulo: string; foto: string | null; precio_gs: number }[];
 };
+type CompraPorValidar = { id: string; numero: number; total_gs: number; creado_en: string; nombre_contacto: string; pedidos: { pedido_items: { titulo: string; foto: string | null }[] }[] };
+type DiaActividad = { registros: number; ingresaron: number; vendedores: number; publicaciones: number };
 
-export default async function PagosPorValidar() {
-  const { supabase } = await requerirAdmin();
-  const { data } = await supabase
-    .from('compras')
-    .select('*, pedidos(id, vendedores(alias), pedido_items(titulo, foto, precio_gs))')
-    .eq('estado_pago', 'en_revision')
-    .order('creado_en');
-  const compras = (data ?? []) as Compra[];
+const miles = (n: number) => n.toLocaleString('es-PY').replace(/,/g, '.');
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-  const urls = await Promise.all(
-    compras.map(async (c) => {
-      if (!c.comprobante_path) return null;
-      const { data } = await supabase.storage.from('comprobantes').createSignedUrl(c.comprobante_path, 600);
-      return data?.signedUrl ?? null;
-    }),
-  );
+/** Inicio del panel de administración: qué espera a Pasamanos, cómo viene la venta y los accesos a cada sección. */
+export default async function InicioAdmin({ searchParams }: { searchParams: { periodo?: string } }) {
+  const { supabase, perfil } = await requerirAdmin();
+  const ahora = Date.now();
+  const dias = periodoElegido(searchParams.periodo);
 
-  if (!compras.length) return <><AutoRefresco /><PedidosTrabados /><Vacio icono={Inbox} titulo="No hay pagos por validar" texto="Cuando alguien compre y adjunte su comprobante, aparece acá." /></>;
+  // Si a la base le falta alguna migración, esa consulta viene vacía y el inicio sigue andando sin ese dato
+  const [socio, p, saldos, montos, recientes, { count: publicadas }, { data: porValidar }, { data: actividad }, { data: embudo }] = await Promise.all([
+    esSocio(supabase),
+    cargarPendientes(supabase),
+    traerTodas<{ disponible_gs: number; retenido_gs: number }>((a, b) =>
+      supabase.from('saldos_vendedor').select('disponible_gs, retenido_gs').or('disponible_gs.gt.0,retenido_gs.gt.0').order('vendedor_id').range(a, b),
+    ),
+    traerTodas<{ subtotal_gs: number }>((a, b) =>
+      supabase.from('pedidos').select('subtotal_gs').not('estado', 'in', `(${ESTADOS_NO_VENTA.join(',')})`).order('id').range(a, b),
+    ),
+    // Alcanza para los 90 días y las 8 semanas del gráfico
+    traerTodas<Venta>((a, b) =>
+      supabase
+        .from('pedidos')
+        .select('id, estado, subtotal_gs, comision_gs, creado_en, metodo_envio, ciudad_destino, compras(numero), pedido_items(prenda_id, titulo, foto, precio_gs)')
+        .not('estado', 'in', `(${ESTADOS_NO_VENTA.join(',')})`)
+        .gte('creado_en', new Date(ahora - 90 * DIA).toISOString())
+        .order('creado_en', { ascending: false })
+        .order('id')
+        .range(a, b),
+    ),
+    supabase.from('catalogo').select('id', { count: 'exact', head: true }).eq('estado', 'activa'),
+    supabase
+      .from('compras')
+      .select('id, numero, total_gs, creado_en, nombre_contacto, pedidos(pedido_items(titulo, foto))')
+      .eq('estado_pago', 'en_revision')
+      .order('creado_en')
+      .limit(3),
+    supabase.rpc('admin_actividad', { p_dias: dias }),
+    supabase.rpc('admin_embudo', { p_dias: dias }),
+  ]);
+
+  const suma = <T,>(filas: T[], campo: (f: T) => number) => filas.reduce((s, f) => s + Number(campo(f)), 0);
+  const porTransferir = saldos.filter((s) => s.disponible_gs > 0);
+  const pagosOtros = p.pagos.suscripciones + p.pagos.ads + p.pagos.envios;
+  const pendientes = p.pagos.compras + pagosOtros + p.totalTareas + p.trabados;
+
+  const avisos: AvisoPanel[] = [];
+  if (p.trabados)
+    avisos.push({ id: 'trabados', tipo: 'alerta', href: '/admin/pagos', texto: <><b>{p.trabados === 1 ? '1 pedido no avanza' : `${p.trabados} pedidos no avanzan`}</b> hace varias horas. Mirá en qué paso quedaron.</> });
+  if (p.totalTareas)
+    avisos.push({ id: 'tareas', tipo: 'alerta', href: '/admin/tareas', texto: <><b>{cuantos(p.totalTareas, 'tarea espera', 'tareas esperan')} una decisión:</b> incidencias, entregas en revisión, reembolsos o retiros.</> });
+  if (pagosOtros)
+    avisos.push({
+      id: 'pagos',
+      tipo: 'info',
+      href: rutaPagos({ ...p.pagos, compras: 0 }),
+      texto: <><b>{cuantos(pagosOtros, 'pago', 'pagos')} de planes, anuncios o envíos</b> por validar.</>,
+    });
+  if (p.vendedores)
+    avisos.push({ id: 'vendedores', tipo: 'info', href: '/admin/vendedores', texto: <><b>{cuantos(p.vendedores, 'vendedor espera', 'vendedores esperan')}</b> que revises su cédula y su cuenta.</> });
+  if (p.fotos)
+    avisos.push({ id: 'fotos', tipo: 'info', href: '/admin/prendas', texto: <><b>{cuantos(p.fotos, 'publicación', 'publicaciones')} con fotos dudosas</b> por revisar.</> });
+  if (p.denuncias)
+    avisos.push({ id: 'denuncias', tipo: 'alerta', href: '/admin/ads/denuncias', texto: <><b>{cuantos(p.denuncias, 'denuncia', 'denuncias')} de anuncios</b> sin resolver.</> });
+  if (p.abusosClub)
+    avisos.push({ id: 'abusos', tipo: 'alerta', href: '/admin/club?tab=abusos', texto: <><b>{cuantos(p.abusosClub, 'posible abuso', 'posibles abusos')} del Club</b> para revisar.</> });
+
+  const delPeriodo = recientes.filter((v) => new Date(v.creado_en).getTime() >= ahora - dias * DIA);
+  const vendido = suma(delPeriodo, (v) => v.subtotal_gs);
+  const act = ((actividad as { dias?: DiaActividad[] } | null)?.dias ?? null) as DiaActividad[] | null;
+  const deActividad = (campo: keyof DiaActividad) => (act ? miles(suma(act, (d) => d[campo])) : '—');
+  const pasos = (embudo as { totales?: { visita: number; aprobada: number } } | null)?.totales;
+  const conversion = pasos && pasos.visita > 0 ? `${((pasos.aprobada / pasos.visita) * 100).toLocaleString('es-PY', { maximumFractionDigits: 1 })}%` : '—';
+
+  const { recientes: de8Semanas, semanas } = porSemanas(recientes, ahora, (v) => v.creado_en, (v) => v.subtotal_gs);
+  const compras = (porValidar ?? []) as unknown as CompraPorValidar[];
+
+  const promos: Promo[] = [
+    { id: 'multiplica', titulo: 'Promociones y Multiplica', href: '/admin/promociones', texto: 'Presupuesto, aporte de Pasamanos y ofertas de precio' },
+    { id: 'club', titulo: 'Pasamanos Club', href: p.club ? '/admin/club?tab=solicitudes' : '/admin/club', texto: p.club ? `${cuantos(p.club, 'pedido', 'pedidos')} de tiendas por revisar` : 'Tiendas Club, beneficios y puntos' },
+    { id: 'bancos', titulo: 'Campañas bancarias', href: '/admin/financieras/promociones', texto: 'Promociones de bancos y cooperativas' },
+    { id: 'ads', titulo: 'Pasamanos Ads', href: p.ads ? '/admin/ads/campanas?f=revision' : '/admin/ads', texto: p.ads ? `${cuantos(p.ads, 'campaña o anunciante', 'campañas o anunciantes')} por revisar` : 'Campañas, espacios e ingresos' },
+    { id: 'historias', titulo: 'Historias de tiendas', href: '/admin/historias', texto: 'Las que están en el aire ahora' },
+  ];
 
   return (
-    <div className="space-y-4">
-      <AutoRefresco />
-      <PedidosTrabados />
-      <p className="text-sm text-carbon-500">
-        Revisá en la banca web que la transferencia haya entrado por el monto exacto. Al aprobar, las prendas pasan a vendidas y el pedido cae en la bandeja de Logística. Máximo 10 minutos por pago: el semáforo se pone amarillo a los 5 y rojo a los 10.
-      </p>
-      {compras.map((c, i) => (
-        <article key={c.id} className="tarjeta grid gap-4 p-5 md:grid-cols-[1fr_220px]">
-          <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-extrabold text-tinta">Compra #{c.numero} · {gs(c.total_gs)}</h2>
-              <span className="flex items-center gap-2 text-[12px] text-carbon-500">{fechaHora(c.creado_en)} <Semaforo desde={c.creado_en} etiqueta="esperando" /></span>
-            </div>
-            <p className="mt-1 text-sm">
-              <b>{c.nombre_contacto}</b> · <a className="text-violeta underline" href={linkWhatsapp(c.telefono) ?? '#'} target="_blank" rel="noreferrer">{c.telefono}</a>
-            </p>
-            <p className="text-sm text-carbon-500">
-              {nombreEnvio(c.metodo_envio)} · {textoDireccion(c.direccion)}
-              {c.direccion.referencia && ` (${c.direccion.referencia})`}
-            </p>
-            <ul className="mt-3 space-y-2">
-              {c.pedidos.flatMap((p) =>
-                p.pedido_items.map((it) => (
-                  <li key={it.titulo + p.id} className="flex items-center gap-2 text-sm">
-                    <img src={urlFoto(it.foto)} alt="" className="h-10 w-8 rounded-lg object-cover" />
-                    <span className="flex-1">{it.titulo} <span className="text-carbon-500">· {p.vendedores?.alias}</span></span>
-                    <span className="font-semibold">{gs(it.precio_gs)}</span>
-                  </li>
-                )),
-              )}
-            </ul>
-            <p className="mt-2 text-sm text-carbon-500">Prendas {gs(c.subtotal_gs)}{(c.descuento_gs ?? 0) > 0 && ` (ya con −${gs(c.descuento_gs!)} de descuento)`} + envío {gs(c.envio_gs)}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <BotonAccion accion={aprobarPago} args={[c.id]} texto="Aprobar pago" confirmar={`¿Confirmás que entraron ${gs(c.total_gs)}?`} />
-              <BotonAccion accion={rechazarPago} args={[c.id]} texto="Rechazar" clase="btn-peligro h-10 px-4 text-sm" pedirTexto="Motivo del rechazo (lo ve el comprador):" />
-            </div>
+    <div>
+      <ActualizarSolo generado={ahora} />
+      <TarjetaPanel
+        rotulo="Administración"
+        nombre={perfil?.nombre?.split(' ')[0] || 'Pasamanos'}
+        icono={ShieldCheck}
+        pendientes={pendientes}
+        textoPendientes={pendientes === 1 ? 'pendiente' : 'pendientes'}
+        principal={{ titulo: 'Para transferir a vendedores', valor: gs(suma(porTransferir, (s) => s.disponible_gs)) }}
+        accion={{ texto: 'Liquidaciones', href: '/admin/liquidaciones' }}
+        datos={[
+          ['Retenido', gs(suma(saldos, (s) => s.retenido_gs))],
+          ['Vendido', gs(suma(montos, (m) => m.subtotal_gs))],
+          ['Publicadas', miles(publicadas ?? 0)],
+        ]}
+      />
+
+      <AvisosPanel avisos={avisos} />
+
+      {compras.length > 0 && (
+        <Seccion
+          id="por-validar"
+          titulo={`Pagos por validar (${p.pagos.compras})`}
+          nota="Máximo 10 minutos por pago"
+          ver={{ texto: 'Ver todos', href: '/admin/pagos' }}
+        >
+          <ul className="tarjeta divide-y divide-violeta-100 px-3.5">
+            {compras.map((c) => {
+              const items = c.pedidos.flatMap((x) => x.pedido_items);
+              return (
+                <FilaPedido
+                  key={c.id}
+                  href={`/admin/pagos#c-${c.id}`}
+                  foto={items[0]?.foto}
+                  titulo={`#${c.numero} · ${items.map((i) => i.titulo).join(', ')}`}
+                  dato={gs(c.total_gs)}
+                  estado={<Semaforo desde={c.creado_en} etiqueta="esperando" />}
+                  nota={c.nombre_contacto}
+                />
+              );
+            })}
+          </ul>
+        </Seccion>
+      )}
+
+      <Numeros
+        base="/admin"
+        dias={dias}
+        datos={[
+          { titulo: 'Ventas', valor: gs(vendido), icono: ShoppingBag, href: '/admin/ventas' },
+          { titulo: 'Comisión', valor: gs(suma(delPeriodo, (v) => v.comision_gs)), icono: Coins, href: '/admin/reportes' },
+          { titulo: 'Prendas vendidas', valor: miles(suma(delPeriodo, (v) => v.pedido_items.length)), icono: Shirt, href: '/admin/analisis?ver=ventas' },
+          { titulo: 'Registros', valor: deActividad('registros'), icono: UserPlus, href: '/admin/actividad' },
+        ]}
+        tituloDetalles="Visitas, tiendas y publicaciones"
+        detalles={[
+          { titulo: 'Visitantes', nota: 'personas distintas que entraron a la web', valor: pasos ? miles(pasos.visita) : '—', icono: Eye, href: '/admin/embudo' },
+          { titulo: 'Conversión', nota: 'de cada 100 visitantes, cuántos compraron', valor: conversion, icono: TrendingUp, href: '/admin/embudo' },
+          { titulo: 'Compra promedio', nota: 'por pedido, sin el envío', valor: delPeriodo.length ? gs(Math.round(vendido / delPeriodo.length)) : '—', icono: Banknote, href: '/admin/analisis' },
+          { titulo: 'Vendedores nuevos', nota: `en los últimos ${dias} días`, valor: deActividad('vendedores'), icono: Store, href: '/admin/analisis?ver=vendedores' },
+          { titulo: 'Publicaciones nuevas', nota: `en los últimos ${dias} días`, valor: deActividad('publicaciones'), icono: Shirt, href: '/admin/analisis?ver=publicaciones' },
+          { titulo: 'Iniciaron sesión', nota: 'cada persona cuenta una vez', valor: deActividad('ingresaron'), icono: Users, href: '/admin/actividad' },
+        ]}
+      />
+
+      <AccesosAdmin socio={socio} insignias={insigniasAdmin(p, porTransferir.length)} rutaPagos={rutaPagos(p.pagos)} />
+
+      <Promociones promos={promos} />
+
+      <Seccion id="ventas-semana" titulo="Ventas por semana" nota="Últimas 8 semanas" ver={{ texto: 'Ver más', href: '/admin/analisis?ver=ventas' }}>
+        {de8Semanas.length ? (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1.5fr_1fr]">
+            <VentasSemanales semanas={semanas} />
+            <MasVendidos ventas={de8Semanas} />
           </div>
-          <div>
-            {urls[i] ? (
-              <a href={urls[i]!} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl border border-carbon/10">
-                {c.comprobante_path?.endsWith('.pdf') ? (
-                  <span className="flex h-40 items-center justify-center gap-2 bg-fondo text-sm font-bold text-violeta">Ver PDF <ExternalLink className="h-4 w-4" /></span>
-                ) : (
-                  <img src={urls[i]!} alt="Comprobante" className="max-h-72 w-full object-contain" />
-                )}
-              </a>
-            ) : (
-              <p className="text-sm text-error">Sin comprobante</p>
-            )}
-          </div>
-        </article>
-      ))}
+        ) : (
+          <p className="tarjeta p-4 text-[13px] text-carbon-500">No hubo ventas en las últimas 8 semanas. Cuando apruebes un pago, la venta aparece acá.</p>
+        )}
+      </Seccion>
+
+      {recientes.length > 0 && (
+        <Seccion id="ultimas" titulo="Últimas ventas" ver={{ texto: 'Ver todas', href: '/admin/pedidos?ver=todos' }}>
+          <ul className="tarjeta divide-y divide-violeta-100 px-3.5">
+            {recientes.slice(0, 3).map((v) => (
+              <FilaPedido
+                key={v.id}
+                href={v.estado === 'entregado' ? '/admin/pedidos?ver=todos' : '/admin/pedidos'}
+                foto={v.pedido_items[0]?.foto}
+                titulo={`#${v.compras?.numero ?? ''} · ${v.pedido_items.map((i) => i.titulo).join(', ')}`}
+                dato={gs(v.subtotal_gs)}
+                estado={<Etiqueta tono={ESTADOS_PEDIDO[v.estado]?.tono}>{ESTADOS_PEDIDO[v.estado]?.nombre}</Etiqueta>}
+                nota={`${nombreEnvio(v.metodo_envio)}${v.ciudad_destino ? ` a ${v.ciudad_destino}` : ''}`}
+              />
+            ))}
+          </ul>
+        </Seccion>
+      )}
     </div>
   );
 }

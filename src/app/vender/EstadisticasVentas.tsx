@@ -1,17 +1,9 @@
 import Link from 'next/link';
 import { Camera, ChevronRight, Plus, RefreshCw, Share2, Tag, type LucideIcon } from 'lucide-react';
-import { gs } from '@/lib/format';
-import { urlFoto } from '@/lib/storage';
 import type { VentaPanel } from '@/lib/panelVendedor';
-import { VentasSemanales, type Semana } from '@/components/vendedor/VentasSemanales';
-
-const DIA = 86400000;
-const SEMANAS = 8;
-
-const diaMes = (t: number) => {
-  const [, mes, dia] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Asuncion' }).format(new Date(t)).split('-');
-  return `${Number(dia)}/${Number(mes)}`;
-};
+import { porSemanas } from '@/lib/semanas';
+import { MasVendidos } from '@/components/panel/MasVendidos';
+import { VentasSemanales } from '@/components/vendedor/VentasSemanales';
 
 /** Gráfico de las últimas 8 semanas y productos más vendidos; sin ventas, qué hacer para conseguir la primera. */
 export function EstadisticasVentas({
@@ -30,31 +22,7 @@ export function EstadisticasVentas({
   /** Dirección de la tienda pública, si el plan la muestra */
   tienda: string | null;
 }) {
-  const inicio = ahora - SEMANAS * 7 * DIA;
-  const recientes = ventas.filter((v) => new Date(v.creado_en).getTime() >= inicio);
-
-  const semanas: Semana[] = Array.from({ length: SEMANAS }, (_, i) => {
-    const desde = inicio + i * 7 * DIA;
-    const filas = recientes.filter((v) => {
-      const k = Math.min(SEMANAS - 1, Math.floor((new Date(v.creado_en).getTime() - inicio) / (7 * DIA)));
-      return k === i;
-    });
-    // Se nombran con el primer y el último día completo de esa semana
-    return { monto: filas.reduce((s, v) => s + v.subtotal_gs, 0), ventas: filas.length, desde: diaMes(desde + DIA), hasta: diaMes(desde + 7 * DIA) };
-  });
-
-  const porPrenda = new Map<string, { id: string; titulo: string; foto: string | null; unidades: number; monto: number }>();
-  for (const v of recientes) {
-    // precio_gs es el precio antes de los descuentos: lo cobrado se reparte según el peso de cada prenda en la venta
-    const publicado = v.pedido_items.reduce((s, x) => s + x.precio_gs, 0);
-    for (const item of v.pedido_items) {
-      const x = porPrenda.get(item.prenda_id) ?? { id: item.prenda_id, titulo: item.titulo, foto: item.foto, unidades: 0, monto: 0 };
-      x.unidades += 1;
-      x.monto += publicado ? Math.round((v.subtotal_gs * item.precio_gs) / publicado) : 0;
-      porPrenda.set(item.prenda_id, x);
-    }
-  }
-  const top = Array.from(porPrenda.values()).sort((a, b) => b.unidades - a.unidades || b.monto - a.monto).slice(0, 3);
+  const { recientes, semanas } = porSemanas(ventas, ahora, (v) => v.creado_en, (v) => v.subtotal_gs);
 
   const consejos: { icono: LucideIcon; texto: string; href: string }[] = [
     ...(publicadas === 0 ? [{ icono: Plus, texto: 'Publicá tu primera prenda: lleva pocos minutos', href: '/vender/publicar' }] : []),
@@ -78,23 +46,7 @@ export function EstadisticasVentas({
       {recientes.length ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.5fr_1fr]">
           <VentasSemanales semanas={semanas} />
-          <div className="tarjeta p-4">
-            <h3 className="mb-2 text-[14px] font-extrabold text-tinta">Productos más vendidos</h3>
-            <ol className="space-y-2.5">
-              {top.map((x, i) => (
-                <li key={x.id}>
-                  <Link href={`/prenda/${x.id}`} className="flex items-center gap-2.5">
-                    <span className="w-3 text-center text-[13px] font-extrabold text-carbon-500">{i + 1}</span>
-                    <img src={urlFoto(x.foto)} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-bold text-tinta">{x.titulo}</span>
-                      <span className="block text-[11.5px] text-carbon-500">{x.unidades} {x.unidades === 1 ? 'vendida' : 'vendidas'} · {gs(x.monto)}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <MasVendidos ventas={recientes} />
         </div>
       ) : (
         <div className="tarjeta p-4">
