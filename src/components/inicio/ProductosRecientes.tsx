@@ -22,7 +22,7 @@ const FILTROS = [
  * Los filtros cambian los productos al instante, sin recargar la página.
  * Antes había además una fila "Más recientes" que era la continuación de esta (mismo orden, mismas
  * prendas más viejas) y se veía igual: Ángel pidió no repetir, así que ahora es un solo carrusel de
- * dos hileras con las 40 últimas publicaciones.
+ * dos hileras (cada una se desliza por separado) con las 40 últimas publicaciones.
  * Los patrocinados (Pasamanos Ads) solo van intercalados en "Todo".
  */
 export function ProductosRecientes({ prendas, conAnuncios }: { prendas: Prenda[]; conAnuncios: Prenda[] }) {
