@@ -39,7 +39,7 @@ export default async function PedidoChatAdmin({ params }: { params: { id: string
       <Link href="/admin/mensajes?tab=pedidos" className="text-sm font-bold text-violeta">← Mensajes</Link>
       <div className="tarjeta p-3 text-sm">
         <p className="font-bold text-tinta">Compra #{compra.numero} · {nombreEnvio(p.metodo_envio)}</p>
-        <p className="text-carbon-500">Estado: {p.estado}. <Link href="/logistica" className="font-bold text-violeta underline">Ver en Logística</Link></p>
+        <p className="text-carbon-500">Estado: {p.estado}. <Link href={`/logistica?paso=curso#p-${params.id}`} className="font-bold text-violeta underline">Ver en Logística</Link></p>
       </div>
       <Infracciones infracciones={(infr ?? []) as Infraccion[]} partes={partes} />
       <ChatPedido pedidoId={p.id} yo="pasamanos" inicial={(msgs ?? []) as Mensaje[]} abierto={!!abierto} metodo={p.metodo_envio} titulo="Chat comprador ↔ vendedor" />

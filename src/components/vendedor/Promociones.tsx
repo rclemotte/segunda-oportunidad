@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Crown, Landmark, Layers, Megaphone, Rocket, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, Crown, CircleDashed, Landmark, Layers, Megaphone, Rocket, type LucideIcon } from 'lucide-react';
 
-const ICONOS: Record<string, LucideIcon> = { multiplica: Layers, club: Crown, bancos: Landmark, ads: Megaphone, emprende: Rocket };
+const ICONOS: Record<string, LucideIcon> = { multiplica: Layers, club: Crown, bancos: Landmark, ads: Megaphone, emprende: Rocket, historias: CircleDashed };
 const INICIALES = 2;
 
 export type Promo = { id: keyof typeof ICONOS; titulo: string; texto: string; href: string };

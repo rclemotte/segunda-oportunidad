@@ -94,7 +94,7 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
             </div>
             {ESTADOS_EN_CURSO.includes(p.estado) && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <a href="/logistica" className="btn-secundario h-10 px-4 text-sm">Abrir en Logística</a>
+                <a href={`/logistica?paso=curso#p-${p.id}`} className="btn-secundario h-10 px-4 text-sm">Abrir en Logística</a>
                 <BotonAccion accion={cancelarPedido} args={[p.id]} texto="Cancelar" clase="btn-peligro h-10 px-4 text-sm" confirmar="¿Cancelar este pedido? El reembolso al comprador se hace a mano." />
                 <BotonAccion
                   accion={cancelarSinStock}

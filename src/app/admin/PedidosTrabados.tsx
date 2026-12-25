@@ -27,7 +27,7 @@ export async function PedidosTrabados() {
         {lista.map((t) => (
           <li key={t.pedido_id}>
             <Link
-              href={t.estado === 'pago_en_revision' ? '/admin' : `/admin/pedidos?ver=todos`}
+              href={t.estado === 'pago_en_revision' ? '/admin/pagos' : `/admin/pedidos?ver=todos`}
               className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm hover:text-violeta"
             >
               <span>

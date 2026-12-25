@@ -67,8 +67,8 @@ export async function cobrosFrenados(supabase: SupabaseClient, userId: string): 
   return ((data ?? []) as { estado: string }[]).filter((v) => v.estado === 'suspendida' || v.estado === 'reclamo').length;
 }
 
-const pendiente = (n: number): Insignia | undefined => (n > 0 ? { tipo: 'pendiente', n } : undefined);
-const alerta = (si: boolean): Insignia | undefined => (si ? { tipo: 'alerta' } : undefined);
+export const pendiente = (n: number): Insignia | undefined => (n > 0 ? { tipo: 'pendiente', n } : undefined);
+export const alerta = (si: boolean): Insignia | undefined => (si ? { tipo: 'alerta' } : undefined);
 
 /** Cuenta las novedades reales de cada herramienta. Si una consulta falla (migración sin correr), esa insignia no sale. */
 export async function cargarInsignias(

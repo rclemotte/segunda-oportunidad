@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import {
   BadgePercent, BarChart3, Boxes, Calculator, CalendarDays, ChevronDown, CircleDashed, Crown, Handshake, Megaphone, Package, PackageOpen, Receipt, Rocket, Settings, Shirt,
   ShoppingBasket, ShoppingCart, Sparkles, Store, TrendingUp, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
-import type { Insignia, Insignias } from '@/lib/panelVendedor';
+import type { Insignias } from '@/lib/panelVendedor';
+import { IconoApp } from '@/components/panel/IconoApp';
 
 type Herramienta = { id: string; nombre: string; href: string; icono: LucideIcon };
 const HERRAMIENTAS: Herramienta[] = [
@@ -80,29 +80,10 @@ export function Herramientas({ insignias, negocio = false }: { insignias: Insign
       <ul id="herramientas" className="grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-6">
         {lista.map(({ id, nombre, href, icono: Icono }, i) => (
           <li key={id} className={todas || i < iniciales ? '' : i < INICIALES_ANCHO ? 'hidden md:block' : 'hidden'}>
-            <Link href={href} className="group flex flex-col items-center gap-1.5 text-center">
-              <span className="relative grid aspect-square w-[clamp(64px,19vw,76px)] place-items-center rounded-[22px] border border-violeta-200/70 bg-gradient-to-br from-violeta-50 to-lila-600/80 text-violeta shadow-tarjeta transition group-hover:border-violeta-300 group-active:scale-95">
-                <Icono className="h-[clamp(28px,8vw,32px)] w-[clamp(28px,8vw,32px)]" strokeWidth={1.9} aria-hidden />
-                <Marca insignia={insignias[id]} />
-              </span>
-              <span className="max-w-[104px] text-[12px] font-bold leading-tight text-tinta">{nombre}</span>
-            </Link>
+            <IconoApp nombre={nombre} href={href} icono={Icono} insignia={insignias[id]} />
           </li>
         ))}
       </ul>
     </section>
-  );
-}
-
-export function Marca({ insignia }: { insignia?: Insignia }) {
-  if (!insignia) return null;
-  const alerta = insignia.tipo === 'alerta';
-  return (
-    <span
-      className={`absolute -right-1.5 -top-1.5 grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-[12px] font-extrabold leading-none text-white ring-2 ring-fondo ${alerta ? 'bg-insignia-alerta' : 'bg-insignia'}`}
-    >
-      <span aria-hidden>{alerta ? '!' : insignia.n > 99 ? '99+' : insignia.n}</span>
-      <span className="sr-only">{alerta ? 'Requiere tu atención' : `${insignia.n} pendientes`}</span>
-    </span>
   );
 }

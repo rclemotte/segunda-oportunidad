@@ -69,7 +69,7 @@ export async function crearCompra(d: DatosCompra): Promise<{ ok: true; id: strin
       ['Entrega', `${d.direccion.ciudad}, ${d.direccion.departamento}`],
       'Validá la transferencia para que el pedido pase a Logística.',
     ],
-    boton: { texto: 'Ir a Pagos por validar', ruta: '/admin' },
+    boton: { texto: 'Ir a Pagos por validar', ruta: '/admin/pagos' },
   });
 
   revalidatePath('/');

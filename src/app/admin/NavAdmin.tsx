@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Banknote, ChevronDown, ChevronRight, Menu, Megaphone, Shirt, ShoppingBag, Sun, Truck, X, type LucideIcon } from 'lucide-react';
-import { MENU_ADMIN, ubicar, type Grupo, type Seccion } from './menu';
+import { Banknote, ChevronDown, ChevronRight, Home, Menu, Megaphone, Package, Receipt, Shirt, ShoppingBag, Sun, Truck, X, type LucideIcon } from 'lucide-react';
+import { gruposVisibles, ubicar, type Grupo, type Seccion } from './menu';
+import { BarraApp } from '@/components/BarraApp';
+import { pendiente } from '@/lib/panelVendedor';
 
 const ICONOS: Record<string, LucideIcon> = { hoy: Sun, ventas: ShoppingBag, envios: Truck, catalogo: Shirt, marketing: Megaphone, plata: Banknote };
 
@@ -14,13 +16,11 @@ function useUbicacion() {
   return { ruta, ubicacion: ubicar(ruta, new URLSearchParams(params?.toString() ?? '')) };
 }
 
-const visibles = (socio: boolean) =>
-  MENU_ADMIN.map((g) => ({ ...g, secciones: g.secciones.filter((s) => socio || !s.soloSocios) })).filter((g) => g.secciones.length);
-
 /** Lista de grupos desplegables (la misma en el lateral de escritorio y en el panel del celular) */
 function Grupos({ socio, alElegir }: { socio: boolean; alElegir?: () => void }) {
-  const { ubicacion } = useUbicacion();
-  const actual = ubicacion?.grupo.id ?? 'hoy';
+  const { ruta, ubicacion } = useUbicacion();
+  // En el inicio ningún grupo es el actual
+  const actual = ubicacion?.grupo.id ?? (ruta === '/admin' ? '' : 'hoy');
   const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set([actual]));
   useEffect(() => {
     setAbiertos((a) => (a.has(actual) ? a : new Set(a).add(actual)));
@@ -35,7 +35,20 @@ function Grupos({ socio, alElegir }: { socio: boolean; alElegir?: () => void }) 
 
   return (
     <ul className="space-y-1">
-      {visibles(socio).map((g: Grupo) => {
+      <li>
+        <Link
+          href="/admin"
+          onClick={alElegir}
+          aria-current={ruta === '/admin' ? 'page' : undefined}
+          className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-extrabold transition ${ruta === '/admin' ? 'text-violeta-700' : 'text-tinta hover:bg-violeta-50'}`}
+        >
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ruta === '/admin' ? 'bg-violeta text-white' : 'bg-lavanda text-violeta'}`}>
+            <Home className="h-4 w-4" strokeWidth={2.4} />
+          </span>
+          Inicio
+        </Link>
+      </li>
+      {gruposVisibles(socio).map((g: Grupo) => {
         const Icono = ICONOS[g.id] ?? Sun;
         const abierto = abiertos.has(g.id);
         const esActual = g.id === actual;
@@ -84,8 +97,8 @@ function Grupos({ socio, alElegir }: { socio: boolean; alElegir?: () => void }) 
   );
 }
 
-/** Menú del admin: lateral fijo en escritorio, botón "☰ Secciones" en el celular */
-export function NavAdmin({ socio = false }: { socio?: boolean }) {
+/** Menú del admin: lateral fijo en escritorio; en el celular, barra inferior y botón "☰ Secciones" (en el inicio están los íconos) */
+export function NavAdmin({ socio = false, pagos = 0 }: { socio?: boolean; pagos?: number }) {
   const { ruta, ubicacion } = useUbicacion();
   const [abierto, setAbierto] = useState(false);
   useEffect(() => setAbierto(false), [ruta]);
@@ -105,10 +118,10 @@ export function NavAdmin({ socio = false }: { socio?: boolean }) {
       </aside>
 
       <div className="md:hidden">
-        <button
+        {ruta !== '/admin' && <button
           type="button"
           onClick={() => setAbierto(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-violeta-200 bg-white px-4 py-3 text-left shadow-tarjeta"
+          className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-violeta-200 bg-white px-4 py-3 text-left shadow-tarjeta"
         >
           <Menu className="h-5 w-5 text-violeta" />
           <span className="font-extrabold text-violeta">Secciones</span>
@@ -119,7 +132,18 @@ export function NavAdmin({ socio = false }: { socio?: boolean }) {
               <span className="truncate text-tinta">{ubicacion.seccion.label}</span>
             </span>
           )}
-        </button>
+        </button>}
+
+        <BarraApp
+          titulo="Menú de administración"
+          items={[
+            { label: 'Inicio', icono: Home, href: '/admin', activo: ruta === '/admin' },
+            { label: 'Pedidos', icono: Package, href: '/admin/pedidos', activo: ruta.startsWith('/admin/pedidos') },
+            { label: 'Pagos', icono: Receipt, href: '/admin/pagos', central: true, activo: ruta === '/admin/pagos', insignia: pendiente(pagos) },
+            { label: 'Logística', icono: Truck, href: '/logistica' },
+            { label: 'Secciones', icono: Menu, onClick: () => setAbierto(true), activo: abierto },
+          ]}
+        />
 
         {abierto && (
           <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Secciones del admin">
@@ -156,7 +180,7 @@ export function SubPestanas() {
     <div className="mb-5 space-y-3">
       <div>
         <p className="text-[12px] font-bold uppercase tracking-wide text-violeta-400">{grupo.label}</p>
-        <h2 className="text-2xl font-extrabold text-tinta">{seccion.label}</h2>
+        <h1 className="text-2xl font-extrabold text-tinta">{seccion.label}</h1>
       </div>
       {seccion.subs && seccion.subs.length > 1 && (
         <nav
