@@ -49,6 +49,8 @@ export function FormAcceso({
   const [errores, setErrores] = useState<ErroresAcceso>({});
   const [verClave, setVerClave] = useState(false);
 
+  const campoPendiente = useRef<string | null>(null);
+
   function irAlCampo(nombre: string) {
     const el = form.current?.elements.namedItem(nombre);
     if (!(el instanceof HTMLElement)) return;
@@ -74,12 +76,21 @@ export function FormAcceso({
   useEffect(() => {
     if (!estado?.campo || !estado.error) return;
     const { campo, error } = estado;
-    flushSync(() => {
-      setPaso(1);
-      setErrores({ [campo]: error });
-    });
-    irAlCampo(campo);
+    campoPendiente.current = campo;
+    setPaso(1);
+    setErrores({ [campo]: error });
   }, [estado]);
+
+  // Al cambiar de paso la pantalla arranca desde arriba (o en el campo a corregir), no donde quedó el paso anterior
+  const pasoVisto = useRef(paso);
+  useEffect(() => {
+    const cambio = pasoVisto.current !== paso;
+    pasoVisto.current = paso;
+    if (campoPendiente.current && paso === 1) {
+      irAlCampo(campoPendiente.current);
+      campoPendiente.current = null;
+    } else if (cambio) window.scrollTo(0, 0);
+  }, [paso, errores]);
 
   function saltar() {
     flushSync(() => setPrefs(PREFERENCIAS_VACIAS));
