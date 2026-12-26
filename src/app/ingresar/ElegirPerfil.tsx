@@ -13,6 +13,8 @@ export type OpcionPlan = {
   beneficios: string[];
   /** Este plan trae la prueba gratis */
   prueba: boolean;
+  /** Mensualidad gratis por promoción hasta este día (31/03), o null */
+  gratisHasta: string | null;
 };
 
 export type Uso = 'comprar' | 'vender' | 'ambos';
@@ -78,8 +80,12 @@ export function ElegirPerfil({
                     )}
                   </span>
                   <span className="block text-xl font-extrabold text-carbon">
-                    {p.precio_gs ? gs(p.precio_gs) : 'Gratis'}
-                    {p.precio_gs > 0 && <span className="text-[12px] font-bold text-carbon-500"> / {diasSuscripcion} días</span>}
+                    {p.gratisHasta ? `Gratis hasta el ${p.gratisHasta}` : p.precio_gs ? gs(p.precio_gs) : 'Gratis'}
+                    {p.precio_gs > 0 && (
+                      <span className="text-[12px] font-bold text-carbon-500">
+                        {p.gratisHasta ? ` · después ${gs(p.precio_gs)}` : ''} / {diasSuscripcion} días
+                      </span>
+                    )}
                   </span>
                   <span className="block text-[13px] font-bold text-violeta">{p.comision_pct}% de comisión por venta</span>
                   {p.descripcion && <span className="block text-[12px] text-carbon-500">{p.descripcion}</span>}
@@ -100,7 +106,12 @@ export function ElegirPerfil({
 
       {elegido && (
         <p className="rounded-2xl bg-lavanda px-4 py-3 text-[13px] text-violeta">
-          {elegido.precio_gs > 0 ? (
+          {elegido.gratisHasta ? (
+            <>
+              Después de crear la cuenta completás tus datos de vendedor (cédula, WhatsApp y cuenta de cobro) y activás el plan <b>{elegido.nombre}</b>{' '}
+              gratis hasta el {elegido.gratisHasta}, sin transferencia.
+            </>
+          ) : elegido.precio_gs > 0 ? (
             <>
               Después de crear la cuenta completás tus datos de vendedor (cédula, WhatsApp y cuenta de cobro) y activás el plan <b>{elegido.nombre}</b> con una
               transferencia

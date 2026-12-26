@@ -177,7 +177,7 @@ export function FormSuscripcion({
 
       {gratis ? (
         <>
-          <section className="tarjeta space-y-3 p-5">
+          <section id="activar" className="tarjeta scroll-mt-24 space-y-3 p-5">
             <h2 className="flex items-center gap-2 font-extrabold text-tinta">
               <Gift className="h-5 w-5" /> {planes[plan].nombre} gratis hasta el {diaMesPromo(planes[plan].gratis_hasta)}
             </h2>

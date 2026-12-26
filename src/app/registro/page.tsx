@@ -2,7 +2,7 @@ import { FormAcceso } from '../ingresar/FormAcceso';
 import type { OpcionesPerfil } from '../ingresar/ElegirPerfil';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { cargarPlanes } from '@/lib/planes';
-import { CODIGOS_PLAN, beneficiosPlan } from '@/lib/catalogo';
+import { CODIGOS_PLAN, beneficiosPlan, diaMesPromo } from '@/lib/catalogo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Crear cuenta' };
@@ -27,6 +27,7 @@ export default async function Registro({ searchParams }: { searchParams: { next?
         descripcion: p.descripcion,
         beneficios: beneficiosPlan(p),
         prueba: p.prueba,
+        gratisHasta: p.gratis_vigente ? diaMesPromo(p.gratis_hasta) : null,
       })),
     diasSuscripcion: a.dias_suscripcion ?? 30,
     diasPrueba: a.dias_prueba ?? 15,

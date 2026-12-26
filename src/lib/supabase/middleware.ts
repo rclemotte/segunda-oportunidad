@@ -34,7 +34,7 @@ export async function actualizarSesion(request: NextRequest) {
   if (privada && !user) {
     const url = request.nextUrl.clone();
     url.pathname = '/ingresar';
-    url.search = `?next=${encodeURIComponent(ruta)}`;
+    url.search = `?next=${encodeURIComponent(ruta + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
 

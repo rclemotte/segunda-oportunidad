@@ -9,6 +9,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { ErrorCampo } from '@/components/ui/ErrorCampo';
 import { Logo } from '@/components/Logo';
 import { ingresar, registrarse } from './actions';
+import { ReenviarEmail } from './ReenviarEmail';
 import { ElegirPerfil, type OpcionesPerfil, type Uso } from './ElegirPerfil';
 import { CamposUbicacion, ElegirPreferencias } from '@/components/ElegirPreferencias';
 import { limitesFecha } from '@/lib/edad';
@@ -16,8 +17,8 @@ import { validarAcceso, type ErroresAcceso } from '@/lib/validarAcceso';
 import { GENEROS } from '@/lib/genero';
 import { PREFERENCIAS_VACIAS, type Preferencias } from '@/lib/catalogo';
 
-/** `campo`: el dato del paso 1 que hay que corregir. `cuentaExiste`: ofrece ingresar o recuperar la contraseña. */
-type Estado = { error?: string; ok?: string; campo?: string; cuentaExiste?: boolean } | undefined;
+/** `campo`: el dato del paso 1 que hay que corregir. `cuentaExiste`: ofrece ingresar o recuperar la contraseña. `sinConfirmar`: email al que se le puede reenviar el link. */
+type Estado = { error?: string; ok?: string; campo?: string; cuentaExiste?: boolean; sinConfirmar?: string } | undefined;
 
 export function FormAcceso({
   modo,
@@ -133,7 +134,15 @@ export function FormAcceso({
           <p className="-mt-3 mb-4 text-[12px] font-bold uppercase tracking-wide text-carbon-300">Paso {paso} de 3</p>
         )}
         {estado?.ok ? (
-          <Aviso tipo="ok">{estado.ok}</Aviso>
+          <div className="space-y-3">
+            <Aviso tipo="ok">{estado.ok}</Aviso>
+            {estado.sinConfirmar && (
+              <>
+                <p className="text-[13px] text-carbon-500">¿No te llegó? Fijate en spam o pedí otro.</p>
+                <ReenviarEmail email={estado.sinConfirmar} />
+              </>
+            )}
+          </div>
         ) : (
           <form
             ref={form}
@@ -158,7 +167,7 @@ export function FormAcceso({
             {/* Paso 1: se oculta (sin desmontar) para que los datos viajen con el formulario */}
             <div className={`space-y-3 ${conPasos && paso !== 1 ? 'hidden' : ''}`}>
             {linkVencido && !estado?.error && (
-              <Aviso tipo="alerta">El link ya no es válido o venció. Ingresá o pedí uno nuevo.</Aviso>
+              <Aviso tipo="alerta">Ese link venció o ya se usó. Ingresá con tu email y contraseña: si falta activar tu cuenta, ahí mismo te mandamos otro.</Aviso>
             )}
             {modo === 'registro' && (
               <label className="block">
@@ -280,6 +289,7 @@ export function FormAcceso({
               </div>
             )}
             {estado?.error && !estado.campo && <Aviso tipo="error">{estado.error}</Aviso>}
+            {estado?.error && estado.sinConfirmar && <ReenviarEmail key={estado.sinConfirmar} email={estado.sinConfirmar} />}
             {conPasos && paso < 3 ? (
               <button type="button" onClick={siguiente} className="btn-primario w-full">
                 Siguiente
