@@ -35,6 +35,13 @@
   .campo {
     @apply h-12 w-full rounded-xl border border-violeta-200 bg-white px-4 text-[15px] outline-none transition placeholder:text-carbon-300 hover:border-violeta-300 focus:border-violeta focus:ring-4 focus:ring-violeta/10;
   }
+  /* En iOS los campos de fecha traen un ancho mínimo propio que los hace salir de la tarjeta */
+  input[type='date'].campo {
+    @apply block min-w-0 max-w-full appearance-none text-left;
+  }
+  input[type='date'].campo::-webkit-date-and-time-value {
+    text-align: left;
+  }
   .etiqueta-campo {
     @apply mb-1.5 block text-[13px] font-semibold text-carbon-500;
   }

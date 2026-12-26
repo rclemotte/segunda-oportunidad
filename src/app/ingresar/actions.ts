@@ -7,7 +7,8 @@ import { limpiarCedula } from '@/lib/cedula';
 import { errorIngreso, errorRegistro } from '@/lib/erroresAcceso';
 import { headers } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
-import { registrarAceptacion } from '@/lib/contrato';
+import { hashContrato, registrarAceptacion } from '@/lib/contrato';
+import { CONTRATO_VERSION } from '@/legal/contrato';
 import { CODIGOS_PLAN, DEPARTAMENTOS, limpiarPreferencias } from '@/lib/catalogo';
 
 function destinoSeguro(next: FormDataEntryValue | null) {
@@ -81,6 +82,8 @@ export async function registrarse(_: unknown, fd: FormData) {
         // Pasamanos Club y avisos por WhatsApp (0036): el perfil los toma de acá
         club: fd.get('club') === 'on',
         acepta_whatsapp: fd.get('acepta_whatsapp') === 'on',
+        // Aceptó este contrato al registrarse: si falta activar el email, se registra cuando toca el link
+        contrato_registro: { version: CONTRATO_VERSION, hash: hashContrato(), en: new Date().toISOString() },
         // El link del email no trae a dónde volver: queda en la cuenta
         ...(volver !== '/' ? { volver: volver.slice(0, 300) } : {}),
         ...(plan ? { plan_elegido: plan, uso: fd.get('uso') === 'ambos' ? 'ambos' : 'vender' } : { uso: 'comprar' }),
@@ -98,7 +101,7 @@ export async function registrarse(_: unknown, fd: FormData) {
     return errorRegistro({ message: 'already registered', status: 422, code: 'user_already_exists' });
   }
   if (!data.session) {
-    // Sin sesión todavía (falta confirmar el email): la aceptación se registra la primera vez que opere
+    // Sin sesión todavía (falta confirmar el email): la aceptación se registra al tocar el link (auth/callback)
     return {
       sinConfirmar: email,
       ok: plan
