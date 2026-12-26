@@ -81,7 +81,8 @@ export function MapaPin({
     const actual = pin.current.getLatLng();
     if (Math.abs(actual.lat - lat) > 1e-6 || Math.abs(actual.lng - lng) > 1e-6) {
       pin.current.setLatLng({ lat, lng }).setOpacity(1);
-      mapa.current.setView({ lat, lng }, Math.max(mapa.current.getZoom(), 15));
+      // Sin animación: si la persona pasa de paso mientras el mapa se mueve, Leaflet falla al terminarla
+      mapa.current.setView({ lat, lng }, Math.max(mapa.current.getZoom(), 15), { animate: false });
     }
   }, [lat, lng]);
 

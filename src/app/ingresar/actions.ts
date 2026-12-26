@@ -17,13 +17,14 @@ function destinoSeguro(next: FormDataEntryValue | null) {
 
 export async function ingresar(_: unknown, fd: FormData) {
   const supabase = crearClienteServidor();
+  const email = String(fd.get('email') ?? '').trim();
   const { error } = await supabase.auth.signInWithPassword({
-    email: String(fd.get('email') ?? '').trim(),
+    email,
     password: String(fd.get('password') ?? ''),
   });
   if (error) {
     if (error.code !== 'invalid_credentials') console.error('ingresar', error.status, error.code, error.message);
-    return { error: errorIngreso(error) };
+    return { error: errorIngreso(error), sinConfirmar: error.code === 'email_not_confirmed' ? email : undefined };
   }
   redirect(destinoSeguro(fd.get('next')));
 }
@@ -59,8 +60,11 @@ export async function registrarse(_: unknown, fd: FormData) {
   const plan = (CODIGOS_PLAN as readonly string[]).includes(perfil) ? perfil : null;
 
   const origen = process.env.NEXT_PUBLIC_SITE_URL || headers().get('origin') || '';
-  // Vendedor: después de crear la cuenta va a completar sus datos de vendedor con el plan elegido
-  const next = plan ? `/vender?plan=${plan}` : destinoSeguro(fd.get('next'));
+  // Vendedor: después de crear la cuenta va a completar sus datos de vendedor con el plan elegido.
+  // Si eligió las dos cosas y estaba por pagar, primero termina la compra (vender le queda en Mi perfil).
+  const volver = destinoSeguro(fd.get('next'));
+  const comprando = fd.get('uso') === 'ambos' && volver.startsWith('/checkout');
+  const next = plan && !comprando ? `/vender?plan=${plan}` : volver;
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -77,6 +81,8 @@ export async function registrarse(_: unknown, fd: FormData) {
         // Pasamanos Club y avisos por WhatsApp (0036): el perfil los toma de acá
         club: fd.get('club') === 'on',
         acepta_whatsapp: fd.get('acepta_whatsapp') === 'on',
+        // El link del email no trae a dónde volver: queda en la cuenta
+        ...(volver !== '/' ? { volver: volver.slice(0, 300) } : {}),
         ...(plan ? { plan_elegido: plan, uso: fd.get('uso') === 'ambos' ? 'ambos' : 'vender' } : { uso: 'comprar' }),
       },
       emailRedirectTo: `${origen}/auth/callback?next=${encodeURIComponent(next)}`,
@@ -94,6 +100,7 @@ export async function registrarse(_: unknown, fd: FormData) {
   if (!data.session) {
     // Sin sesión todavía (falta confirmar el email): la aceptación se registra la primera vez que opere
     return {
+      sinConfirmar: email,
       ok: plan
         ? `Te mandamos un email a ${email}. Tocá el link para activar tu cuenta y seguimos con tus datos de vendedor.`
         : `Te mandamos un email a ${email}. Tocá el link para activar tu cuenta.`,
@@ -103,6 +110,14 @@ export async function registrarse(_: unknown, fd: FormData) {
   const r = await registrarAceptacion(supabase);
   if (r.error) console.error('aceptar_contrato al registrarse', r.error);
   redirect(next);
+}
+
+/** Vuelve a mandar el email para activar la cuenta. No dice si el email tiene cuenta o no. */
+export async function reenviarConfirmacion(email: string): Promise<{ error?: string }> {
+  const { error } = await crearClienteServidor().auth.resend({ type: 'signup', email: email.trim() });
+  if (!error) return {};
+  console.error('reenviarConfirmacion', error.status, error.code, error.message);
+  return { error: error.status === 429 ? 'Recién te mandamos uno. Esperá un minuto y volvé a probar.' : 'No pudimos mandar el email. Volvé a probar en un momento.' };
 }
 
 export async function salir() {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Camera, CheckCircle2, Landmark, Loader2, LocateFixed, Lock, User } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
@@ -11,6 +11,8 @@ import { guardarVendedor, type DatosVendedor } from './actions';
 import { MapaPin } from '@/components/envios/Mapa';
 import { coordsDeLink, linkMapa } from '@/lib/envios';
 import { limitesFecha, limpiarFechaNacimiento } from '@/lib/edad';
+import { limpiarCedula } from '@/lib/cedula';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '@/lib/borradorVendedor';
 
 type Inicial = Partial<Omit<DatosVendedor, 'ciFrentePath' | 'ciDorsoPath'>> & { tieneCi?: boolean };
 
@@ -59,6 +61,32 @@ export function FormVendedor({
   const [guardando, setGuardando] = useState(false);
   const [ubicando, setUbicando] = useState(false);
 
+  // Alta: lo que ya escribió queda en su celular por si cierra la página y vuelve (sin cédula ni cuenta de cobro)
+  const recuperado = useRef(false);
+  useEffect(() => {
+    if (edicion) return;
+    const b = leerBorrador(usuarioId);
+    if (b) setD((x) => ({ ...x, ...b }));
+    recuperado.current = true;
+  }, [edicion, usuarioId]);
+  useEffect(() => {
+    if (!edicion && recuperado.current) guardarBorrador(usuarioId, d);
+  }, [d, edicion, usuarioId]);
+
+  // Cada paso arranca desde arriba, no donde quedó el botón del anterior
+  const pasoVisto = useRef(paso);
+  useEffect(() => {
+    if (pasoVisto.current !== paso) window.scrollTo(0, 0);
+    pasoVisto.current = paso;
+  }, [paso]);
+
+  function irA(p: number) {
+    setError('');
+    // La cuenta suele ser de la misma persona: se propone y se puede cambiar
+    if (p === 3) setD((x) => ({ ...x, titular: x.titular || x.nombreCompleto, ciTitular: x.ciTitular || x.ciNumero }));
+    setPaso(p);
+  }
+
   function usarMiUbicacion() {
     if (!navigator.geolocation) return setError('Tu navegador no comparte la ubicación: pegá un link de Google Maps.');
     setUbicando(true);
@@ -80,6 +108,8 @@ export function FormVendedor({
   function validar(p: number) {
     if (p === 1) {
       if (!d.nombreCompleto.trim() || !d.ciNumero.trim() || !d.whatsapp.trim()) return 'Completá nombre, cédula y WhatsApp.';
+      if (!edicion && !limpiarCedula(d.ciNumero)) return 'Escribí tu número de cédula solo con números, por ejemplo 4567890.';
+      if (!edicion && d.whatsapp.replace(/\D/g, '').length < 9) return 'Escribí un celular válido, por ejemplo 0981 123 456.';
       if (!d.fechaNacimiento) return 'Completá tu fecha de nacimiento (como figura en la cédula).';
       if (limpiarFechaNacimiento(d.fechaNacimiento) === 'invalida') return 'Revisá tu fecha de nacimiento: tiene que ser como figura en la cédula.';
       if (!d.alias.trim() || !d.ciudad.trim() || !d.departamento) return 'Elegí un nombre de tienda, tu departamento y tu ciudad.';
@@ -114,6 +144,7 @@ export function FormVendedor({
       const [ciFrentePath, ciDorsoPath] = await Promise.all([subir(frente, 'frente'), subir(dorso, 'dorso')]);
       const r = await guardarVendedor({ ...d, ciFrentePath, ciDorsoPath });
       if (r.error) throw new Error(r.error);
+      borrarBorrador(usuarioId);
       router.push(
         edicion ? '/vender?guardado=1' : planElegido ? `/vender/suscripcion?plan=${planElegido}&nuevo=1` : '/vender/publicar?bienvenida=1',
       );
@@ -250,15 +281,15 @@ export function FormVendedor({
 
       <div className="mt-5 flex gap-3">
         {paso > 1 && (
-          <button className="btn-secundario" onClick={() => setPaso(paso - 1)} disabled={guardando}>Atrás</button>
+          <button className="btn-secundario" onClick={() => irA(paso - 1)} disabled={guardando}>Atrás</button>
         )}
         {paso < 3 ? (
           <button
             className="btn-primario flex-1"
             onClick={() => {
               const e = validar(paso);
-              setError(e);
-              if (!e) setPaso(paso + 1);
+              if (e) setError(e);
+              else irA(paso + 1);
             }}
           >
             Siguiente
@@ -298,7 +329,7 @@ function FotoCi({ titulo, archivo, onChange }: { titulo: string; archivo: File |
           <span className="text-sm font-bold text-violeta">{titulo}</span>
         </>
       )}
-      <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      <input type="file" accept="image/*" className="hidden" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
     </label>
   );
 }

@@ -89,6 +89,7 @@ export function FormCheckout({
   const [errUbicacion, setErrUbicacion] = useState('');
   const [archivo, setArchivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [revisando, setRevisando] = useState(false);
   const [error, setError] = useState('');
 
   const idsVendedores = useMemo(() => Array.from(new Set(carrito.map((i) => i.vendedor_id))), [carrito]);
@@ -232,6 +233,24 @@ export function FormCheckout({
       if (!enSucursal && !ubicacion.trim()) return 'Marcá tu ubicación en el mapa';
     }
     return '';
+  }
+
+  // Antes de mostrar los datos para transferir: que nadie pague por una prenda que ya se vendió o que es suya
+  async function irAPagar() {
+    const e = validarPaso1();
+    setError(e);
+    if (e) return;
+    setRevisando(true);
+    const { data, error: errConsulta } = await crearClienteNavegador().from('catalogo').select('id, estado, vendedor_id').in('id', carrito.map((i) => i.id));
+    setRevisando(false);
+    if (errConsulta) return setError('No pudimos revisar tu carrito. Volvé a probar en un momento.');
+    const propias = carrito.filter((i) => i.vendedor_id === usuarioId);
+    if (propias.length) return setError(`No podés comprar tu propia prenda: ${propias.map((i) => i.titulo).join(', ')}. Sacala del carrito para seguir.`);
+    const vivas = new Set((data ?? []).filter((p) => p.estado === 'activa').map((p) => p.id));
+    const faltan = carrito.filter((i) => !vivas.has(i.id));
+    if (faltan.length) return setError(`Ya no está disponible: ${faltan.map((i) => i.titulo).join(', ')}. Sacala del carrito para seguir.`);
+    setPaso(2);
+    window.scrollTo({ top: 0 });
   }
 
   function usarMiUbicacion() {
@@ -618,15 +637,10 @@ export function FormCheckout({
           {error && <Aviso tipo="error">{error}</Aviso>}
           <button
             className="btn-primario w-full"
-            onClick={() => {
-              const e = validarPaso1();
-              setError(e);
-              if (!e) {
-                setPaso(2);
-                window.scrollTo({ top: 0 });
-              }
-            }}
+            onClick={irAPagar}
+            disabled={revisando}
           >
+            {revisando && <Loader2 className="h-5 w-5 animate-spin" />}
             Elegir forma de pago
           </button>
         </div>
