@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { requerirSesion } from '@/lib/sesion';
 import { requerirContrato } from '@/lib/contrato';
 import { fecha, gs } from '@/lib/format';
-import { CODIGOS_PLAN, PLANES_PAGOS, nombrePlan, type PlanPago } from '@/lib/catalogo';
+import { CODIGOS_PLAN, PLANES_PAGOS, diaMesPromo, nombrePlan, type PlanPago } from '@/lib/catalogo';
 import { planDelVendedor } from '@/lib/planes';
 import { Aviso } from '@/components/ui/Aviso';
 import { Titulo } from '@/components/ui/Titulo';
@@ -77,9 +77,19 @@ export default async function Suscripcion({ searchParams }: { searchParams: { en
         )}
         {searchParams.nuevo && pedido && plan === 'ninguno' && (
           <Aviso tipo="ok">
-            ¡Listo, ya sos vendedor! Ahora activá el plan <b>{planes[pedido].nombre}</b>
-            {puedeProbar && planPrueba?.codigo === pedido ? ' empezando la prueba gratis, o' : ''} mandando la transferencia de abajo. Mientras tanto
-            ya podés publicar con el plan {planes.ninguno.nombre}:{' '}
+            ¡Listo, ya sos vendedor!{' '}
+            {planes[pedido].gratis_vigente ? (
+              <>
+                El plan <b>{planes[pedido].nombre}</b> es gratis hasta el {diaMesPromo(planes[pedido].gratis_hasta)}, sin transferencia:{' '}
+                <a href="#activar" className="font-bold underline">activalo acá</a>.
+              </>
+            ) : (
+              <>
+                Ahora activá el plan <b>{planes[pedido].nombre}</b>
+                {puedeProbar && planPrueba?.codigo === pedido ? ' empezando la prueba gratis, o' : ''} mandando la transferencia de abajo.
+              </>
+            )}{' '}
+            Mientras tanto ya podés publicar con el plan {planes.ninguno.nombre}:{' '}
             <Link href="/vender/publicar?bienvenida=1" className="font-bold underline">publicar mi primera prenda</Link>.
           </Aviso>
         )}
