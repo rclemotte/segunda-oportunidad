@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { limpiarFechaNacimiento } from '@/lib/edad';
 import { limpiarGenero } from '@/lib/genero';
 import { limpiarCedula } from '@/lib/cedula';
+import { errorIngreso, errorRegistro } from '@/lib/erroresAcceso';
 import { headers } from 'next/headers';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { registrarAceptacion } from '@/lib/contrato';
@@ -21,11 +22,8 @@ export async function ingresar(_: unknown, fd: FormData) {
     password: String(fd.get('password') ?? ''),
   });
   if (error) {
-    return {
-      error: error.message.includes('Email not confirmed')
-        ? 'Todavía no confirmaste tu email. Revisá tu bandeja de entrada.'
-        : 'Email o contraseña incorrectos.',
-    };
+    if (error.code !== 'invalid_credentials') console.error('ingresar', error.status, error.code, error.message);
+    return { error: errorIngreso(error) };
   }
   redirect(destinoSeguro(fd.get('next')));
 }
@@ -85,7 +83,13 @@ export async function registrarse(_: unknown, fd: FormData) {
     },
   });
   if (error) {
-    return { error: error.message.includes('registered') ? 'Ya hay una cuenta con ese email. Ingresá.' : error.message };
+    console.error('registrarse', error.status, error.code, error.message);
+    return errorRegistro(error);
+  }
+  // Con la confirmación por email activada, Supabase no da error si el email ya tiene cuenta: responde sin
+  // identidades y no manda nada. Sin este aviso la persona se queda esperando un email que no llega.
+  if (!data.session && data.user && !data.user.identities?.length) {
+    return errorRegistro({ message: 'already registered', status: 422, code: 'user_already_exists' });
   }
   if (!data.session) {
     // Sin sesión todavía (falta confirmar el email): la aceptación se registra la primera vez que opere

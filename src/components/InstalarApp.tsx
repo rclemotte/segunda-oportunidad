@@ -12,8 +12,8 @@ export type Plataforma = 'ios' | 'android' | 'otro';
 
 const CLAVE = 'pm-instalar-oculto-hasta';
 const DIAS_AHORA_NO = 7;
-// Rutas de trabajo donde el aviso molesta
-const RUTAS_SIN_AVISO = ['/admin', '/logistica', '/transportadora', '/vender/caja', '/checkout', '/auth'];
+// Rutas de trabajo donde el aviso molesta, y registro e ingreso: tapaba el formulario mientras lo completaban
+const RUTAS_SIN_AVISO = ['/admin', '/logistica', '/transportadora', '/vender/caja', '/checkout', '/auth', '/registro', '/ingresar', '/recuperar-contrasena'];
 
 let eventoGuardado: EventoInstalar | null = null;
 

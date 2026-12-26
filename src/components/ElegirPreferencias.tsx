@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Check } from 'lucide-react';
+import { ErrorCampo } from '@/components/ui/ErrorCampo';
 import { DEPARTAMENTOS, GENEROS_PERFIL, INTERESES, SISTEMAS_CALZADO, TALLES_ROPA_PERFIL, type Preferencias } from '@/lib/catalogo';
 
 function alternar(lista: string[], v: string) {
@@ -33,12 +34,12 @@ function Chips({ opciones, elegidos, onCambio }: { opciones: { valor: string; no
 }
 
 /** Departamento y ciudad (obligatorios en el registro). Los inputs llevan name para viajar con el formulario. */
-export function CamposUbicacion({ departamento, ciudad }: { departamento?: string; ciudad?: string }) {
+export function CamposUbicacion({ departamento, ciudad, errores }: { departamento?: string; ciudad?: string; errores?: Record<string, string> }) {
   return (
     <div className="grid grid-cols-2 gap-3">
       <label className="block">
         <span className="etiqueta-campo">Departamento</span>
-        <select name="departamento" className="campo" defaultValue={departamento ?? ''} required>
+        <select name="departamento" className="campo" defaultValue={departamento ?? ''} required aria-invalid={!!errores?.departamento}>
           <option value="" disabled>
             Elegí
           </option>
@@ -46,10 +47,12 @@ export function CamposUbicacion({ departamento, ciudad }: { departamento?: strin
             <option key={d}>{d}</option>
           ))}
         </select>
+        <ErrorCampo texto={errores?.departamento} />
       </label>
       <label className="block">
         <span className="etiqueta-campo">Ciudad</span>
-        <input name="ciudad" className="campo" defaultValue={ciudad ?? ''} placeholder="Ej. San Lorenzo" autoComplete="address-level2" maxLength={60} required />
+        <input name="ciudad" className="campo" defaultValue={ciudad ?? ''} placeholder="Ej. San Lorenzo" autoComplete="address-level2" maxLength={60} required aria-invalid={!!errores?.ciudad} />
+        <ErrorCampo texto={errores?.ciudad} />
       </label>
     </div>
   );

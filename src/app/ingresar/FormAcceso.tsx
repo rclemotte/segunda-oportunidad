@@ -1,20 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useFormState, useFormStatus } from 'react-dom';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Aviso } from '@/components/ui/Aviso';
+import { ErrorCampo } from '@/components/ui/ErrorCampo';
 import { Logo } from '@/components/Logo';
 import { ingresar, registrarse } from './actions';
 import { ElegirPerfil, type OpcionesPerfil, type Uso } from './ElegirPerfil';
 import { CamposUbicacion, ElegirPreferencias } from '@/components/ElegirPreferencias';
 import { limitesFecha } from '@/lib/edad';
+import { validarAcceso, type ErroresAcceso } from '@/lib/validarAcceso';
 import { GENEROS } from '@/lib/genero';
 import { PREFERENCIAS_VACIAS, type Preferencias } from '@/lib/catalogo';
 
-type Estado = { error?: string; ok?: string } | undefined;
+/** `campo`: el dato del paso 1 que hay que corregir. `cuentaExiste`: ofrece ingresar o recuperar la contraseña. */
+type Estado = { error?: string; ok?: string; campo?: string; cuentaExiste?: boolean } | undefined;
 
 export function FormAcceso({
   modo,
@@ -41,10 +44,42 @@ export function FormAcceso({
   const [plan, setPlan] = useState(opciones?.planes[0]?.codigo ?? 'ninguno');
   const perfil = uso === 'comprar' ? 'comprador' : plan;
 
+  // Los avisos se muestran en la página y no con el globo del navegador: el globo quedaba tapado por el
+  // encabezado y puede no verse en el navegador interno de otras apps (Facebook, Instagram).
+  const [errores, setErrores] = useState<ErroresAcceso>({});
+  const [verClave, setVerClave] = useState(false);
+
+  function irAlCampo(nombre: string) {
+    const el = form.current?.elements.namedItem(nombre);
+    if (!(el instanceof HTMLElement)) return;
+    el.scrollIntoView({ block: 'center' });
+    el.focus({ preventScroll: true });
+  }
+
+  function datosCompletos() {
+    if (!form.current) return false;
+    const e = validarAcceso(new FormData(form.current), modo);
+    flushSync(() => setErrores(e));
+    const primero = Array.from(form.current.elements).find((x) => 'name' in x && e[(x as HTMLInputElement).name]);
+    if (primero) irAlCampo((primero as HTMLInputElement).name);
+    return !primero;
+  }
+
   function siguiente() {
-    if (paso === 1 && form.current?.reportValidity()) setPaso(2);
+    if (paso === 1 && datosCompletos()) setPaso(2);
     else if (paso === 2) setPaso(3);
   }
+
+  // Si la cuenta no se pudo crear por un dato del paso 1, se vuelve a ese paso y se marca el campo
+  useEffect(() => {
+    if (!estado?.campo || !estado.error) return;
+    const { campo, error } = estado;
+    flushSync(() => {
+      setPaso(1);
+      setErrores({ [campo]: error });
+    });
+    irAlCampo(campo);
+  }, [estado]);
 
   function saltar() {
     flushSync(() => setPrefs(PREFERENCIAS_VACIAS));
@@ -92,13 +127,18 @@ export function FormAcceso({
           <form
             ref={form}
             action={enviar}
+            noValidate
             className="space-y-3"
+            onInput={(e) => {
+              const { name } = e.target as HTMLInputElement;
+              if (errores[name]) setErrores(({ [name]: _, ...resto }) => resto);
+            }}
             onSubmit={(e) => {
               // Enter en los pasos 1 y 2 = Siguiente, no crear la cuenta todavía
               if (conPasos && paso < 3) {
                 e.preventDefault();
                 siguiente();
-              }
+              } else if (!conPasos && !datosCompletos()) e.preventDefault();
             }}
           >
             <input type="hidden" name="next" value={next} />
@@ -112,30 +152,41 @@ export function FormAcceso({
             {modo === 'registro' && (
               <label className="block">
                 <span className="etiqueta-campo">Nombre y apellido</span>
-                <input name="nombre" className="campo" autoComplete="name" required />
+                <input name="nombre" className="campo" autoComplete="name" required aria-invalid={!!errores.nombre} />
+                <ErrorCampo texto={errores.nombre} />
               </label>
             )}
             {modo === 'registro' && (
               <div className="space-y-2">
                 <label className="block">
                   <span className="etiqueta-campo">Número de cédula</span>
-                  <input name="ci_numero" className="campo" inputMode="numeric" required pattern="[0-9.\s]{5,12}" title="Solo números, por ejemplo 4567890" placeholder="Ej. 4567890" />
+                  <input name="ci_numero" className="campo" inputMode="numeric" required placeholder="Ej. 4567890" aria-invalid={!!errores.ci_numero} />
+                  <ErrorCampo texto={errores.ci_numero} />
                 </label>
                 <label className="flex items-start gap-2.5 text-[13px]">
                   <input type="checkbox" name="ci_confirmo" required className="mt-0.5 h-4 w-4 shrink-0 accent-violeta" />
                   <span>Confirmo que este es mi número de cédula. Queda guardado en mi cuenta y no lo ve nadie más.</span>
                 </label>
+                <ErrorCampo texto={errores.ci_confirmo} />
               </div>
             )}
             <label className="block">
               <span className="etiqueta-campo">Email</span>
-              <input name="email" type="email" className="campo" autoComplete="email" required />
+              <input name="email" type="email" className="campo" autoComplete="email" required aria-invalid={!!errores.email} />
+              <ErrorCampo texto={errores.email} />
             </label>
-            {conPasos && <CamposUbicacion />}
+            {estado?.cuentaExiste && errores.email && (
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-bold text-violeta">
+                <Link href={`/ingresar?next=${encodeURIComponent(next)}`} className="underline">Ingresar con ese email</Link>
+                <Link href="/recuperar-contrasena" className="underline">Olvidé mi contraseña</Link>
+              </p>
+            )}
+            {conPasos && <CamposUbicacion errores={errores} />}
             {conPasos && (
               <label className="block">
                 <span className="etiqueta-campo">Fecha de nacimiento (opcional)</span>
-                <input name="fecha_nacimiento" type="date" className="campo" autoComplete="bday" min={limitesFecha().min} max={limitesFecha().max} />
+                <input name="fecha_nacimiento" type="date" className="campo" autoComplete="bday" min={limitesFecha().min} max={limitesFecha().max} aria-invalid={!!errores.fecha_nacimiento} />
+                <ErrorCampo texto={errores.fecha_nacimiento} />
                 <span className="mt-1 block text-[12px] text-carbon-500">Nos ayuda a mostrarte lo que más te sirve. No la ve nadie más.</span>
               </label>
             )}
@@ -150,17 +201,32 @@ export function FormAcceso({
                 </select>
               </label>
             )}
-            <label className="block">
-              <span className="etiqueta-campo">Contraseña</span>
+            <div>
+              <label htmlFor="clave" className="etiqueta-campo">Contraseña{modo === 'registro' && ' (8 caracteres o más)'}</label>
+              <div className="relative">
               <input
+                id="clave"
                 name="password"
-                type="password"
-                className="campo"
+                type={verClave ? 'text' : 'password'}
+                className="campo pr-12"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-invalid={!!errores.password}
                 autoComplete={modo === 'ingresar' ? 'current-password' : 'new-password'}
-                minLength={modo === 'registro' ? 8 : undefined}
                 required
               />
-            </label>
+                <button
+                  type="button"
+                  onClick={() => setVerClave((v) => !v)}
+                  aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  className="absolute inset-y-0 right-0 grid w-12 place-items-center text-carbon-500"
+                >
+                  {verClave ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
+              <ErrorCampo texto={errores.password} />
+            </div>
             {modo === 'ingresar' && (
               <div className="-mt-1 text-right">
                 <Link href="/recuperar-contrasena" className="text-[13px] font-bold text-violeta">
@@ -180,6 +246,7 @@ export function FormAcceso({
                 </span>
               </label>
             )}
+            <ErrorCampo texto={errores.acepto} />
             </div>
             {enPaso2 && <ElegirPerfil opciones={opciones!} uso={uso} onUso={setUso} plan={plan} onPlan={setPlan} />}
             {enPaso3 && <ElegirPreferencias valor={prefs} onCambio={setPrefs} />}
@@ -201,7 +268,7 @@ export function FormAcceso({
                 </label>
               </div>
             )}
-            {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
+            {estado?.error && !estado.campo && <Aviso tipo="error">{estado.error}</Aviso>}
             {conPasos && paso < 3 ? (
               <button type="button" onClick={siguiente} className="btn-primario w-full">
                 Siguiente
