@@ -11,7 +11,7 @@ import { guardarVendedor, type DatosVendedor } from './actions';
 import { MapaPin } from '@/components/envios/Mapa';
 import { coordsDeLink, linkMapa } from '@/lib/envios';
 import { limitesFecha, limpiarFechaNacimiento } from '@/lib/edad';
-import { limpiarCedula } from '@/lib/cedula';
+import { formatearCedula, limpiarCedula } from '@/lib/cedula';
 import { borrarBorrador, guardarBorrador, leerBorrador } from '@/lib/borradorVendedor';
 
 type Inicial = Partial<Omit<DatosVendedor, 'ciFrentePath' | 'ciDorsoPath'>> & { tieneCi?: boolean };
@@ -55,6 +55,10 @@ export function FormVendedor({
     titular: inicial.titular ?? '',
     ciTitular: inicial.ciTitular ?? '',
   });
+  // Lo que ya dio al registrarse se muestra resumido, no como campos para completar otra vez.
+  // Con una sola palabra en el nombre falta el apellido: ahí sí se muestra el campo.
+  const [resumir, setResumir] = useState(!edicion && !!limpiarCedula(inicial.ciNumero) && /\S\s+\S/.test((inicial.nombreCompleto ?? '').trim()));
+  const ubicacionLista = !!inicial.ciudad?.trim() && !!inicial.departamento;
   const [frente, setFrente] = useState<File | null>(null);
   const [dorso, setDorso] = useState<File | null>(null);
   const [error, setError] = useState('');
@@ -166,24 +170,40 @@ export function FormVendedor({
       {paso === 1 && (
         <section className="tarjeta space-y-3 p-5">
           <h2 className="flex items-center gap-2 font-extrabold text-tinta"><User className="h-5 w-5" /> Tus datos</h2>
-          <Campo label="Nombre y apellido (como en la cédula)"><input className="campo" value={d.nombreCompleto} onChange={set('nombreCompleto')} /></Campo>
+          {resumir && (
+            <div className="rounded-2xl bg-lavanda/50 p-4 text-sm">
+              <div className="mb-1 flex items-center justify-between gap-3">
+                <p className="font-bold text-violeta">Ya tenemos de tu registro</p>
+                <button type="button" className="text-[13px] font-bold text-violeta underline" onClick={() => setResumir(false)}>Cambiar</button>
+              </div>
+              <p>{d.nombreCompleto}</p>
+              <p>Cédula {formatearCedula(limpiarCedula(d.ciNumero))}</p>
+              {inicial.fechaNacimiento && <p>Nacimiento {inicial.fechaNacimiento.split('-').reverse().join('/')}</p>}
+              {ubicacionLista && <p>Despachás desde {d.ciudad}, {d.departamento}</p>}
+            </div>
+          )}
+          {!resumir && <Campo label="Nombre y apellido (como en la cédula)"><input className="campo" value={d.nombreCompleto} onChange={set('nombreCompleto')} /></Campo>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo label="Número de cédula"><input className="campo" value={d.ciNumero} onChange={set('ciNumero')} inputMode="numeric" /></Campo>
+            {!resumir && <Campo label="Número de cédula"><input className="campo" value={d.ciNumero} onChange={set('ciNumero')} inputMode="numeric" /></Campo>}
             <Campo label="Celular (WhatsApp)"><input className="campo" value={d.whatsapp} onChange={set('whatsapp')} inputMode="tel" placeholder="0981 123 456" /></Campo>
-            <Campo label="Fecha de nacimiento (como en la cédula)">
-              <input className="campo" type="date" value={d.fechaNacimiento} onChange={set('fechaNacimiento')} autoComplete="bday" min={limitesFecha().min} max={limitesFecha().max} />
-            </Campo>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+            {!(resumir && inicial.fechaNacimiento) && (
+              <Campo label="Fecha de nacimiento (como en la cédula)">
+                <input className="campo" type="date" value={d.fechaNacimiento} onChange={set('fechaNacimiento')} autoComplete="bday" min={limitesFecha().min} max={limitesFecha().max} />
+              </Campo>
+            )}
             <Campo label="Nombre de tu tienda (lo ven los compradores)"><input className="campo" value={d.alias} onChange={set('alias')} placeholder="Ej. El ropero de Mari" maxLength={30} /></Campo>
-            <Campo label="Ciudad desde donde despachás"><input className="campo" value={d.ciudad} onChange={set('ciudad')} placeholder="Ej. Lambaré" /></Campo>
+            {!(resumir && ubicacionLista) && (
+              <>
+                <Campo label="Ciudad desde donde despachás"><input className="campo" value={d.ciudad} onChange={set('ciudad')} placeholder="Ej. Lambaré" /></Campo>
+                <Campo label="Departamento">
+                  <select className="campo" value={d.departamento} onChange={set('departamento')}>
+                    <option value="">Elegí…</option>
+                    {DEPARTAMENTOS.map((x) => <option key={x}>{x}</option>)}
+                  </select>
+                </Campo>
+              </>
+            )}
           </div>
-          <Campo label="Departamento">
-            <select className="campo" value={d.departamento} onChange={set('departamento')}>
-              <option value="">Elegí…</option>
-              {DEPARTAMENTOS.map((x) => <option key={x}>{x}</option>)}
-            </select>
-          </Campo>
           <Campo label="Dirección donde retiramos tus ventas">
             <input className="campo" value={d.direccionRetiro} onChange={set('direccionRetiro')} placeholder="Calle, número y barrio" maxLength={200} />
           </Campo>
@@ -307,7 +327,7 @@ export function FormVendedor({
 
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="etiqueta-campo">{label}</span>
       {children}
     </label>
