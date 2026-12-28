@@ -26,7 +26,7 @@ type Panel = null | 'horario' | 'viaje' | 'encuentro' | 'telefono' | 'reportar';
 /**
  * Chat del pedido (0042): comprador, vendedor y Pasamanos. Se abre con el pago aprobado y se cierra
  * 15 días después de la entrega. Pasamanos lo puede leer.
- * 0086: filtro de datos de contacto (chat_pedido_enviar), tiempo real y marca de leído para la bandeja Mensajes.
+ * 0086: tiempo real (el filtro de datos de contacto se sacó en la 0110) y marca de leído para la bandeja Mensajes.
  * 0087: en Moto Bolt, Uber Envíos y entrega en mano coordinan solos con tarjetas: ubicaciones, horario,
  * "ya pedí el Bolt/Uber", punto de encuentro, compartir el número para este envío y avisos rápidos.
  * 0102: chat guiado (GuiaPasos): barra de 5 pasos y un botón grande para quien le toca; lo demás va en "Más opciones".
@@ -324,7 +324,7 @@ export function ChatPedido({
           {panel === 'telefono' && (
             <div className="space-y-1">
               <p className="text-[12px] text-carbon-500">
-                Solo si la app del envío te lo pide. Lo ve únicamente la otra persona de este pedido. Es la única forma de compartir un número en el chat.
+                Lo ve únicamente la otra persona de este pedido y queda como tarjeta para llamar con un toque.
               </p>
               <Formulario etiqueta="Tu número" placeholder="09xx xxx xxx" valor={campo} setValor={setCampo} enviando={enviando} boton="Compartir" onEnviar={() => accion('chat_compartir_telefono', { p_pedido: pedidoId, p_numero: campo })} />
             </div>
@@ -355,7 +355,7 @@ export function ChatPedido({
       )}
       {error && <p className="mt-1 text-error">{error}</p>}
       <p className="mt-2 text-[11px] text-carbon-500">
-        No compartas teléfonos ni cuentas: se tapan solos. Pasamanos puede leer este chat para ayudarte si hay un problema.
+        Pueden pasarse el número para coordinar la entrega. Pasamanos puede leer este chat para ayudarte si hay un problema.
         {participa && !reportado && (
           <button type="button" onClick={() => setPanel(panel === 'reportar' ? null : 'reportar')} className="ml-1 inline-flex items-center gap-0.5 font-semibold underline">
             <Flag className="h-3 w-3" /> Reportar
