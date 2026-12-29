@@ -53,7 +53,7 @@ export default async function PedidosAdmin({ searchParams }: { searchParams: { v
         const wVend = linkWhatsapp(p.vendedores?.vendedores_privado?.whatsapp, `Hola! Vendiste en Pasamanos: ${p.pedido_items.map((i) => i.titulo).join(', ')}. Coordinemos el envío.`);
         const wComp = linkWhatsapp(p.compras?.telefono);
         return (
-          <article key={p.id} className="tarjeta p-4">
+          <article key={p.id} id={`p-${p.id}`} className="tarjeta scroll-mt-20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-extrabold text-violeta">
                 Compra #{p.compras?.numero} · {p.pedido_items.map((i) => `${i.titulo} (${i.talle})`).join(', ')}
