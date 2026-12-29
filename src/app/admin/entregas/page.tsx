@@ -60,7 +60,7 @@ export default async function AdminEntregas({ searchParams }: { searchParams: { 
                 const desde = p.entrega!.escalada_en ?? p.entrega!.respuesta_en ?? p.entrega!.informada_en;
                 const vencido = estado !== 'revision' && estado !== 'informada' && desde && Date.now() - new Date(desde).getTime() > maxAdmin * 3600000;
                 return (
-                  <article key={p.id} className={`tarjeta p-4 ${vencido ? 'ring-2 ring-error' : ''}`}>
+                  <article key={p.id} id={`p-${p.id}`} className={`tarjeta scroll-mt-20 p-4 ${vencido ? 'ring-2 ring-error' : ''}`}>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <p className="mr-auto font-extrabold">
                         Compra #{p.compra_numero} · {p.vendedor_alias} → {p.comprador_nombre}

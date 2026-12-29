@@ -26,8 +26,10 @@ export default async function PanelTransportadora({ searchParams }: { searchPara
       : b.clave === 'incidencias'
         ? (e.incidencias?.length ?? 0) > 0 || b.estados.includes(e.estado)
         : b.estados.includes(e.estado);
+  // Al buscar un paquete sin elegir bandeja se muestra en cualquier estado (también en preparación o ya entregado)
+  const buscando = !!searchParams.q?.trim();
   const envios =
-    searchParams.b === 'atrasados' ? atrasados : bandeja ? todos.filter((e) => enBandeja(bandeja, e)) : todos.filter((e) => ABIERTOS.includes(e.estado));
+    searchParams.b === 'atrasados' ? atrasados : bandeja ? todos.filter((e) => enBandeja(bandeja, e)) : buscando ? todos : todos.filter((e) => ABIERTOS.includes(e.estado));
   const { data: sucursales } = await supabase.from('sucursales_envio').select('id, nombre').eq('activo', true).order('orden');
 
   // Fotos del embalaje y evidencias (URLs firmadas por 1 hora)
@@ -90,7 +92,7 @@ export default async function PanelTransportadora({ searchParams }: { searchPara
 
       <nav className="sin-scroll -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         <Link href={`/transportadora${qs({ b: undefined })}`} className={`chip shrink-0 ${!searchParams.b ? 'chip-activo' : ''}`}>
-          Pendientes ({todos.filter((e) => ABIERTOS.includes(e.estado)).length})
+          {buscando ? `Resultados (${todos.length})` : `Pendientes (${todos.filter((e) => ABIERTOS.includes(e.estado)).length})`}
         </Link>
         {atrasados.length > 0 && (
           <Link href={`/transportadora${qs({ b: 'atrasados' })}`} className={`chip shrink-0 border-error text-error ${searchParams.b === 'atrasados' ? 'chip-activo' : ''}`}>
