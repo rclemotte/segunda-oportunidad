@@ -4,10 +4,10 @@ import { requerirSesion } from '@/lib/sesion';
 import { fechaHora, gs } from '@/lib/format';
 import { ESTADOS_PEDIDO, nombreEnvio, textoTalle } from '@/lib/catalogo';
 import { ACREDITADA_POR, ESTADOS_ENTREGA, type Entrega } from '@/lib/entregas';
-import { urlFoto } from '@/lib/storage';
 import { Aviso } from '@/components/ui/Aviso';
 import { Etiqueta } from '@/components/ui/Etiqueta';
 import { Titulo } from '@/components/ui/Titulo';
+import { PrendasVenta } from '@/components/vendedor/PrendasVenta';
 import { FormEntrega } from './FormEntrega';
 import { FormCodigo } from './FormCodigo';
 import { FormPaquete } from './FormPaquete';
@@ -32,7 +32,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
   const { supabase, user } = await requerirSesion(`/vender/ventas/${params.id}`);
   const { data: v } = await supabase
     .from('pedidos')
-    .select('id, estado, metodo_envio, ciudad_destino, guia, subtotal_gs, comision_gs, envio_tienda_gs, cashback_pts, referido_pts, creado_en, entregado_en, vendedor_id, pedido_items(id, titulo, talle, foto)')
+    .select('id, estado, metodo_envio, ciudad_destino, guia, subtotal_gs, comision_gs, envio_tienda_gs, cashback_pts, referido_pts, creado_en, entregado_en, vendedor_id, pedido_items(id, titulo, talle, foto, prendas(fotos))')
     .eq('id', params.id)
     .eq('vendedor_id', user.id)
     .maybeSingle();
@@ -69,7 +69,10 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
   const puedeInformar = abierto && (!entrega || ['informada', 'pendiente', 'escalada'].includes(entrega.estado));
   // Liquidación desglosada (0045); si la migración no corrió, no se muestra
   const { data: liq } = await supabase.rpc('liquidacion_detalle', { p_pedido: v.id });
-  const items = v.pedido_items as { id: string; titulo: string; talle: string; foto: string | null }[];
+  // Todas las fotos de cada prenda, con la del pedido primero; si la publicación ya no está, queda solo esa
+  const items = (v.pedido_items as unknown as { id: string; titulo: string; talle: string; foto: string | null; prendas: { fotos: string[] } | null }[]).map(
+    ({ id, titulo, talle, foto, prendas }) => ({ id, titulo, talle, fotos: Array.from(new Set([foto ?? '', ...(prendas?.fotos ?? [])])).filter((f, i, l) => f || l.length === 1) }),
+  );
 
   return (
     <div className="contenedor max-w-2xl pt-4 md:pt-8">
@@ -80,14 +83,7 @@ export default async function VentaEntrega({ params }: { params: { id: string } 
           <p className="text-[12px] font-bold uppercase text-carbon-500">Para vos {gs(v.subtotal_gs - v.comision_gs - (Number((v as { envio_tienda_gs?: number }).envio_tienda_gs) || 0) - (Number((v as { cashback_pts?: number }).cashback_pts) || 0) - (Number((v as { referido_pts?: number }).referido_pts) || 0))}</p>
           <Etiqueta tono={est?.tono}>{est?.nombre}</Etiqueta>
         </div>
-        <ul className="flex flex-wrap gap-2">
-          {items.map((i) => (
-            <li key={i.id} className="flex items-center gap-2 rounded-xl bg-fondo p-1.5 pr-3 text-sm">
-              <img src={urlFoto(i.foto)} alt="" className="h-10 w-8 rounded-lg object-cover" />
-              <span><span className="block font-semibold leading-tight">{i.titulo}</span><span className="text-[12px] text-carbon-500">{textoTalle(i.talle)}</span></span>
-            </li>
-          ))}
-        </ul>
+        <PrendasVenta prendas={items} />
       </section>
 
       {liq && <DetalleLiquidacion l={liq as Liquidacion} />}
